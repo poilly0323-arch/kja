@@ -57,8 +57,11 @@ window.BRIEFING_DATA = {
     { id: 'bok',    label: '한은 기준금리', value: '3.25%',    change: '+0.25%p', dir: 'up',  note: '11/26 금통위' },
     { id: 'nasdaq', label: '나스닥',        value: '24,129',   change: '+6.68% (주간)', dir: 'up', note: '11/27 종가' },
     { id: 'sp500',  label: 'S&P500',        value: '7,297',    change: '+5.60% (주간)', dir: 'up', note: '11/27 종가' },
-    { id: 'btc',    label: '비트코인',      value: '$59,390',  change: '-0.52%', dir: 'down', note: '11/29 16:00' },
-    { id: 'gold',   label: '금 (온스당)',   value: '$3,646',   change: '+2.2%',  dir: 'up',   note: '11/27' }
+    { id: 'btc',     label: '비트코인',      value: '$59,390',    change: '-0.52%', dir: 'down', note: '11/29 16:00' },
+    { id: 'gold',    label: '금 (온스당)',   value: '$3,646',     change: '+2.2%',  dir: 'up',   note: '11/27' },
+    { id: 'copper',  label: '구리 (LME)',    value: '$12,311/t',  change: '+2.90%', dir: 'up',   note: '11/27 결제가' },
+    { id: 'samsung', label: '삼성전자',      value: '179,100원',  change: '+4.55%', dir: 'up',   note: '11/27 종가' },
+    { id: 'naver',   label: '네이버',        value: '164,000원',  change: '+2.37%', dir: 'up',   note: '11/27 종가' }
   ],
 
   issues: [

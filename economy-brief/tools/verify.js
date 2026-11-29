@@ -30,7 +30,7 @@
 
   /* ── 1. 핵심 지표 ────────────────────────────────── */
   var M = (D && D.metrics) || [];
-  ok(M.length === 8, '핵심 지표가 8개입니다 (' + M.length + ')');
+  ok(M.length >= 11, '핵심 지표가 11개 이상입니다 (' + M.length + ')');
   var needMetric = ['kospi', 'kosdaq', 'usdkrw', 'bok', 'nasdaq', 'sp500', 'btc', 'gold'];
   var haveMetric = M.map(function (m) { return m.id; });
   ok(needMetric.every(function (k) { return haveMetric.indexOf(k) !== -1; }), '코스피·코스닥·환율·한은금리·나스닥·S&P500·비트코인·금이 모두 있습니다');

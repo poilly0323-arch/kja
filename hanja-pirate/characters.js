@@ -1138,11 +1138,18 @@
 
     // 캐릭터 (갑판 위) — 발끝(y=232)이 갑판(y=150)에 닿도록
     // 0.62배: 배 위에서도 무기·펫·모자·패기가 한눈에 보이는 크기 (정수리 y≈8 → viewBox 안)
+    var crewXf = '';
+    var petId = equip.pet || null;
     if (!opts.noCrew) {
       var scale = 0.62;
       var tx = 245 - 80 * scale;
       var ty = 152 - 232 * scale;
-      s += '<g class="ship-crew" data-crew="' + scale + '" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' + characterInner(opts) + '</g>';
+      crewXf = 'translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')';
+      // 펫은 발밑(캐릭터 좌표 y≈195~240)에 그려져 선체에 가려집니다.
+      // 배 위에서는 펫만 따로 떼어 선체 난간 앞에 그려 갑판 위 모습이 보이게 합니다.
+      s += '<g class="ship-crew" data-crew="' + scale + '" transform="' + crewXf + '">' +
+        characterInner({ id: opts.id, equip: { pet: null, weapon: equip.weapon || null, haki: equip.haki || null, outfit: equip.outfit || null } }) +
+        '</g>';
     }
 
     // 선체
@@ -1156,6 +1163,11 @@
     s += '<path d="M56,146 Q32,150 34,138 Q46,142 56,138 Z" fill="' + st.hull + '"/>';
     // 난간
     s += '<rect x="62" y="140" width="232" height="6" rx="3" fill="' + st.trim + '"/>';
+
+    // 갑판 위 펫 — 난간 앞에 서서 같이 항해합니다
+    if (petId && crewXf) {
+      s += '<g class="ship-pet" data-ship-pet="' + petId + '" transform="' + crewXf + '">' + drawLayer(petId, uid, 'front') + '</g>';
+    }
 
     s += shipUpgrade(up, uid, 'front');
 

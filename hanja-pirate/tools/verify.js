@@ -1952,6 +1952,11 @@
     ['pet_lizard', 'weapon_twin', 'haki_haoshoku', 'outfit_crown'].forEach(function (id) {
       assert(svg.indexOf('data-item="' + id + '"') > 0, id + ' 가 배 위에 없음');
     });
+    // 펫은 발밑에 그려져 선체에 가려지므로 난간 앞(선체 다음)에 따로·한 번만 그립니다
+    var iRail = svg.indexOf('<rect x="62" y="140"');
+    var iPet = svg.indexOf('data-ship-pet="pet_lizard"');
+    assert(iRail > 0 && iPet > iRail, '펫이 선체에 가려짐');
+    eq((svg.match(/data-item="pet_lizard"/g) || []).length, 1, '펫 중복 렌더');
     mustBeValid(svg, '배 위 캐릭터');
     assert(!H.__errs || H.__errs.length === 0, 'JS 오류: ' + JSON.stringify(H.__errs));
     return 'scale ' + sc + ' · 정수리 y=' + ty + ' · 발끝 y=' + feet.toFixed(1);

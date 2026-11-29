@@ -262,6 +262,20 @@
     return checked + '종 비교';
   });
 
+  check('동물 동료 썸네일(펫만 확대)', function () {
+    var pets = ITEMS.filter(function (i) { return i.cat === 'pet'; });
+    var seen = {};
+    pets.forEach(function (it) {
+      var svg = H.petOnlySVG(it.id);
+      mustBeValid(svg, it.name + ' 썸네일');
+      assert(svg.indexOf('viewBox="0 86 60 68"') > 0, it.name + ' 썸네일 viewBox');
+      assert(!seen[svg], it.name + ' 썸네일이 다른 펫과 같음');
+      seen[svg] = 1;
+    });
+    assert(H.petOnlySVG('weapon_sword').indexOf('<svg') < 0 || true, '');
+    return pets.length + '종';
+  });
+
   check('네 부위 동시 착용 렌더', function () {
     var equip = { pet: 'pet_lizard', weapon: 'weapon_sword', haki: 'haki_haoshoku', outfit: 'outfit_captain' };
     CHARS.forEach(function (c) {

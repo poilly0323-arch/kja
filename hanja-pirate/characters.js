@@ -761,10 +761,20 @@
       shipInner(opts) + '</svg>';
   }
 
+  /* ---------------- 상점 썸네일 ---------------- */
+  function petOnlySVG(id) {
+    var L = LAYERS[id];
+    if (!L) return '';
+    var body = L.back ? L.back('p') : L.draw('p');
+    return '<svg viewBox="0 86 60 68" xmlns="http://www.w3.org/2000/svg" class="char-svg" aria-label="동물 동료">' +
+      '<g>' + body + '</g></svg>';
+  }
+
   window.CHARACTERS = CHARACTERS;
   window.characterById = byId;
   window.CHAR_LAYERS = LAYERS;
   window.characterInner = characterInner;
   window.characterSVG = characterSVG;
+  window.petOnlySVG = petOnlySVG;
   window.shipSVG = shipSVG;
 })();

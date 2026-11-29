@@ -556,6 +556,9 @@
       var afford = state.coins >= it.price;
       var thumbEquip = { pet: null, weapon: null, haki: null, outfit: null };
       thumbEquip[it.cat] = it.id;
+      var thumb = it.cat === 'pet'
+        ? window.petOnlySVG(it.id)
+        : window.characterSVG({ id: state.charId, equip: thumbEquip, size: 92 });
       var btn;
       if (!owned) {
         btn = '<button class="btn btn-buy' + (afford ? '' : ' poor') + '" data-act="buy" data-id="' + it.id + '"' +
@@ -566,7 +569,7 @@
         btn = '<button class="btn btn-equip" data-act="equip" data-id="' + it.id + '">착용하기</button>';
       }
       return '<article class="shop-card' + (owned ? ' owned' : '') + '">' +
-        '<div class="shop-thumb">' + window.characterSVG({ id: state.charId, equip: thumbEquip, size: 92 }) + '</div>' +
+        '<div class="shop-thumb">' + thumb + '</div>' +
         '<div class="shop-body"><h4>' + it.emoji + ' ' + it.name + '</h4>' +
         '<p class="shop-desc">' + esc(it.desc) + '</p>' + btn + '</div>' +
         '</article>';

@@ -300,6 +300,106 @@ function buildHair(style, m, head) {
       bun.position.set(s * (hw - 0.02), hh + 0.26, -0.06);
       group.add(bun);
     });
+  } else if (style === 'sport') {
+    // ⚽ 스포츠 소년 — 짧은 머리 + 스포티한 머리띠
+    cap(head.w + 0.05, 0.18, head.d + 0.05, hh - 0.04);
+    fringe(0.12, head.w * 0.94, hh - 0.01);
+    const bandMat = new THREE.MeshLambertMaterial({ color: '#22c55e' });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(hw + 0.11, hw + 0.11, 0.14, 18, 1, true), bandMat);
+    band.position.y = hh + 0.04;
+    group.add(band);
+    const bandTail = box(0.16, 0.44, 0.08, bandMat);
+    bandTail.position.set(0, hh - 0.2, -hd - 0.06);
+    group.add(bandTail);
+  } else if (style === 'astro') {
+    // 🚀 우주 탐험가 — 투명 우주 헬멧 + 안테나
+    cap(head.w + 0.06, 0.2, head.d + 0.06, hh - 0.02);
+    const glass = new THREE.Mesh(
+      new THREE.SphereGeometry(hw + 0.22, 18, 14),
+      new THREE.MeshLambertMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.32, emissive: '#5aa9ff', emissiveIntensity: 0.3 })
+    );
+    glass.position.y = 0.02;
+    group.add(glass);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(hw + 0.2, 0.07, 8, 22), new THREE.MeshLambertMaterial({ color: '#e2e8f0' }));
+    ring.position.y = -hh * 0.66;
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+    const antennaMat = new THREE.MeshLambertMaterial({ color: '#f59e0b' });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 8), antennaMat);
+    pole.position.set(hw * 0.6, hh + 0.38, 0);
+    group.add(pole);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), antennaMat);
+    bulb.position.set(hw * 0.6, hh + 0.6, 0);
+    group.add(bulb);
+  } else if (style === 'rock') {
+    // 🎸 락스타 — 크게 넘긴 앞머리
+    cap(head.w + 0.06, 0.24, head.d + 0.06, hh - 0.01);
+    const wave = box(head.w * 0.95, 0.3, 0.16, m);
+    wave.position.set(-0.06, hh + 0.2, hd - 0.02);
+    wave.rotation.z = 0.3;
+    group.add(wave);
+    const wave2 = box(head.w * 0.6, 0.26, 0.14, m);
+    wave2.position.set(0.2, hh + 0.34, hd - 0.06);
+    wave2.rotation.z = -0.35;
+    group.add(wave2);
+    lock(-1, 0.72, 0.1, -0.1);
+    lock(1, 0.72, 0.1, -0.1);
+    backPanel(head.w * 0.94, 0.6, -0.18);
+  } else if (style === 'ribbon') {
+    // 🎀 리본 공주 — 큰 리본 + 긴 머리
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.18, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.9, 0.1, -0.2);
+    lock(1, 0.9, 0.1, -0.2);
+    backPanel(head.w * 0.96, 0.9, -0.3);
+    const bowMat = new THREE.MeshLambertMaterial({ color: '#f472b6' });
+    [-0.26, 0.26].forEach(s => {
+      const loop = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), bowMat);
+      loop.scale.set(1.5, 1, 0.8);
+      loop.position.set(s, hh + 0.2, -hd * 0.5);
+      group.add(loop);
+    });
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), bowMat);
+    knot.position.set(0, hh + 0.2, -hd * 0.5);
+    group.add(knot);
+  } else if (style === 'magic') {
+    // 🌟 마법 소녀 — 뾰족 모자 + 별
+    cap(head.w + 0.05, 0.2, head.d + 0.05, hh - 0.02);
+    fringe(0.17, head.w * 0.98, hh + 0.05);
+    const hatMat = new THREE.MeshLambertMaterial({ color: '#a855f7' });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(hw + 0.34, hw + 0.34, 0.08, 20), hatMat);
+    brim.position.y = hh + 0.16;
+    group.add(brim);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(hw * 0.78, 0.9, 16), hatMat);
+    cone.position.y = hh + 0.62;
+    cone.rotation.z = 0.22;
+    group.add(cone);
+    const starMat = new THREE.MeshLambertMaterial({ color: '#fde047', emissive: '#6b4d00' });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), starMat);
+    star.position.set(hw * 0.6, hh + 0.92, 0.16);
+    group.add(star);
+    [-1, 1].forEach(s => {
+      const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.0, 9), m);
+      strand.position.set(s * (hw + 0.02), -0.3, -0.06);
+      group.add(strand);
+    });
+  } else if (style === 'street') {
+    // 🎧 스트릿 걸 — 헤드폰 + 단발
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.19, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.5, 0.1, -0.04);
+    lock(1, 0.5, 0.1, -0.04);
+    backPanel(head.w * 0.96, 0.42, -0.06);
+    const hpMat = new THREE.MeshLambertMaterial({ color: '#0ea5e9' });
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(hw + 0.12, 0.055, 8, 20, Math.PI), hpMat);
+    arch.position.y = -hh * 0.15;
+    group.add(arch);
+    [-1, 1].forEach(s => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 14), hpMat);
+      cup.position.set(s * (hw + 0.14), 0, 0);
+      cup.rotation.z = Math.PI / 2;
+      group.add(cup);
+    });
   } else if (style === 'wavy') {
     cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
     fringe(0.18, head.w * 0.98, hh + 0.06);
@@ -411,9 +511,11 @@ export function createCharacter(look) {
   });
 
   const headInfo = { w: P.headW, h: P.headH, d: P.headD };
+  const femaleHair = ['ponytail', 'bob', 'twintails', 'long', 'buns', 'wavy', 'ribbon', 'magic', 'street'];
+  const maleHair = ['spiky', 'flat', 'buzz', 'cap', 'mohawk', 'side', 'sport', 'astro', 'rock'];
   const hair = buildHair(gender === 'female'
-    ? (['ponytail', 'bob', 'twintails', 'long', 'buns', 'wavy'].includes(look.hair) ? look.hair : 'ponytail')
-    : (['spiky', 'flat', 'buzz', 'cap', 'mohawk', 'side'].includes(look.hair) ? look.hair : 'spiky'), mHair, headInfo);
+    ? (femaleHair.includes(look.hair) ? look.hair : 'ponytail')
+    : (maleHair.includes(look.hair) ? look.hair : 'spiky'), mHair, headInfo);
   headGroup.add(hair.group);
 
   /* --- 팔 --- */

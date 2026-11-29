@@ -10,15 +10,33 @@ export const HAIR_COLORS = ['#241a15', '#5b3a22', '#a86b32', '#e0b04a', '#d9534f
 export const SHIRT_COLORS = ['#2f6fed', '#e5484d', '#22c55e', '#f59e0b', '#a855f7', '#0ea5e9', '#f472b6', '#111827', '#f8fafc'];
 export const PANTS_COLORS = ['#1e293b', '#3b5bdb', '#64748b', '#7c3aed', '#b45309', '#0f766e', '#e2e8f0'];
 
-export const MALE_HAIR = ['spiky', 'flat', 'buzz', 'cap', 'mohawk', 'side'];
-export const FEMALE_HAIR = ['ponytail', 'bob', 'twintails', 'long', 'buns', 'wavy'];
+export const MALE_HAIR = ['spiky', 'flat', 'buzz', 'cap', 'mohawk', 'side', 'sport', 'astro', 'rock'];
+export const FEMALE_HAIR = ['ponytail', 'bob', 'twintails', 'long', 'buns', 'wavy', 'ribbon', 'magic', 'street'];
 export const FACES = ['smile', 'happy', 'wink', 'cool', 'surprise', 'shy'];
 export const PATTERNS = ['plain', 'stripes', 'heart', 'star'];
 
 export const HAIR_NAMES = {
   spiky: '스파이크', flat: '댄디컷', buzz: '짧은 컷', cap: '야구 모자', mohawk: '모히칸', side: '옆가르마',
+  sport: '스포츠 머리띠', astro: '우주 헬멧', rock: '락스타 머리',
   ponytail: '포니테일', bob: '단발', twintails: '양갈래', long: '긴 머리', buns: '양머리', wavy: '물결 머리',
+  ribbon: '리본 머리', magic: '마법 모자', street: '헤드폰 단발',
 };
+
+/* 한 번에 코디를 바꾸는 프리셋 — 남자 3 · 여자 3 */
+export const PRESETS = [
+  { id: 'sport', gender: 'male', name: '스포츠 소년', emoji: '⚽', desc: '초록 머리띠 · 줄무늬 셔츠',
+    look: { hair: 'sport', hairColor: '#241a15', shirt: '#22c55e', pants: '#1e293b', pattern: 'stripes', face: 'happy', skin: '#f7c99c', skirt: false } },
+  { id: 'astro', gender: 'male', name: '우주 탐험가', emoji: '🚀', desc: '투명 헬멧 · 안테나',
+    look: { hair: 'astro', hairColor: '#5b3a22', shirt: '#f8fafc', pants: '#64748b', pattern: 'plain', face: 'surprise', skin: '#f7c99c', skirt: false } },
+  { id: 'rock', gender: 'male', name: '락스타', emoji: '🎸', desc: '빨간 머리 · 별 무늬',
+    look: { hair: 'rock', hairColor: '#d9534f', shirt: '#111827', pants: '#3b5bdb', pattern: 'star', face: 'cool', skin: '#eab381', skirt: false } },
+  { id: 'ribbon', gender: 'female', name: '리본 공주', emoji: '🎀', desc: '분홍 리본 · 하트 셔츠',
+    look: { hair: 'ribbon', hairColor: '#5b3a22', shirt: '#f472b6', pants: '#7c3aed', pattern: 'heart', face: 'happy', skin: '#ffe3c6', skirt: true } },
+  { id: 'magic', gender: 'female', name: '마법 소녀', emoji: '🌟', desc: '보라 마법 모자 · 별 무늬',
+    look: { hair: 'magic', hairColor: '#241a15', shirt: '#a855f7', pants: '#7c3aed', pattern: 'star', face: 'wink', skin: '#ffe3c6', skirt: true } },
+  { id: 'street', gender: 'female', name: '스트릿 걸', emoji: '🎧', desc: '파란 헤드폰 · 줄무늬',
+    look: { hair: 'street', hairColor: '#a86b32', shirt: '#0ea5e9', pants: '#111827', pattern: 'stripes', face: 'cool', skin: '#f7c99c', skirt: false } },
+];
 export const FACE_NAMES = {
   smile: '방긋', happy: '활짝', wink: '윙크', cool: '시크', surprise: '놀람', shy: '부끄럼',
 };
@@ -254,6 +272,15 @@ export const store = {
     if (patch.gender === 'male') p.look.skirt = false;
     if (patch.gender === 'female' && patch.skirt === undefined) p.look.skirt = true;
     this.save();
+  },
+
+  applyPreset(id) {
+    const preset = PRESETS.find(p => p.id === id);
+    const p = this.profile;
+    if (!preset || !p) return false;
+    p.look = { ...defaultLook(preset.gender), ...preset.look, gender: preset.gender };
+    this.save();
+    return true;
   },
 
   equipKind(slot) {

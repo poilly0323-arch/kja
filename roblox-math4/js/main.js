@@ -47,7 +47,7 @@ const player = createPlayer(world.stages[0].start);
 player.setFacing(Math.PI);
 
 const shadow = new THREE.Mesh(
-  new THREE.CircleGeometry(0.95, 24),
+  new THREE.CircleGeometry(0.62, 24),
   new THREE.MeshBasicMaterial({ color: '#0d1b2e', transparent: true, opacity: 0.26, depthWrite: false })
 );
 shadow.rotation.x = -Math.PI / 2;
@@ -68,6 +68,8 @@ function disposeTree(obj) {
 }
 
 /* ---------------------------------------------------------------- 캐릭터 */
+// 게임 속 캐릭터는 화면을 가리지 않게 작게(약 0.52배) 보여 줍니다. 꾸미기 미리보기는 그대로 커요.
+const GAME_SCALE = 0.52;
 let avatar = null;
 
 function applyAvatar() {
@@ -84,6 +86,7 @@ function applyAvatar() {
   }
   avatar = createCharacter(look);
   avatar.setEquip(equip);
+  avatar.group.scale.setScalar(GAME_SCALE);
   avatar.group.position.copy(player.position);
   avatar.group.rotation.y = player.facing;
   scene.add(avatar.group);
@@ -91,7 +94,7 @@ function applyAvatar() {
 
 /* ---------------------------------------------------------------- 상태 */
 let stageId = 1;
-let camYaw = 0, camPitch = 0.44, camDist = 16.5;
+let camYaw = 0, camPitch = 0.42, camDist = 12.5;
 let paused = false;
 let activeQuiz = null;
 let autoTimer = null;
@@ -260,7 +263,7 @@ canvas.addEventListener('pointermove', (e) => {
 ['pointerup', 'pointercancel'].forEach(ev => canvas.addEventListener(ev, () => { dragging = false; }));
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
-  camDist = Math.max(9, Math.min(24, camDist + Math.sign(e.deltaY) * 1.2));
+  camDist = Math.max(7, Math.min(19, camDist + Math.sign(e.deltaY) * 1.0));
 }, { passive: false });
 
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
@@ -753,7 +756,7 @@ function checkInteractions(dt) {
   for (const c of st.coins) {
     if (c.taken) continue;
     const dx = p.x - c.sprite.position.x, dz = p.z - c.sprite.position.z;
-    const dy = (p.y + 2.0) - c.sprite.position.y;
+    const dy = (p.y + 1.2) - c.sprite.position.y;
     if (dx * dx + dz * dz < 2.8 && Math.abs(dy) < 2.8) {
       world.collectCoin(c);
       store.addCoins(2);
@@ -791,7 +794,7 @@ function checkInteractions(dt) {
       g.cooldown = Math.max(0, (g.cooldown || 0) - dt);
       if (g.cleared || g.cooldown > 0) continue;
       const dx = p.x - g.pos.x, dz = p.z - g.pos.z;
-      if (dx * dx + dz * dz < 8.0 && Math.abs(p.y + 2.0 - g.pos.y) < 4.4) {
+      if (dx * dx + dz * dz < 8.0 && Math.abs(p.y + 1.2 - g.pos.y) < 4.4) {
         g.cooldown = 2.5;
         nearCooldown = 1.2;
         startGateQuiz(g);
@@ -801,7 +804,7 @@ function checkInteractions(dt) {
     if (st.portal) {
       st.portal.cooldown = Math.max(0, (st.portal.cooldown || 0) - dt);
       const dx = p.x - st.portal.pos.x, dz = p.z - st.portal.pos.z;
-      if (st.portal.cooldown === 0 && dx * dx + dz * dz < 10 && Math.abs(p.y + 2 - st.portal.pos.y) < 5.2) {
+      if (st.portal.cooldown === 0 && dx * dx + dz * dz < 10 && Math.abs(p.y + 1.2 - st.portal.pos.y) < 5.2) {
         st.portal.cooldown = 4;
         nearCooldown = 1.2;
         if (stageState().cleared) {
@@ -827,7 +830,7 @@ const camTarget = new THREE.Vector3();
 const camWant = new THREE.Vector3();
 
 function updateCamera(dt) {
-  camTarget.set(player.position.x, player.position.y + 2.4, player.position.z);
+  camTarget.set(player.position.x, player.position.y + 1.4, player.position.z);
   camWant.set(
     camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
     camTarget.y + Math.sin(camPitch) * camDist,
@@ -912,10 +915,10 @@ function startGame() {
   updateHud();
   camera.position.set(
     player.position.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
-    player.position.y + 2.4 + Math.sin(camPitch) * camDist,
+    player.position.y + 1.4 + Math.sin(camPitch) * camDist,
     player.position.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
   );
-  camera.lookAt(player.position.x, player.position.y + 2.4, player.position.z);
+  camera.lookAt(player.position.x, player.position.y + 1.4, player.position.z);
   renderer.render(scene, camera);
   ui.bootDone();
   if (!store.profile.helpSeen) {

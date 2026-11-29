@@ -4,8 +4,8 @@ import * as THREE from './vendor/three.module.js?v=20';
 const SPEED = 11.2;
 const GRAVITY = 56;
 const JUMP = 17.4;
-const HEIGHT = 3.6;   // 충돌 판정 몸 높이
-const RADIUS = 0.5;
+const HEIGHT = 2.0;   // 충돌 판정 몸 높이 (게임 캐릭터는 화면의 0.52배)
+const RADIUS = 0.42;
 
 export function createPlayer(startPos) {
   const pos = startPos.clone();

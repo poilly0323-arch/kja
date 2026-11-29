@@ -2,7 +2,7 @@
 import { CharacterStudio } from './character.js?v=20';
 import {
   store, ITEMS, SLOT_LABEL, defaultLook, SKIN_TONES, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS,
-  MALE_HAIR, FEMALE_HAIR, FACES, PATTERNS, HAIR_NAMES, FACE_NAMES, PATTERN_NAMES,
+  MALE_HAIR, FEMALE_HAIR, FACES, PATTERNS, HAIR_NAMES, FACE_NAMES, PATTERN_NAMES, PRESETS,
 } from './store.js?v=20';
 import { COURSES, COURSE_BY_KEY } from './curriculum.js?v=20';
 
@@ -90,6 +90,14 @@ export const ui = {
 
     // 캐릭터 옵션 (위임)
     this.el.lookControls.addEventListener('click', (e) => {
+      const presetBtn = e.target.closest('[data-preset]');
+      if (presetBtn) {
+        store.applyPreset(presetBtn.getAttribute('data-preset'));
+        this.refreshLook();
+        if (this.onLookChange) this.onLookChange();
+        this.hud();
+        return;
+      }
       const btn = e.target.closest('[data-look-key]');
       if (!btn) return;
       const key = btn.getAttribute('data-look-key');
@@ -348,7 +356,18 @@ export const ui = {
       `<button class="chip${v === current ? ' active' : ''}" data-look-key="${key}" data-look-val="${v}">${names[v] || v}</button>`
     ).join('');
 
+    const presetCards = PRESETS.map(pr => `
+      <button class="preset-card${look.hair === pr.look.hair ? ' active' : ''}" data-preset="${pr.id}">
+        <span class="pe">${pr.emoji}</span>
+        <b>${pr.name}</b>
+        <small>${pr.desc}</small>
+      </button>`).join('');
+
     this.el.lookControls.innerHTML = `
+      <div class="look-group">
+        <h3>빠른 코디 <em>한 번에 바꿔요</em></h3>
+        <div class="preset-grid">${presetCards}</div>
+      </div>
       <div class="look-group">
         <h3>성별 <em>체형과 머리 모양이 달라져요</em></h3>
         <div class="seg">

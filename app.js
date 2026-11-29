@@ -204,8 +204,8 @@
       '    </div>' +
       '    <label class="ob-label" style="margin-top:18px">먼저 배울 언어</label>' +
       '    <div class="lang-switch" id="obLang">' +
-      '      <button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="ob-lang" data-lang="en">🇬🇧 영어</button>' +
-      '      <button class="lang-btn' + (S.lang === 'ja' ? ' on' : '') + '" data-action="ob-lang" data-lang="ja">🇯🇵 일본어</button>' +
+      '      <button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="ob-lang" data-lang="en"><b class="lg en">EN</b> 영어</button>' +
+      '      <button class="lang-btn' + (S.lang === 'ja' ? ' on' : '') + '" data-action="ob-lang" data-lang="ja"><b class="lg ja">JA</b> 일본어</button>' +
       '    </div>' +
       '  </div>' +
       '  <button class="btn-primary btn-big" data-action="ob-start">시작하기</button>' +
@@ -291,8 +291,8 @@
     var t = track(S.lang);
     return '<div class="lang-wrap">' +
       '<div class="lang-switch">' +
-      '<button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="lang" data-lang="en">🇬🇧 영어</button>' +
-      '<button class="lang-btn' + (S.lang === 'ja' ? ' on' : '') + '" data-action="lang" data-lang="ja">🇯🇵 일본어</button>' +
+      '<button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="lang" data-lang="en"><b class="lg en">EN</b> 영어</button>' +
+      '<button class="lang-btn' + (S.lang === 'ja' ? ' on' : '') + '" data-action="lang" data-lang="ja"><b class="lg ja">JA</b> 일본어</button>' +
       '</div>' +
       '<span class="lang-note">' + esc(t.sub) + ' · ' + allLessons(S.lang).length + '레슨</span>' +
       '</div>';
@@ -384,7 +384,7 @@
     var done = doneCount(S.lang, p);
     return '' +
       '<section class="page-head">' +
-      '  <h1 class="page-title">' + t.emoji + ' ' + esc(t.name) + ' 학습</h1>' +
+      '  <h1 class="page-title">' + esc(t.name) + ' 학습</h1>' +
       '  <p class="page-sub">' + esc(pname(p)) + ' · ' + done + '/' + total + ' 레슨 완료</p>' +
       '</section>' +
       langSwitch() +
@@ -454,8 +454,8 @@
       '  <span>' + (S.daily.mission ? '스페셜 스테이지가 활짝 열렸어요 🎉' : '미션을 완료하면 내일도 열려요') + '</span></div>' +
       '</section>' +
       '<div class="game-cards">' +
-      gameCard('omok', '오목', '다섯 알을 먼저 이어 보세요', '⚫⚪', wins.omok) +
-      gameCard('chess', '체스', '체크메이트를 노려 보세요', '♞♛', wins.chess) +
+      gameCard('omok', '오목', '다섯 알을 먼저 이어 보세요', wins.omok) +
+      gameCard('chess', '체스', '체크메이트를 노려 보세요', wins.chess) +
       '</div>' +
       '<section class="card how-card">' +
       '  <h3 class="how-title">이렇게 놀아요</h3>' +
@@ -468,7 +468,7 @@
       '</section>';
   }
 
-  function gameCard(id, name, sub, glyph, rec) {
+  function gameCard(id, name, sub, rec) {
     return '<button class="card game-card" data-action="play" data-game="' + id + '">' +
       '<div class="gc-art ' + id + '">' +
       (id === 'omok' ? miniOmok() : miniChess()) +
@@ -656,6 +656,49 @@
     return b;
   }
 
+  /* 단어 카드: 중복 단어도 순서대로 "사용됨" 표시 */
+  function bankUsage() {
+    var counts = {};
+    L.built.forEach(function (w) { counts[w] = (counts[w] || 0) + 1; });
+    return L.bank.map(function (w) {
+      if ((counts[w] || 0) > 0) { counts[w]--; return true; }
+      return false;
+    });
+  }
+
+  /* 화면 전체를 다시 그리지 않고 카드만 갱신 (탭이 항아리지 않게) */
+  function refreshBuildDom() {
+    var row = document.querySelector('.answer-row');
+    if (row) {
+      row.innerHTML = L.built.length
+        ? L.built.map(function (w, i) {
+          return '<button class="word in" data-q="built" data-i="' + i + '">' + esc(w) + '</button>';
+        }).join('')
+        : '<span class="answer-hint">단어를 눌러 문장을 만들어 보세요</span>';
+    }
+    var bankEl = document.querySelector('.bank');
+    if (bankEl) {
+      var flags = bankUsage();
+      Array.prototype.forEach.call(bankEl.children, function (btn, i) {
+        if (flags[i]) btn.classList.add('used'); else btn.classList.remove('used');
+      });
+    }
+    var checkBtn = document.querySelector('[data-q="check"]');
+    if (checkBtn) checkBtn.classList.toggle('dim', !L.built.length);
+  }
+
+  function refreshMatchDom() {
+    var lefts = document.querySelectorAll('[data-q="ml"]');
+    var rights = document.querySelectorAll('[data-q="mr"]');
+    Array.prototype.forEach.call(lefts, function (el, i) {
+      el.classList.toggle('done', !!(L.match && L.match.left[i] && L.match.left[i].done));
+      el.classList.toggle('sel', !!(L.match && L.match.sel === i));
+    });
+    Array.prototype.forEach.call(rights, function (el, i) {
+      el.classList.toggle('done', !!(L.match && L.match.right[i] && L.match.right[i].done));
+    });
+  }
+
   function lessonHeader() {
     var pct = Math.round((L.i / L.total) * 100);
     return '<div class="lesson-top">' +
@@ -687,8 +730,7 @@
           '</button>';
       }).join('') + '</div>';
     } else if (q.type === 'build') {
-      var used = {};
-      L.built.forEach(function (w, i) { used[i] = w; });
+      var usedFlags = bankUsage();
       body = '<div class="q-body">' +
         '<div class="answer-row">' +
         (L.built.length ? L.built.map(function (w, i) {
@@ -696,10 +738,7 @@
         }).join('') : '<span class="answer-hint">단어를 눌러 문장을 만들어 보세요</span>') +
         '</div>' +
         '<div class="bank">' + L.bank.map(function (w, i) {
-          var cntInBank = L.bank.slice(0, i + 1).filter(function (x) { return x === w; }).length;
-          var cntUsed = L.built.filter(function (x) { return x === w; }).length;
-          var isUsed = cntUsed >= cntInBank;
-          return '<button class="word' + (isUsed ? ' used' : '') + '" data-q="bank" data-i="' + i + '">' + esc(w) + '</button>';
+          return '<button class="word' + (usedFlags[i] ? ' used' : '') + '" data-q="bank" data-i="' + i + '">' + esc(w) + '</button>';
         }).join('') + '</div>' +
         '</div>';
     } else if (q.type === 'match') {
@@ -782,7 +821,6 @@
     sfx('ok');
     renderLesson();
   }
-
   function nextQuestion() {
     if (L.i + 1 >= L.total) { finishLesson(); return; }
     L.i++;
@@ -888,7 +926,7 @@
         sfx('win');
       }
     };
-    var prevMode = kind === 'omok' ? (S.game.omok.ai ? 'ai' : 'duo') : (S.game.chess.ai ? 'ai' : 'duo');
+    var prevMode = (S.game[kind] && S.game[kind].mode) ? S.game[kind].mode : 'duo';
     cfg.mode = prevMode;
     setTimeout(function () {
       try {
@@ -1043,23 +1081,22 @@
       var w = L.bank[bi];
       if (t.classList.contains('used')) return;
       L.built.push(w);
-      t.classList.add('used');
       sfx('tap');
-      renderLesson();
+      refreshBuildDom();
     }
     else if (q === 'built') {
       if (L.phase !== 'ask') return;
       var bi2 = parseInt(t.getAttribute('data-i'), 10);
       L.built.splice(bi2, 1);
       sfx('tap');
-      renderLesson();
+      refreshBuildDom();
     }
     else if (q === 'check') { answerBuild(); }
     else if (q === 'ml') {
       if (L.phase !== 'ask') return;
       L.match.sel = parseInt(t.getAttribute('data-i'), 10);
       sfx('tap');
-      renderLesson();
+      refreshMatchDom();
     }
     else if (q === 'mr') {
       if (L.phase !== 'ask' || L.match.sel < 0) return;
@@ -1071,14 +1108,14 @@
         left.done = true; right.done = true;
         L.match.sel = -1; L.wrongPair = null;
         sfx('ok');
-        renderLesson();
+        refreshMatchDom();
         checkMatch();
       } else {
-        L.wrongPair = ri;
         sfx('no');
-        renderLesson();
+        t.classList.add('wrong');
+        var wrongEl = t;
         setTimeout(function () {
-          if (L && !L.finished) { L.wrongPair = null; renderLesson(); }
+          if (wrongEl && wrongEl.classList) wrongEl.classList.remove('wrong');
         }, 450);
       }
     }

@@ -34,10 +34,11 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+html { min-height: 100%; }
 html, body { margin: 0; padding: 0; }
 
 body {
-  min-height: 100%;
+  min-height: 100vh;
   background:
     radial-gradient(900px 480px at 8% -6%, #FFE7EF 0%, rgba(255, 231, 239, 0) 62%),
     radial-gradient(800px 460px at 96% 4%, #E7F5FE 0%, rgba(231, 245, 254, 0) 60%),
@@ -168,9 +169,18 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: var(--shadow-sm);
 }
 .lang-btn {
+  display: inline-flex; align-items: center; gap: 5px;
   padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted);
   transition: all 0.18s ease;
 }
+.lang-btn .lg {
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em; line-height: 1;
+  padding: 3px 4px; border-radius: 5px; background: #F3EADF; color: #A08C7E;
+}
+.lang-btn .lg.en { background: #E4F1FC; color: #4E8FC2; }
+.lang-btn .lg.ja { background: #FCE7EE; color: #C8446C; }
+.lang-btn.on .lg.en { color: #3F86B8; }
+.lang-btn.on .lg.ja { color: #B93B63; }
 .lang-btn.on { background: linear-gradient(180deg, #FFE3EC, #FFD3E0); color: #C8446C; box-shadow: inset 0 0 0 1px #FBC6D7; }
 .lang-note { font-size: 11.5px; color: var(--muted); }
 
@@ -345,10 +355,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------------- 스페셜 ---------------- */
 .lock-card { text-align: center; background: linear-gradient(180deg, #FFFFFF, #FFFAF4); }
-.lock-art { position: relative; height: 118px; margin-bottom: 6px; }
-.lock-ico { font-size: 30px; position: absolute; left: 50%; top: 4px; transform: translateX(-50%); }
-.lock-chars { display: flex; justify-content: center; gap: 6px; position: absolute; bottom: 0; left: 0; right: 0; }
-.lock-chars .char-svg { width: 84px; height: 84px; }
+.lock-art { position: relative; height: 132px; margin-bottom: 8px; }
+.lock-ico { font-size: 26px; position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 2; }
+.lock-chars { display: flex; justify-content: center; gap: 8px; position: absolute; bottom: 0; left: 0; right: 0; }
+.lock-chars .char-svg { width: 80px; height: 80px; }
 .lock-title { font-size: 18px; font-weight: 800; }
 .lock-sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 6px; }
 .lock-card .mission-rows { margin-bottom: 14px; text-align: left; }
@@ -554,7 +564,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 14px; padding: 13px 8px; box-shadow: 0 3px 0 #F1E4D8; min-height: 48px;
 }
 .m-item.sel { border-color: #FFB8CB; background: #FFF3F7; box-shadow: 0 3px 0 #FBD9E3; }
-.m-item.done { background: #F0FBF4; border-color: #A3DEBD; box-shadow: none; color: #2E8B57; opacity: 0.85; }
+.m-item.done { background: #EAF9F0; border-color: #8FD7B0; box-shadow: none; color: #1E7A4C; font-weight: 800; }
 .m-item.wrong { animation: shake 0.32s ease; border-color: #F3B6B6; background: #FFF3F3; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -632,17 +642,17 @@ h1, h2, h3, p { margin: 0; }
 .omok-board {
   width: min(94vw, 470px); aspect-ratio: 1 / 1;
   display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr);
-  background: #F5E3C8;
-  border: 2px solid #E3C79E; border-radius: 12px;
-  padding: 3px; gap: 0;
+  background: #D8B98C;
+  border: 2px solid #C9A275; border-radius: 12px;
+  padding: 3px; gap: 1px;
   box-shadow: var(--shadow);
 }
 .ocell {
   position: relative; border-radius: 0; display: grid; place-items: center;
-  background: transparent;
-  box-shadow: inset -1px -1px 0 rgba(190, 155, 108, 0.35), inset 1px 1px 0 rgba(255, 255, 255, 0.35);
+  background: #F8E9D1;
+  min-width: 0; min-height: 0; padding: 0;
 }
-.ocell:active { background: rgba(255, 255, 255, 0.35); }
+.ocell:active { background: #EAD6B8; }
 .ocell .stone { width: 84%; height: 84%; flex: none; }
 .stone-last {
   position: absolute; width: 26%; height: 26%; border-radius: 50%;
@@ -749,4 +759,11 @@ h1, h2, h3, p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* 넉넉한 화면에서는 레슨 카드가 위에 모이도록 */
+@media (min-height: 820px) and (min-width: 620px) {
+  .lesson-shell { min-height: auto; padding-top: 28px; padding-bottom: 32px; }
+  .lesson-foot, .feedback { margin-top: 22px; }
+  .q-body { flex: none; }
 }

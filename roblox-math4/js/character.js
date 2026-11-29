@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=11';
+import * as THREE from './vendor/three.module.js?v=12';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';

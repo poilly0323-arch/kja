@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=11';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=11';
-import { store, defaultLook } from './store.js?v=11';
-import { ui, josa } from './ui.js?v=11';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=11';
-import { createCharacter } from './character.js?v=11';
-import { buildWorld } from './world.js?v=11';
-import { createPlayer } from './player.js?v=11';
+import * as THREE from './vendor/three.module.js?v=12';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=12';
+import { store, defaultLook } from './store.js?v=12';
+import { ui, josa } from './ui.js?v=12';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=12';
+import { createCharacter } from './character.js?v=12';
+import { buildWorld } from './world.js?v=12';
+import { createPlayer } from './player.js?v=12';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -859,6 +859,21 @@ window.__obby = {
   warp: (id) => gotoStage(id),
   openGate: (i = 0) => startGateQuiz(currentStage().gates[i]),
   openPortal: () => startPortalQuiz(currentStage()),
+  openProblem: (pid) => {
+    const p = PROBLEM_BY_ID[pid];
+    if (!p) return null;
+    activeQuiz = { mode: 'practice', unitId: p.unit, pids: [pid], i: 0, tries: 0, answered: false, problem: p };
+    paused = true;
+    showQuiz();
+    return p.id;
+  },
+  quizDom: () => ({
+    tag: document.getElementById('quizTag').textContent,
+    text: document.getElementById('quizText').textContent.slice(0, 40),
+    choices: document.querySelectorAll('#quizChoices .choice').length,
+    figure: document.querySelectorAll('#quizFigure svg').length,
+    emptyChoice: [...document.querySelectorAll('#quizChoices .choice')].some(b => !b.textContent.trim()),
+  }),
   answer: (i) => answer(i),
   quiz: () => activeQuiz,
   paused: () => paused,

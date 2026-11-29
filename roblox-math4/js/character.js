@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=10';
+import * as THREE from './vendor/three.module.js?v=11';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -95,7 +95,7 @@ function faceTexture(face, gender) {
   } else {
     eye(42, 54, 11, 13, true);
     eye(86, 54, 11, 13, true);
-    brow(42, 36, 0.2); brow(86, 36, 0.2);
+    brow(42, 36, -0.25); brow(86, 36, 0.25);
     mouthSmile(20, 84, 13);
   }
 
@@ -463,7 +463,7 @@ export function createCharacter(look) {
     spike.position.set(Math.cos(a) * 0.4, 0.19, Math.sin(a) * 0.4);
     crown.add(spike);
   }
-  crown.position.y = P.headH / 2 + 0.12;
+  crown.position.y = P.headH / 2 + 0.1;
   crown.visible = false;
   accHead.add(crown);
 

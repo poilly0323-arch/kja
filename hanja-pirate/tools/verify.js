@@ -516,7 +516,7 @@
     hp.state.equip.pet = 'pet_dog';
     hp.state.stats.correct = 12;
     hp.save();
-    var raw = H.localStorage.getItem('hanjapirate_v1');
+    var raw = H.localStorage.getItem(hp.PROFILE_KEY);
     assert(raw && raw.indexOf('진아') >= 0, '저장 문자열 없음');
     hp.state = null;
     hp.load();
@@ -709,7 +709,7 @@
     assert(html.indexOf('blink-stage') > 0, '깜빡이 무대 없음');
     assert(html.indexOf('data-phase="pic"') > 0, '그림 단계 없음');
     assert(html.indexOf('data-phase="hanja"') > 0, '한자 단계 없음');
-    assert(html.indexOf('data-phase="hun"') > 0, '훈·음 단계 없음');
+    assert(html.indexOf('data-phase="brush"') > 0, '붓 획순 단계 없음');
     assert(html.indexOf('자동 깜빡이') > 0, '시작 버튼 없음');
     assert(html.indexOf('외웠어요') > 0, '학습 버튼 없음');
     assert(html.indexOf('느리게') > 0 && html.indexOf('빠르게') > 0, '속도 선택 없음');
@@ -727,7 +727,7 @@
     var p1 = hp.blinkStep();
     eq(p1, 1, '다음 단계');
     hp.blinkStep();
-    eq(hp.blink.phase, 2, '훈·음 단계');
+    eq(hp.blink.phase, 2, '붓 획순 단계');
     hp.blinkStep();
     eq(hp.blink.phase, 0, '그림으로 순환');
     assert(hp.blinkToggle() === false, '일시정지');
@@ -736,7 +736,7 @@
     eq(hp.state.blinkSpeed, 900, '속도 저장');
     eq(hp.blinkSetSpeed(1234), 900, '없는 속도는 무시');
     eq(hp.blinkSetSpeed(2400), 2400, '느리게');
-    return '그림→한자→훈음';
+    return '그림→한자→붓 획순';
   });
 
   check('깜빡이 이전/다음 · 외웠어요 보상', function () {
@@ -881,11 +881,11 @@
     eq(hp.usageClock(hp.usageRemaining()), '05:00', '05:00 표기');
     assert(hp.usageBadgeHTML().indexOf('warn') > 0, '5분 이하인데 경고색 없음');
     assert(!hp.usageLocked(), '아직 잠기면 안 됨');
-    var raw = H.localStorage.getItem('hanjapirate_v1');
+    var raw = H.localStorage.getItem(hp.PROFILE_KEY);
     assert(raw && raw.indexOf('dailyUsedSec') >= 0, '저장에 사용 시간 없음');
     assert(raw.indexOf('"dailyUsedSec":1500') > 0, '5초마다 저장 안 됨');
     hp.usageTickBy(3);
-    raw = H.localStorage.getItem('hanjapirate_v1');
+    raw = H.localStorage.getItem(hp.PROFILE_KEY);
     assert(raw.indexOf('"dailyUsedSec":1500') > 0, '중간에는 저장하지 않아야 함');
     eq(hp.state.dailyUsedSec, 1503, '누적 1503초');
     assert(H.__els['hud-slot'].innerHTML.indexOf('04:5') > 0, 'HUD 배지가 갱신되지 않음');
@@ -1265,7 +1265,7 @@
     assert(html.indexOf('data-act="nk-prev"') > 0 && html.indexOf('data-act="nk-next"') > 0, '이전/다음 없음');
     assert(html.indexOf('data-act="nk-play"') > 0, '재생 버튼 없음');
     mustBeValid('<div>' + html + '</div>', '뇌새김 화면');
-    return '1/20 · 그림·한자·훈음';
+    return '1/20 · 그림·한자·붓 획순';
   });
 
   check('뇌새김 — 자동 깜빡이 · 이동 · 외웠어요', function () {
@@ -1279,9 +1279,9 @@
     hp.neukimBuild();
     assert(H.__els.neukim.innerHTML.indexOf('nk-hanja-wrap on') > 0, '한자 단계 강조 없음');
     assert(H.__els.neukim.innerHTML.indexOf('nk-pic on') < 0, '그림 단계가 남음');
-    eq(hp.blinkStep(), 2, '한자→훈음');
+    eq(hp.blinkStep(), 2, '한자→붓 획순');
     hp.neukimBuild();
-    assert(H.__els.neukim.innerHTML.indexOf('nk-hun-wrap on') > 0, '훈음 단계 강조 없음');
+    assert(H.__els.neukim.innerHTML.indexOf('data-phase="brush"') > 0, '붓 획순 단계 없음');
     hp.blinkToggle();
     eq(hp.blink.playing, false, '일시정지');
     hp.blinkGo(1);
@@ -1301,7 +1301,7 @@
     assert(!hp.neukim.open, '닫기 실패');
     eq(H.__els.neukim.innerHTML, '', '오버레이 비우기');
     hp.state = hp.defaultState();
-    return '그림→한자→훈음 · 이동 · +3🪙';
+    return '그림→한자→붓 획순 · 이동 · +3🪙';
   });
 
   check('뇌새김 — 오늘 30분을 다 쓰면 열리지 않음', function () {
@@ -1313,6 +1313,301 @@
     assert(!hp.neukim.open, '열림 상태');
     hp.state = hp.defaultState();
     return '차단';
+  });
+
+  /* ---------- 20. 🖌️ 붓 획순 데이터 (120자) ---------- */
+  check('붓 획순 — 120자 모두 획 데이터가 있음', function () {
+    var S = H.HANJA_STROKES;
+    assert(S && typeof S === 'object', 'HANJA_STROKES 없음');
+    var missing = [];
+    var badPath = [];
+    var badMedian = [];
+    var notes = 0;
+    var total = 0;
+    GRADES.forEach(function (g) {
+      g.hanja.forEach(function (h) {
+        total += 1;
+        var d = S[h.c];
+        if (!d || !d.p || !d.p.length) { missing.push(h.c); return; }
+        if (d.n !== d.p.length) badPath.push(h.c + ' n≠p');
+        for (var i = 0; i < d.p.length; i++) {
+          var outline = d.p[i][0], med = d.p[i][1];
+          if (!/^M/.test(String(med))) badMedian.push(h.c + '#' + (i + 1));
+          if (outline && !/^M/.test(String(outline))) badPath.push(h.c + '#' + (i + 1));
+          if (/undefined|NaN/.test(String(outline) + String(med))) badPath.push(h.c + ' NaN');
+        }
+        if (d.note) notes += 1;
+      });
+    });
+    eq(total, 120, '한자 수');
+    eq(missing.length, 0, '획 데이터가 없는 한자: ' + missing.join(''));
+    eq(badPath.length, 0, '잘못된 외곽선: ' + badPath.join(','));
+    eq(badMedian.length, 0, '잘못된 중심선: ' + badMedian.join(','));
+    assert(notes >= 8, '획수 셈법이 다른 글자 안내가 적음');
+    return total + '자 · 안내 ' + notes + '자';
+  });
+
+  check('붓 획순 — 획수가 급수 데이터와 같거나 차이를 안내함', function () {
+    var S = H.HANJA_STROKES;
+    var diff = [];
+    var noNote = [];
+    GRADES.forEach(function (g) {
+      g.hanja.forEach(function (h) {
+        var d = S[h.c];
+        if (!d) return;
+        if (d.n === h.st) return;
+        diff.push(h.c);
+        // 艸·辶·廴·骨 같은 셈법 차이는 note 로 남깁니다
+        if (!d.note || d.note.indexOf(String(h.st)) < 0) noNote.push(h.c);
+      });
+    });
+    eq(noNote.length, 0, '획수가 다른데 안내가 없는 글자: ' + noNote.join(''));
+    assert(diff.length <= 10, '획수 차이가 너무 많음: ' + diff.join(''));
+    return '차이 ' + diff.length + '자 (셈법 차이 안내)';
+  });
+
+  /* ---------- 21. 🖌️ 붓 획순 애니메이션 ---------- */
+  check('붓 획순 — 획마다 마스크 애니메이션 · 현재/총 획 표시', function () {
+    hp.state = hp.defaultState();
+    var ri = GRADES[0].hanja[0];           // 日 · 4획
+    var plan = hp.brushPlan(ri.c);
+    assert(plan && plan.n === 4, '日 획수');
+    eq(plan.steps.length, 4, '획 단 계획');
+    assert(plan.total > 0 && plan.total <= 6000, '전체 길이');
+    var html = hp.brushBoxHTML(ri, { animate: true });
+    eq((html.match(/<mask /g) || []).length, 4, '획마다 mask');
+    eq((html.match(/class="brush-ink"/g) || []).length, 4, '획 외곽선 4개');
+    eq((html.match(/brush-anim/g) || []).length, 4, '획 애니메이션 4개');
+    assert(html.indexOf('stroke-dasharray') > 0, '그리는 애니메이션 없음');
+    assert(html.indexOf('animation-delay') > 0, '획 순서 지연 없음');
+    assert(html.indexOf('0</b> / 4획') > 0, '현재/총 획 표시 없음');
+    assert(html.indexOf('brush-stamp') > 0 && html.indexOf('완성!') > 0, '완성 도장 없음');
+    assert(html.indexOf('data-act="brush-replay"') > 0, '획순 다시 보기 버튼 없음');
+    assert(html.indexOf('scale(1,-1) translate(0,-900)') > 0, '좌표 뒤집기 없음');
+    mustBeValid('<div>' + html + '</div>', '붓 획순 칸');
+    // 정지 상태는 완성된 글자 — 마스크 없이
+    var still = hp.brushBoxHTML(ri, {});
+    assert(still.indexOf('<mask') < 0, '정지 상태에 마스크');
+    assert(still.indexOf('4</b> / 4획') > 0, '정지 상태 카운터');
+    return '日 4획 · 4 mask';
+  });
+
+  check('붓 획순 — 획이 많은 글자도 6초 안에 · 순서대로', function () {
+    var S = H.HANJA_STROKES;
+    var big = null;
+    GRADES.forEach(function (g) { g.hanja.forEach(function (h) { if (!big || S[h.c].n > S[big.c].n) big = h; }); });
+    var plan = hp.brushPlan(big.c);
+    assert(plan.total <= 6000, '너무 김: ' + plan.total);
+    var prev = -1;
+    plan.steps.forEach(function (s) {
+      assert(s.start >= prev, '획 시작 순서가 뒤섞임');
+      prev = s.start + s.dur;
+      assert(s.dur > 0, '획 길이 0');
+    });
+    // 붓 획순 단계는 애니메이션이 끝날 때까지 기다립니다
+    var g3 = GRADES.filter(function (x) { return x.key === 'g3'; })[0];
+    hp.setStudyGrade('g3');
+    hp.blink.idx = 0;
+    var h3 = g3.hanja[0];
+    var wait = hp.brushPhaseDelay(2);
+    assert(wait >= hp.brushTotalMs(h3.c) + 900, '붓 단계 대기 시간이 짧음 (' + wait + ')');
+    hp.setStudyGrade('g8');
+    return big.c + ' ' + plan.n + '획 · ' + plan.total + 'ms';
+  });
+
+  check('붓 획순 — 다시 보기 · 중심선만 있는 획(敎)', function () {
+    hp.state = hp.defaultState();
+    var box = H.document.createElement('div');
+    box.setAttribute('data-brush', '日');
+    box.innerHTML = 'stale';
+    var r = hp.brushReplay(box);
+    eq(r, '日', '다시 보기 결과');
+    assert(box.innerHTML.indexOf('<mask') > 0, '다시 보기가 애니메이션을 안 만듦');
+    var gj = null;
+    GRADES.forEach(function (g) { g.hanja.forEach(function (h) { if (h.c === '敎') gj = h; }); });
+    assert(gj, '敎 데이터 없음');
+    var jp = hp.brushStrokes('敎');
+    eq(jp.length, 11, '敎 획수');
+    var jhtml = hp.brushBoxHTML(gj, { animate: true });
+    assert(jhtml.indexOf('brush-ink-line') > 0, '敎 중심선 획 렌더 없음');
+    eq((jhtml.match(/brush-anim/g) || []).length, 11, '敎 애니메이션 11개');
+    return '다시 보기 · 敎 11획';
+  });
+
+  check('붓 획순 — 뇌새김 3단계와 한자 상세 시트', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setStudyGrade('g8');
+    hp.blinkReset();
+    hp.openNeukim('g8');
+    var html = H.__els.neukim.innerHTML;
+    eq(hp.PHASES.join('>'), 'pic>hanja>brush', '뇌새김 단계 순서');
+    var iPic = html.indexOf('nk-pic on');
+    assert(html.indexOf('data-ph="pic"') > 0, '그림 단계 표시 없음');
+    assert(html.indexOf('한자') > 0 && html.indexOf('붓 획순') > 0, '3단계 이름 없음');
+    assert(html.indexOf('data-brush="日"') > 0, '붓 획순 칸 없음');
+    assert(html.indexOf('brush-svg') > 0, '붓 획순 svg 없음');
+    assert(iPic > 0, '첫 단계(그림) 강조 없음');
+    assert(html.indexOf('🖌️') > 0, '붓 아이콘 없음');
+    mustBeValid('<div>' + html + '</div>', '뇌새김 3단계');
+    hp.closeNeukim();
+    hp.openSheet('g8', '日');
+    var sh = H.__els['sheet'].innerHTML;
+    assert(sh.indexOf('sheet-brush-wrap') > 0, '시트에 붓 획순 없음');
+    assert(sh.indexOf('brush-svg') > 0, '시트 붓 svg 없음');
+    assert(sh.indexOf('data-act="brush-replay"') > 0, '시트 다시 보기 없음');
+    mustBeValid('<div>' + sh + '</div>', '한자 시트');
+    return '그림→한자→붓 획순 · 시트 포함';
+  });
+
+  /* ---------- 22. 항해 · 섬 카드 순서 ---------- */
+  check('항해 화면 — 스페셜 대결 카드가 맨 아래', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.clearQuiz();
+    hp.setTab('voyage');
+    var html = hp.voyageHTML();
+    var iMap = html.indexOf('class="sea"');
+    var iPanel = html.indexOf('voyage-panel');
+    var iDuel = html.indexOf('duel-card');
+    assert(iMap >= 0 && iPanel > iMap, '섬 지도·카드 순서');
+    assert(iDuel > iPanel, '스페셜 대결 카드가 섬 카드보다 위에 있음');
+    assert(html.lastIndexOf('duel-card') > html.lastIndexOf('steps'), '대결 카드가 맨 아래가 아님');
+    mustBeValid('<div>' + html + '</div>', '항해 화면');
+    return '지도 → 섬 카드 → 스페셜 대결';
+  });
+
+  check('섬 카드 — 공부 → 도감·뇌새김 → 급수 시험 순서', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTab('voyage');
+    var g = GRADES[0];
+    studyGrade(g.key, 10);   // STEP 1 완료 → 급수 시험이 열린 상태
+    var s = hp.stepsHTML(g, false);
+    var i1 = s.indexOf('STEP 1');
+    var i2 = s.indexOf('<span class="step-tag">STEP 2</span>');
+    var iTools = s.indexOf('step-tools');
+    var iBook = s.indexOf('📖 도감 보기');
+    var iBlink = s.indexOf('✨ 뇌새김 암기');
+    var iExam = s.indexOf('급수 시험');
+    assert(i1 > 0 && i2 > i1, 'STEP 순서');
+    assert(iTools > i1 && iTools < i2, '도감·뇌새김 줄이 STEP 1과 STEP 2 사이가 아님');
+    assert(iBook > iTools && iBlink > iBook, '도감 → 뇌새김 순서');
+    assert(iExam > iTools, '급수 시험 문구 위치');
+    assert(s.indexOf('공부하기') > 0 && s.indexOf('시험 보기') > 0, '버튼 없음');
+    assert(s.indexOf('한자 공부') > 0, 'STEP 1 제목 없음');
+    mustBeValid('<div>' + s + '</div>', '섬 카드 스텝');
+    return 'STEP1 → 도감/뇌새김 → STEP2 급수 시험';
+  });
+
+  /* ---------- 23. 여러 명(프로필) ---------- */
+  check('여러 명 — 예전 저장본을 프로필 1로 그대로 옮김', function () {
+    var old = hp.defaultState();
+    old.onboarded = true;
+    old.name = '진아';
+    old.charId = 'vivi';
+    old.coins = 4321;
+    old.learned = { 'g8:日': 1, 'g8:月': 1 };
+    old.stats.learnedTotal = 2;
+    old.dailyUsedSec = 120;
+    H.localStorage.removeItem(hp.PROFILE_KEY);
+    H.localStorage.setItem(hp.STORAGE_KEY, JSON.stringify(old));
+    hp.state = null;
+    hp.load();
+    eq(hp.state.name, '진아', '이름 이전');
+    eq(hp.state.coins, 4321, '동전 이전');
+    eq(hp.state.charId, 'vivi', '선원 이전');
+    eq(hp.state.learned['g8:日'], 1, '도감 이전');
+    eq(hp.profileList().length, 1, '프로필 수');
+    eq(hp.activeProfileId(), 'p1', '프로필 1');
+    assert(H.localStorage.getItem(hp.PROFILE_KEY).indexOf('4321') > 0, '새 형식 저장 안 됨');
+    return '동전·도감·이름 그대로';
+  });
+
+  check('여러 명 — 추가 · 전환 · 기록 분리 · 삭제', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.name = '진아';
+    hp.state.coins = 500;
+    hp.save();
+    var before = hp.profileList().length;
+    var r = hp.profileAdd();
+    assert(r.ok, '추가 실패');
+    eq(hp.profileList().length, before + 1, '프로필 수');
+    eq(hp.state.onboarded, false, '새 사용자는 출항 준비부터');
+    hp.state.name = '동생';
+    hp.state.onboarded = true;
+    hp.state.coins = 42;
+    hp.state.learned['g8:火'] = 1;
+    hp.save();
+    var second = hp.activeProfileId();
+    // 첫 사용자로 전환 — 동전·도감이 따로
+    var id1 = hp.profileList()[0].id;
+    var sw = hp.profileSwitch(id1);
+    assert(sw.ok, '전환 실패');
+    eq(hp.state.name, '진아', '전환 후 이름');
+    eq(hp.state.coins, 500, '전환 후 동전');
+    assert(!hp.state.learned['g8:火'], '다른 사용자 도감이 섞임');
+    // 다시 두 번째로 — 자기 기록 유지
+    hp.profileSwitch(second);
+    eq(hp.state.name, '동생', '두 번째 이름');
+    eq(hp.state.coins, 42, '두 번째 동전');
+    eq(hp.state.learned['g8:火'], 1, '두 번째 도감');
+    hp.save();
+    hp.state = null;
+    hp.load();
+    eq(hp.state.name, '동생', '다시 열어도 두 번째 사용자');
+    eq(hp.profileList().length, before + 1, '다시 열어도 프로필 수');
+    // 삭제 — 지금 사용자 지우면 남은 사용자로 이동
+    var d = hp.profileDelete(second);
+    assert(d.ok, '삭제 실패');
+    eq(hp.profileList().length, before, '삭제 후 프로필 수');
+    assert(hp.activeProfileId() !== second, '지운 사용자가 남음');
+    assert(hp.state, '삭제 후 상태 없음');
+    eq(hp.state.name, '진아', '남은 사용자로 이동');
+    return '추가·전환·삭제 · 기록 분리';
+  });
+
+  check('여러 명 — 마지막 사용자 보호 · 최대 인원', function () {
+    while (hp.profileList().length > 1) hp.profileDelete(hp.profileList()[hp.profileList().length - 1].id);
+    var r = hp.profileDelete(hp.activeProfileId());
+    assert(!r.ok && r.msg, '마지막 사용자를 지움');
+    eq(hp.profileList().length, 1, '프로필 수');
+    for (var i = 0; i < hp.MAX_PROFILES + 2; i++) hp.profileAdd();
+    eq(hp.profileList().length, hp.MAX_PROFILES, '최대 인원');
+    var over = hp.profileAdd();
+    assert(!over.ok && over.msg, '최대 인원 초과 허용');
+    // 정리 — 첫 프로필만 남기기
+    while (hp.profileList().length > 1) hp.profileDelete(hp.profileList()[hp.profileList().length - 1].id);
+    hp.state = hp.defaultState();
+    return '1명 미만 불가 · ' + hp.MAX_PROFILES + '명까지';
+  });
+
+  check('여러 명 — 깨진 저장·저장 불가에도 오류 없음', function () {
+    var keep = H.localStorage;
+    H.localStorage.setItem(hp.PROFILE_KEY, '{이건 JSON 이 아님');
+    hp.state = null;
+    var r = hp.load();
+    assert(r && r.name, '깨진 저장에서 복구 못 함');
+    eq(hp.profileList().length, 1, '복구 후 프로필 수');
+    // 저장이 막힌 상황(사생활 보호 모드·용량 초과)
+    H.localStorage = {
+      getItem: function () { throw new Error('blocked'); },
+      setItem: function () { throw new Error('quota'); },
+      removeItem: function () { throw new Error('blocked'); }
+    };
+    var okSave = hp.save();
+    eq(okSave, false, '저장 실패를 알려야 함');
+    hp.state.coins = 99;
+    hp.save();
+    eq(hp.state.coins, 99, '저장이 막혀도 화면 상태는 유지');
+    hp.state = null;
+    var r2 = hp.load();
+    assert(r2 && typeof r2.coins === 'number', '저장 불가 상태에서도 시작');
+    H.localStorage = keep;
+    hp.state = hp.defaultState();
+    hp.save();
+    return '깨진 JSON·차단된 저장 모두 통과';
   });
 
   /* ---------- 마무리 ---------- */

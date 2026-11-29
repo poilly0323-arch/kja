@@ -984,3 +984,76 @@ body.nk-lock { overflow: hidden; }
 .nk-speed.on { background: #1d4a6b; color: #eaf4fb; }
 .nk-learn { flex: 1.2; padding: 12px 8px; border-radius: 12px; font-weight: 800; font-size: 12.5px; background: linear-gradient(180deg, #a8e6b4, #3f9a5a); color: #0f2f1c; }
 .nk-learn.done { background: rgba(255, 255, 255, .12); color: #9fe8b8; }
+
+/* ---------------- 🖌️ 붓 획순 (3단계) ---------------- */
+@keyframes nk-write { to { stroke-dashoffset: 0; } }
+@keyframes nk-stamp { 0% { opacity: 0; } 55% { opacity: .96; } 100% { opacity: .88; } }
+.brush-anim { animation-name: nk-write; animation-timing-function: linear; animation-fill-mode: forwards; }
+.brush-box { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.brush-svg {
+  display: block; width: min(34vh, 62vw); height: auto; aspect-ratio: 1 / 1;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .35));
+}
+.brush-paper { fill: #fbf4e2; stroke: #e2cda4; stroke-width: 4; }
+.brush-grid { stroke: #e7d2b1; stroke-width: 3; stroke-dasharray: 20 18; }
+.brush-ink { fill: #191712; }
+.brush-ink-line { stroke: #191712; }
+.brush-stamp {
+  font-family: 'Batang', 'Nanum Myeongjo', serif; font-size: 74px; font-weight: 800;
+  fill: #c0392b; opacity: 0; animation-name: nk-stamp; animation-duration: .55s;
+  animation-timing-function: ease-out; animation-fill-mode: forwards;
+}
+.brush-missing { font-size: 12px; color: #ffd7a8; padding: 14px; text-align: center; }
+.brush-bar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.brush-count { font-size: 12px; font-weight: 700; color: #cfe6f5; letter-spacing: .2px; }
+.brush-count b { font-size: 15px; color: #ffd979; }
+.brush-again {
+  font-size: 11px; font-weight: 800; padding: 7px 11px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: #e8f5fd; border: 1px solid rgba(255, 255, 255, .2);
+}
+.brush-again:active { transform: scale(.97); }
+.brush-box.done .brush-again { background: rgba(242, 193, 78, .2); border-color: rgba(242, 193, 78, .5); color: #ffe6a8; }
+.brush-box.playing .brush-count b { color: #ffe6a8; }
+
+/* 전체화면 뇌새김 3단계 — 붓 획순이 나올 때 */
+.nk-brush-wrap { display: none; width: 100%; }
+.nk-stage[data-phase="brush"] .nk-pic,
+.nk-stage[data-phase="brush"] .nk-hanja-wrap { display: none; }
+.nk-stage[data-phase="brush"] .nk-brush-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 1; }
+.nk-brush .brush-svg { width: min(40vh, 66vw); }
+.nk-hun-line { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.nk-hun-line .nk-hun { display: inline; }
+.nk-hun-line .nk-st { display: inline; }
+.nk-hint { font-size: min(1.9vh, 3vw); color: #8fb3c8; margin: 0; text-align: center; }
+.nk-phase i { font-style: normal; margin-right: 3px; }
+
+/* 한자 상세 시트 안의 붓 획순 */
+.sheet-brush-wrap { margin-top: 12px; }
+.sheet-brush-wrap .brush-svg { width: min(32vh, 64vw); margin: 0 auto; }
+.sheet-brush-wrap .brush-count { color: #5d4527; }
+.sheet-brush-wrap .brush-count b { color: #b8892f; }
+.sheet-brush-wrap .brush-again { background: rgba(42, 28, 13, .07); color: #5d4527; border-color: rgba(42, 28, 13, .18); }
+
+/* 급수공부 깜빡이 칸 안의 작은 획순 */
+.bs-cell .brush-box { gap: 2px; }
+.bs-cell .brush-svg { width: 100%; height: auto; filter: none; }
+.bs-cell .brush-paper { fill: #fffdf6; }
+
+/* ---------------- 👥 사용자(프로필) ---------------- */
+.proflist { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; padding: 0; }
+.prof {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 14px;
+  background: rgba(42, 28, 13, .05); border: 1px solid rgba(42, 28, 13, .13);
+}
+.prof.on { border-color: #f2c14e; background: rgba(242, 193, 78, .18); }
+.prof-ava { flex: 0 0 44px; width: 44px; height: 44px; line-height: 0; }
+.prof-ava svg { width: 44px; height: 44px; display: block; }
+.prof-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.prof-meta b { font-size: 13.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-meta i { font-style: normal; font-size: 10.5px; color: var(--ink2); }
+.prof-now { font-size: 10px; font-weight: 800; color: #0c3a36; background: #5fd6c9; padding: 3px 8px; border-radius: 999px; }
+.prof-del { color: #a3372c; }
+.prof-pill {
+  font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: #dbeaf5; border: 1px solid rgba(255, 255, 255, .16);
+}

@@ -3,7 +3,10 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'hanjapirate_v1';
+  var STORAGE_KEY = 'hanjapirate_v1';        // 예전(한 명) 저장소 — 읽기만 합니다
+  var PROFILE_KEY = 'hanjapirate_v2';        // 여러 명 프로필 저장소
+  var BROKEN_KEY = 'hanjapirate_v2_broken';  // 깨진 저장본 백업
+  var MAX_PROFILES = 8;
   var STARTER_COINS = 150;
   var QUIZ_LEN = 10;
   var BOSS_HP = 100;
@@ -20,6 +23,9 @@
   var STUDY_NEED = 10;          // STEP 1 — 급수당 10자를 외워야 시험(보스 배틀)이 열립니다
 
   var state = null;
+  var profiles = { activeId: null, list: [] };   // 이 기기를 함께 쓰는 사용자들
+  var memStore = {};                              // localStorage 를 못 쓸 때(사생활 보호 모드 등) 임시 보관
+  var storageWarned = false;
   var quiz = null;          // 진행 중인 배틀
   var duel = null;          // 진행 중인 스페셜 1:1 대결
   var usage = { timer: null };  // 하루 30분 사용 시간 재는 시계
@@ -27,8 +33,10 @@
   var ui = { tab: 'voyage', studyGrade: 'g8', shopCat: 'all', pickChar: null, studyMode: 'cards', duelPick: false };
 
   /* ---------------- 깜빡이 공부 ---------------- */
-  var PHASES = ['pic', 'hanja', 'hun'];
-  var PHASE_LABEL = { pic: '그림', hanja: '한자', hun: '훈·음' };
+  var PHASES = ['pic', 'hanja', 'brush'];
+  var PHASE_LABEL = { pic: '그림', hanja: '한자', brush: '붓 획순' };
+  var PHASE_ICON = { pic: '🖼️', hanja: '🀄', brush: '🖌️' };
+  var PHASE_HINT = { pic: '상형 그림과 유래를 봐요', hanja: '한자와 훈·음을 봐요', brush: '붓으로 획순대로 완성!' };
   var BLINK_SPEEDS = [
     { ms: 2400, label: '느리게', sub: '2.4초' },
     { ms: 1500, label: '보통', sub: '1.5초' },
@@ -120,12 +128,116 @@
     return out;
   }
 
+  /* ---------------- 저장소 · 여러 명 프로필 ---------------- */
+  // localStorage 가 없거나 막혀도(사생활 보호 모드·용량 초과·깨진 값) 앱은 계속 돌아가야 합니다
+  function storeGet(key) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        var v = window.localStorage.getItem(key);
+        if (v === null || v === undefined) delete memStore[key];
+        return v;
+      }
+    } catch (e) { /* 읽기 실패 → 메모리 */ }
+    return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+  }
+  function storeSet(key, val) {
+    memStore[key] = val;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, val);
+        return true;
+      }
+    } catch (e) { return false; }
+    return false;
+  }
+  function parseJSON(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+      var v = JSON.parse(raw);
+      return v && typeof v === 'object' ? v : null;
+    } catch (e) { return null; }
+  }
+  function newProfileId() {
+    var t = typeof Date !== 'undefined' ? Date.now().toString(36) : 'x';
+    return 'p' + t + Math.floor(Math.random() * 46656).toString(36);
+  }
+  function profileIndex(id) {
+    for (var i = 0; i < profiles.list.length; i++) if (profiles.list[i].id === id) return i;
+    return -1;
+  }
+  function activeProfile() {
+    var i = profileIndex(profiles.activeId);
+    if (i < 0) {
+      if (!profiles.list.length) profiles.list.push({ id: newProfileId(), state: defaultState() });
+      i = 0;
+      profiles.activeId = profiles.list[0].id;
+    }
+    return profiles.list[i];
+  }
+  // 화면이 쓰는 state 를 지금 프로필에 그대로 연결합니다
+  function bindActive() {
+    if (!state) state = defaultState();
+    var p = activeProfile();
+    p.state = state;
+    return p;
+  }
+  function storageEnvelope() {
+    bindActive();
+    return {
+      v: 2,
+      activeId: profiles.activeId,
+      profiles: profiles.list.map(function (p) {
+        return { id: p.id, state: p.state };
+      })
+    };
+  }
+  function profileSummary(p) {
+    var st = p.state || {};
+    var learned = st.stats && typeof st.stats.learnedTotal === 'number' ? st.stats.learnedTotal : 0;
+    return { name: st.name || '선장', charId: st.charId || 'luffy', learned: learned, coins: st.coins || 0 };
+  }
+  function profileCount() { return profiles.list.length; }
+
+  function loadProfiles() {
+    var env = parseJSON(storeGet(PROFILE_KEY));
+    var list = [];
+    if (env && env.profiles && env.profiles.length) {
+      for (var i = 0; i < env.profiles.length && list.length < MAX_PROFILES; i++) {
+        var raw = env.profiles[i];
+        if (!raw || typeof raw !== 'object') continue;
+        var st = null;
+        try { st = normalize(raw.state); } catch (e) { st = defaultState(); }
+        list.push({ id: String(raw.id || ('p' + list.length + 1)), state: st });
+      }
+    }
+    if (!list.length) {
+      // 예전(한 명짜리) 저장본을 그대로 프로필 1로 옮겼습니다 — 동전·도감·진행이 그대로예요
+      var legacy = parseJSON(storeGet(STORAGE_KEY));
+      var migrated = null;
+      try { migrated = legacy ? normalize(legacy) : defaultState(); } catch (e) { migrated = defaultState(); }
+      list = [{ id: 'p1', state: migrated }];
+      profiles.list = list;
+      profiles.activeId = 'p1';
+      state = migrated;
+      if (legacy) save();  // 새 형식으로 한 번 적어 둠 (원래 값은 그대로 두고 읽기만)
+      return state;
+    }
+    profiles.list = list;
+    profiles.activeId = env && env.activeId && list.some(function (p) { return p.id === env.activeId; })
+      ? env.activeId : list[0].id;
+    state = activeProfile().state;
+    return state;
+  }
+
   function load() {
-    var raw = null;
-    try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
     var st = null;
-    if (raw) { try { st = JSON.parse(raw); } catch (e) { st = null; } }
-    state = normalize(st || defaultState());
+    try { st = loadProfiles(); } catch (e) { st = null; }
+    if (!st) {
+      // 어떤 이유로든 읽기·해석이 실패하면 새 항해로 시작합니다 (앱이 멈추지 않게)
+      profiles.list = [{ id: newProfileId(), state: defaultState() }];
+      profiles.activeId = profiles.list[0].id;
+      state = profiles.list[0].state;
+    }
     if (!state.testVoyage && !isUnlocked(state.island)) state.island = 'g8';
     blink.speed = state.blinkSpeed || 1500;
     window.HP_STATE = state;
@@ -133,8 +245,91 @@
   }
 
   function save() {
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 실패는 조용히 */ }
+    var ok = true;
+    try {
+      ok = storeSet(PROFILE_KEY, JSON.stringify(storageEnvelope()));
+    } catch (e) {
+      ok = false;
+      // 저장에 실패하면 원인을 남겨 두고 메모리로만 계속합니다
+      try { storeSet(BROKEN_KEY, String((e && e.message) || e)); } catch (e2) { /* 무시 */ }
+    }
     window.HP_STATE = state;
+    if (!ok && !storageWarned && typeof document !== 'undefined') {
+      storageWarned = true;
+      if (typeof toast === 'function' && state && state.onboarded) toast('저장 공간이 부족해 이번 진행은 잠시만 기억할게요 🫧');
+    }
+    return ok;
+  }
+
+  /* --- 프로필: 추가 · 전환 · 삭제 --- */
+  function profileAdd(name, charId) {
+    if (profiles.list.length >= MAX_PROFILES) return { ok: false, msg: '사용자는 ' + MAX_PROFILES + '명까지 만들 수 있어요.' };
+    save();
+    var fresh = defaultState();
+    if (name) fresh.name = String(name).slice(0, 10);
+    if (charId) fresh.charId = charId;
+    var p = { id: newProfileId(), state: fresh };
+    profiles.list.push(p);
+    profiles.activeId = p.id;
+    state = fresh;
+    blink.speed = state.blinkSpeed;
+    blinkReset();
+    quiz = null;
+    if (duel) { duelTimerStop(); duel = null; }
+    ui.tab = 'crew';
+    ui.duelPick = false;
+    save();
+    return { ok: true, id: p.id };
+  }
+  function profileSwitch(id) {
+    if (!id || id === profiles.activeId || profileIndex(id) < 0) return { ok: false, msg: '그 사용자를 찾지 못했어요.' };
+    save();
+    profiles.activeId = id;
+    state = activeProfile().state;
+    try { state = normalize(state); activeProfile().state = state; } catch (e) { /* 깨져도 그대로 진행 */ }
+    blink.speed = state.blinkSpeed || 1500;
+    blinkReset();
+    quiz = null;
+    if (duel) { duelTimerStop(); duel = null; }
+    ui.studyGrade = isUnlocked(state.island) ? state.island : 'g8';
+    ui.duelPick = false;
+    if (typeof document !== 'undefined') { closeNeukimSilent(); closeSheetSilent(); }
+    save();
+    return { ok: true, name: state.name };
+  }
+  function profileDelete(id) {
+    var i = profileIndex(id);
+    if (i < 0) return { ok: false, msg: '이미 없는 사용자예요.' };
+    if (profiles.list.length <= 1) return { ok: false, msg: '사용자가 최소 한 명은 있어야 해요.' };
+    var wasActive = profiles.activeId === id;
+    var name = profileSummary(profiles.list[i]).name;
+    profiles.list.splice(i, 1);
+    if (wasActive) {
+      profiles.activeId = profiles.list[0].id;
+      state = profiles.list[0].state;
+      blink.speed = state.blinkSpeed || 1500;
+      blinkReset();
+      quiz = null;
+      if (duel) { duelTimerStop(); duel = null; }
+    }
+    save();
+    return { ok: true, name: name };
+  }
+  function closeNeukimSilent() {
+    try {
+      neukim.open = false;
+      blink.playing = false;
+      blinkTimerStop();
+      var el = document.getElementById('neukim');
+      if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+      document.body.classList.remove('nk-lock');
+    } catch (e) { /* 무시 */ }
+  }
+  function closeSheetSilent() {
+    try {
+      var el = document.getElementById('sheet');
+      if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+    } catch (e) { /* 무시 */ }
   }
 
   function gradeOf(key) { return window.HANJA_BY_KEY[key]; }
@@ -282,10 +477,13 @@
   function resetAll() {
     var used = usageUsed();
     var day = state && state.dailyUsedDate ? state.dailyUsedDate : todayKey();
-    state = defaultState();
-    state.onboarded = false;
-    state.dailyUsedSec = day === todayKey() ? used : 0;
-    state.dailyUsedDate = todayKey();
+    var fresh = defaultState();
+    fresh.onboarded = false;
+    fresh.dailyUsedSec = day === todayKey() ? used : 0;
+    fresh.dailyUsedDate = todayKey();
+    state = fresh;
+    var p = activeProfile();   // 지금 사용자만 처음으로 — 다른 사용자 기록은 그대로
+    p.state = state;
     quiz = null;
     if (duel) { duelTimerStop(); }
     duel = null;
@@ -501,18 +699,18 @@
     var act = PHASES[blink.phase];
     var cells = [
       { k: 'pic', inner: '<span class="bs-pic">' + (h.pic || '') + '</span>' },
-      { k: 'hanja', inner: '<span class="bs-hanja">' + h.c + '</span>' },
-      { k: 'hun', inner: '<b class="bs-hun">' + esc(h.h) + '</b><span class="bs-sub">' + h.st + '획</span>' }
+      { k: 'hanja', inner: '<span class="bs-hanja">' + h.c + '</span><b class="bs-hun">' + esc(h.h) + '</b>' },
+      { k: 'brush', inner: brushBoxHTML(h, { animate: act === 'brush', bare: true, cls: 'mini' }) }
     ].map(function (t) {
       return '<div class="bs-cell' + (t.k === act ? ' on' : '') + '" data-phase="' + t.k + '">' +
-        t.inner + '<span class="bs-label">' + PHASE_LABEL[t.k] + '</span></div>';
+        t.inner + '<span class="bs-label">' + PHASE_ICON[t.k] + ' ' + PHASE_LABEL[t.k] + '</span></div>';
     }).join('');
     return '<div class="blink-stage' + (blink.playing ? ' playing' : '') + '" data-phase="' + act + '" style="--bspeed:' + blink.speed + 'ms">' + cells + '</div>';
   }
 
   function blinkPhaseDotsHTML() {
     return PHASES.map(function (p, i) {
-      return '<span class="bphase' + (i === blink.phase ? ' on' : '') + '">' + PHASE_LABEL[p] + '</span>';
+      return '<span class="bphase' + (i === blink.phase ? ' on' : '') + '">' + PHASE_ICON[p] + ' ' + PHASE_LABEL[p] + '</span>';
     }).join('<span class="bphase-sep">→</span>');
   }
 
@@ -537,7 +735,7 @@
       '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
       '<h2>✨ 상형·깜빡이 공부라인</h2></div>' +
       '<div class="studied"><b>' + (blink.idx + 1) + '</b> / ' + n + '<br><span class="muted small">외움 ' + learned + '</span></div></div>' +
-      '<p class="muted">그림 ↔ 한자를 나란히 놓고, 그림 → 한자 → 훈·음을 리듬에 맞춰 깜빡이며 외워요.</p>' +
+      '<p class="muted">그림 → 한자 → 붓 획순으로 이어지는 리듬에 맞춰 깜빡이며 외워요.</p>' +
       compareCardHTML(h) +
       '<div id="blinkStage">' + blinkStageHTML() + '</div>' +
       '<div class="blink-phases">' + blinkPhaseDotsHTML() + '</div>' +
@@ -556,10 +754,19 @@
     if (blink.timer && typeof clearInterval === 'function') clearInterval(blink.timer);
     blink.timer = null;
   }
+  // 붓 획순 단계는 획을 다 그릴 때까지 기다렸다가 넘어갑니다
+  function blinkPhaseDelay(phase) {
+    var ph = PHASES[typeof phase === 'number' ? phase : blink.phase];
+    var base = blink.speed || 1500;
+    if (ph !== 'brush') return base;
+    var plan = brushPlan(blinkItem().c);
+    var need = plan ? plan.total + BRUSH_END + 300 : base;
+    return Math.max(base, need);
+  }
   function blinkTimerStart() {
     blinkTimerStop();
     if (typeof setInterval !== 'function') return;
-    blink.timer = setInterval(function () { blinkStep(); }, blink.speed);
+    blink.timer = setInterval(function () { blinkStep(); }, blinkPhaseDelay(blink.phase));
   }
   function blinkStep() {
     if (!blink.playing) return null;
@@ -569,6 +776,8 @@
     var ph = typeof document !== 'undefined' ? document.querySelector('.blink-phases') : null;
     if (ph) ph.innerHTML = blinkPhaseDotsHTML();
     if (typeof neukimRefresh === 'function') neukimRefresh();
+    // 다음 단계에 맞춰 쉬는 시간을 다시 잡습니다 (붓 획순은 더 오래)
+    blinkTimerStart();
     return blink.phase;
   }
   function blinkToggle() {
@@ -613,6 +822,167 @@
     return { ok: true, fresh: false, msg: '이미 도감에 있는 글자예요.' };
   }
 
+  /* ---------------- 🖌️ 붓 획순 애니메이션 ---------------- */
+  // hanja_strokes.js 의 1024 좌표(y 위쪽)를 화면 좌표로 뒤집는 변환
+  var BRUSH_FLIP = 'scale(1,-1) translate(0,-900)';
+  var BRUSH_GAP = 90;      // 획과 획 사이 (ms)
+  var BRUSH_END = 900;     // 마지막 획 뒤 여운 (ms)
+  var BRUSH_CAP = 6000;    // 획이 많은 글자도 6초 안에 다 그립니다
+  var brushSeq = 0;        // mask id 고유 번호
+  var brushClock = { timer: null, node: null, box: null };
+
+  function strokeData(c) {
+    var S = typeof window !== 'undefined' ? window.HANJA_STROKES : null;
+    if (!S && typeof globalThis !== 'undefined' && globalThis.HANJA_STROKES) S = globalThis.HANJA_STROKES;
+    return S && S[c] ? S[c] : null;
+  }
+  function brushStrokes(c) {
+    var d = strokeData(c);
+    return d && d.p && d.p.length ? d.p : null;
+  }
+  function polyLen(d) {
+    var n = String(d || '').match(/-?\d+\.?\d*/g);
+    if (!n || n.length < 4) return 0;
+    var len = 0;
+    for (var i = 2; i + 1 < n.length; i += 2) {
+      var dx = +n[i] - +n[i - 2];
+      var dy = +n[i + 1] - +n[i - 1];
+      len += Math.sqrt(dx * dx + dy * dy);
+    }
+    return len;
+  }
+  // 획마다 시작 시각·길이를 잡습니다 (획이 길면 천천히)
+  function brushPlan(c) {
+    var p = brushStrokes(c);
+    if (!p) return null;
+    var steps = [];
+    var t = 0;
+    for (var i = 0; i < p.length; i++) {
+      var len = polyLen(p[i][1]);
+      if (len < 140) len = 140;
+      var dur = Math.round(Math.max(200, Math.min(620, len * 0.9)));
+      steps.push({ i: i, start: t, dur: dur, len: Math.round(len * 1.06) });
+      t += dur + BRUSH_GAP;
+    }
+    if (t > BRUSH_CAP) {
+      var k = BRUSH_CAP / t;
+      for (var j = 0; j < steps.length; j++) {
+        steps[j].start = Math.round(steps[j].start * k);
+        steps[j].dur = Math.max(130, Math.round(steps[j].dur * k));
+      }
+      t = BRUSH_CAP;
+    }
+    return { n: p.length, steps: steps, total: t };
+  }
+  function brushTotalMs(c) {
+    var plan = brushPlan(c);
+    return plan ? plan.total : 0;
+  }
+  function brushCountText(cur, total) {
+    return '<span class="brush-count"><b>' + cur + '</b> / ' + total + '획</span>';
+  }
+  // 붓 획순 칸 (격자 종이 + 획 애니메이션 + 획 카운터 + 다시 보기)
+  function brushBoxHTML(h, opts) {
+    opts = opts || {};
+    var c = h && h.c ? h.c : String(h || '');
+    var plan = brushPlan(c);
+    var cls = 'brush-box' + (opts.cls ? ' ' + opts.cls : '') + (opts.animate ? ' playing' : '');
+    if (!plan) {
+      return '<div class="' + cls + '" data-brush="' + esc(c) + '">' +
+        '<div class="brush-missing">🖌️ ' + esc(c) + ' — 획순 자료를 찾지 못했어요</div></div>';
+    }
+    return '<div class="' + cls + '" data-brush="' + esc(c) + '" data-total="' + plan.n + '">' +
+      brushInnerHTML(c, plan, !!opts.animate) +
+      (opts.bare ? '' :
+        '<div class="brush-bar">' + brushCountText(opts.animate ? 0 : plan.n, plan.n) +
+        '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>') +
+      '</div>';
+  }
+  function brushInnerHTML(c, plan, animate) {
+    var p = brushStrokes(c);
+    var uid = 'nb' + (++brushSeq);
+    var defs = '';
+    var body = '';
+    for (var i = 0; i < plan.n; i++) {
+      var outline = p[i][0] || '';
+      var med = p[i][1] || '';
+      var st = plan.steps[i];
+      var anim = animate
+        ? ' stroke-dasharray="' + st.len + '" stroke-dashoffset="' + st.len + '" class="brush-anim"' +
+          ' style="animation-duration:' + st.dur + 'ms;animation-delay:' + st.start + 'ms"'
+        : '';
+      if (outline) {
+        if (!animate) {
+          body += '<path class="brush-ink" d="' + outline + '"/>';
+        } else {
+          var mid = uid + 's' + i;
+          defs += '<mask id="' + mid + '" maskUnits="userSpaceOnUse" x="-160" y="-280" width="1344" height="1560">' +
+            '<path d="' + med + '" fill="none" stroke="#fff" stroke-width="168" stroke-linecap="round"' +
+            ' stroke-linejoin="round"' + anim + '/></mask>';
+          body += '<path class="brush-ink" d="' + outline + '" mask="url(#' + mid + ')"/>';
+        }
+      } else {
+        // 중심선만 있는 획(敎) — 굵은 붓 stroke 로 그립니다
+        body += '<path class="brush-ink-line" d="' + med + '" fill="none" stroke-width="106"' +
+          ' stroke-linecap="round" stroke-linejoin="round"' + anim + '/>';
+      }
+    }
+    return '<svg class="brush-svg" viewBox="0 0 1024 1024" role="img" aria-label="' + esc(c) + ' 붓 획순">' +
+      (defs ? '<defs>' + defs + '</defs>' : '') +
+      '<rect class="brush-paper" x="14" y="14" width="996" height="996" rx="26"/>' +
+      '<path class="brush-grid" d="M14 512H1010M512 14V1010M14 14L1010 1010M1010 14L14 1010M14 14H1010V1010H14Z"' +
+      ' fill="none"/>' +
+      '<g transform="' + BRUSH_FLIP + '">' + body + '</g>' +
+      (animate ? '<text class="brush-stamp" x="930" y="962" text-anchor="end"' +
+        ' style="animation-delay:' + (plan.total + 120) + 'ms">완성!</text>' : '') +
+      '</svg>';
+  }
+  // 다시 보기 — 애니메이션을 처음부터 (DOM 이 있을 때만)
+  function brushReplay(box) {
+    if (!box || typeof document === 'undefined') return null;
+    if (!box.getAttribute || !box.setAttribute) return null;
+    var c = box.getAttribute('data-brush');
+    var plan = brushPlan(c);
+    if (!plan) return null;
+    box.innerHTML = brushInnerHTML(c, plan, true);
+    if (box.classList && box.classList.add) box.classList.add('playing');
+    brushClockStart(box, plan);
+    return c;
+  }
+  function brushClockStop() {
+    if (brushClock.timer && typeof clearInterval === 'function') clearInterval(brushClock.timer);
+    brushClock.timer = null;
+  }
+  // 지금 몇 번째 획을 쓰는지 숫자만 갱신합니다 (붓은 CSS 애니메이션이 그립니다)
+  function brushClockStart(box, plan) {
+    brushClockStop();
+    plan = plan || (box && box.getAttribute ? brushPlan(box.getAttribute('data-brush')) : null);
+    if (!plan || typeof setInterval !== 'function' || typeof document === 'undefined') return null;
+    var node = box && box.querySelector ? box.querySelector('.brush-count b') : null;
+    var t0 = typeof Date !== 'undefined' ? Date.now() : 0;
+    brushClock.box = box;
+    brushClock.node = node;
+    brushClock.timer = setInterval(function () {
+      var t = (typeof Date !== 'undefined' ? Date.now() : 0) - t0;
+      var cur = 0;
+      for (var i = 0; i < plan.steps.length; i++) if (t >= plan.steps[i].start) cur = i + 1;
+      if (cur > plan.n) cur = plan.n;
+      if (brushClock.node) brushClock.node.textContent = String(cur);
+      if (t >= plan.total + 200) {
+        if (brushClock.box && brushClock.box.classList) brushClock.box.classList.add('done');
+        brushClockStop();
+      }
+    }, 90);
+    return plan;
+  }
+  // 붓 획순 단계가 화면에 나올 때 애니메이션을 처음부터 틀어 줍니다
+  function brushAutoPlay(root) {
+    if (!root || !root.querySelector) return null;
+    var box = root.querySelector('.brush-box');
+    if (!box) return null;
+    return brushReplay(box);
+  }
+
   /* ---------------- 전체화면 뇌새김 암기 ---------------- */
   function neukimHTML() {
     var g = blinkGrade();
@@ -630,23 +1000,25 @@
       '<button class="nk-x" data-act="nk-close" aria-label="닫기">✕ 닫기</button>' +
       '</div>' +
       '<div class="nk-prog"><i style="width:' + Math.round((blink.idx + 1) / n * 100) + '%"></i></div>' +
-      '<div class="nk-stage">' +
+      '<div class="nk-stage" data-phase="' + act + '">' +
       '<div class="nk-block nk-pic' + (act === 'pic' ? ' on' : '') + '">' + h.pic + '</div>' +
       '<div class="nk-block nk-hanja-wrap' + (act === 'hanja' ? ' on' : '') + '">' +
-      '<span class="nk-hanja">' + h.c + '</span></div>' +
-      '<div class="nk-block nk-hun-wrap' + (act === 'hun' ? ' on' : '') + '">' +
-      '<b class="nk-hun">' + esc(h.h) + '</b><span class="nk-st">' + h.st + '획</span></div>' +
+      '<span class="nk-hanja">' + h.c + '</span>' +
+      '<span class="nk-hun-line"><b class="nk-hun">' + esc(h.h) + '</b><span class="nk-st">' + h.st + '획</span></span></div>' +
+      '<div class="nk-block nk-brush-wrap">' + brushBoxHTML(h, { cls: 'nk-brush' }) + '</div>' +
       '<p class="nk-origin">📜 ' + esc(h.origin || '') + '</p>' +
       '<div class="nk-words">' + h.w.map(function (w) {
         return '<span><b>' + w[0] + '</b><i>' + w[1] + '</i></span>';
       }).join('') + '</div>' +
       '</div>' +
       '<div class="nk-phases">' + PHASES.map(function (ph, i) {
-        return '<span class="nk-phase' + (i === blink.phase ? ' on' : '') + '">' + PHASE_LABEL[ph] + '</span>';
+        return '<span class="nk-phase' + (i === blink.phase ? ' on' : '') + '" data-ph="' + ph + '">' +
+          '<i>' + PHASE_ICON[ph] + '</i>' + PHASE_LABEL[ph] + '</span>';
       }).join('<span class="nk-sep">→</span>') + '</div>' +
+      '<div class="nk-hint">' + PHASE_HINT[act] + '</div>' +
       '<div class="nk-ctrl">' +
       '<button class="nk-nav" data-act="nk-prev" aria-label="이전 글자">◀</button>' +
-      '<button class="nk-play" data-act="nk-play">' + (blink.playing ? '⏸ 일시정지' : '▶ 자동 깜빡이') + '</button>' +
+      '<button class="nk-play" data-act="nk-play">' + (blink.playing ? '⏸ 일시정지' : '▶ 자동 재생') + '</button>' +
       '<button class="nk-nav" data-act="nk-next" aria-label="다음 글자">▶</button>' +
       '</div>' +
       '<div class="nk-foot">' +
@@ -661,27 +1033,44 @@
     if (!el) return null;
     el.innerHTML = neukimHTML();
     el.setAttribute('data-nk', blinkItem().c);
+    nkLastAct = '';
+    if (PHASES[blink.phase] === 'brush') {
+      var wrap = el.querySelector ? el.querySelector('.nk-brush-wrap') : null;
+      if (wrap) brushAutoPlay(wrap);
+      nkLastAct = 'brush';
+    }
     return el;
   }
+  var nkLastAct = '';
   function neukimRefresh() {
     if (typeof document === 'undefined' || !neukim.open) return;
     var el = document.getElementById('neukim');
     if (!el) return;
     // 같은 글자면 강조 단계만 바꿔서 화면이 끊기지 않게 합니다
-    if (el.getAttribute('data-nk') !== blinkItem().c) { neukimBuild(); return; }
+    if (el.getAttribute('data-nk') !== blinkItem().c) { neukimBuild(); nkLastAct = ''; return; }
     var act = PHASES[blink.phase];
-    var map = { pic: 'nk-pic', hanja: 'nk-hanja-wrap', hun: 'nk-hun-wrap' };
+    var map = { pic: 'nk-pic', hanja: 'nk-hanja-wrap' };
     for (var k in map) {
       var node = el.querySelector ? el.querySelector('.' + map[k]) : null;
       if (!node) continue;
       if (k === act) node.classList.add('on'); else node.classList.remove('on');
     }
+    var stage = el.querySelector ? el.querySelector('.nk-stage') : null;
+    if (stage && stage.setAttribute) stage.setAttribute('data-phase', act);
     var chips = el.querySelectorAll ? el.querySelectorAll('.nk-phase') : [];
     for (var i = 0; i < chips.length; i++) {
       if (i === blink.phase) chips[i].classList.add('on'); else chips[i].classList.remove('on');
     }
     var play = el.querySelector ? el.querySelector('.nk-play') : null;
-    if (play) play.textContent = blink.playing ? '⏸ 일시정지' : '▶ 자동 깜빡이';
+    if (play) play.textContent = blink.playing ? '⏸ 일시정지' : '▶ 자동 재생';
+    var hint = el.querySelector ? el.querySelector('.nk-hint') : null;
+    if (hint) hint.textContent = PHASE_HINT[act] || '';
+    // 🖌️ 붓 획순 단계로 들어올 때마다 처음부터 그립니다
+    if (act === 'brush' && nkLastAct !== 'brush') {
+      var wrap = el.querySelector ? el.querySelector('.nk-brush-wrap') : null;
+      if (wrap) brushAutoPlay(wrap);
+    }
+    nkLastAct = act;
   }
   function openNeukim(key) {
     if (key) ui.studyGrade = key;
@@ -1044,6 +1433,8 @@
       '</button>' +
       '<div class="hud-right">' +
       usageBadgeHTML() +
+      (profiles.list.length > 1
+        ? '<button class="prof-pill" data-act="tab" data-tab="crew" aria-label="사용자 전환">👥 <b>' + profiles.list.length + '</b></button>' : '') +
       '<span class="coin-pill" title="동전">🪙 <b>' + comma(state.coins) + '</b></span>' +
       (badge ? '<span class="badge-dot" title="받을 미션 ' + badge + '개">' + badge + '</span>' : '') +
       '</div></header>';
@@ -1115,20 +1506,21 @@
       '</div>' +
       '<button class="btn btn-mint step-btn" data-act="study-go" data-key="' + g.key + '">공부하기</button>' +
       '</div>' +
+      /* STEP 1 바로 밀 — 도감 보기 · 뇌새김 암기 */
+      '<div class="step-tools">' +
+      '<button class="btn btn-ghost" data-act="study-go" data-key="' + g.key + '">📖 도감 보기</button>' +
+      '<button class="btn btn-mint" data-act="blink-go" data-key="' + g.key + '">✨ 뇌새김 암기</button>' +
+      '</div>' +
       '<div class="step step-exam' + (exam ? ' ready' : ' locked') + '">' +
       '<span class="step-tag">STEP 2</span>' +
-      '<div class="step-body"><b>급수 시험 · ' + g.boss + ' 격파</b>' +
+      '<div class="step-body"><b>급수 시험</b>' +
       '<span class="step-desc">' + (locked
         ? '앞 섬 보스를 먼저 격파해야 이 섬 시험을 볼 수 있어요'
-        : (exam ? '지금 바로 시험을 볼 수 있어요. 보스를 격파하면 다음 섬이 열려요!' : '공부 ' + studied + '/' + STUDY_NEED + ' 완료 후 시험 가능')) + '</span>' +
+        : (exam ? '보스 · ' + g.boss + ' 격파 — 보스를 이기면 다음 섬이 열려요!' : '공부 ' + studied + '/' + STUDY_NEED + ' 완료 후 시험 가능')) + '</span>' +
       '</div>' +
       (exam
         ? '<button class="btn btn-gold step-btn" data-act="start-quiz" data-key="' + g.key + '">시험 보기</button>'
         : '<button class="btn btn-locked step-btn" data-act="study-go" data-key="' + g.key + '">' + (locked ? '🔒 잠김' : '🔒 공부 먼저') + '</button>') +
-      '</div>' +
-      '<div class="step-tools">' +
-      '<button class="btn btn-ghost" data-act="study-go" data-key="' + g.key + '">📖 도감 보기</button>' +
-      '<button class="btn btn-mint" data-act="blink-go" data-key="' + g.key + '">✨ 뇌새김 암기</button>' +
       '</div>' +
       (state.testVoyage ? '<p class="muted small">🧪 테스트 항해 중 — 공부·섬 잠금을 건너뛰고 모든 시험을 볼 수 있어요.</p>' : '') +
       '</div>';
@@ -1181,7 +1573,6 @@
       '<div class="map-tools">' + testToggleHTML() + '</div>' +
       (test ? '<span class="test-badge">🧪 테스트 항해 중</span>' : '') +
       '</div></div>' +
-      duelCardHTML() +
       '<div class="panel voyage-panel">' +
       '<div class="panel-head">' +
       '<div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
@@ -1196,6 +1587,7 @@
       '<span class="boss-clear">' + (gs.clears ? '격파 ' + gs.clears + '회' : '미격파') + '</span></div>' +
       stepsHTML(g, locked) +
       '</div>' +
+      duelCardHTML() +
       '</section>';
   }
 
@@ -1460,6 +1852,20 @@
   /* --- 선원 --- */
   function crewHTML() {
     var c = window.characterById(state.charId);
+    var profs = profiles.list.map(function (p) {
+      var s = profileSummary(p);
+      var on = p.id === profiles.activeId;
+      var pc = window.characterById(s.charId);
+      return '<li class="prof' + (on ? ' on' : '') + '">' +
+        '<span class="prof-ava">' + window.characterSVG({ id: s.charId, equip: null, size: 44 }) + '</span>' +
+        '<span class="prof-meta"><b>' + esc(s.name) + '</b>' +
+        '<i>' + pc.name + ' · 한자 ' + s.learned + '/120 · 🪙 ' + comma(s.coins) + '</i></span>' +
+        (on ? '<span class="prof-now">사용 중</span>'
+          : '<button class="mini" data-act="prof-switch" data-id="' + p.id + '">전환</button>') +
+        (profiles.list.length > 1
+          ? '<button class="mini prof-del" data-act="prof-del" data-id="' + p.id + '">삭제</button>' : '') +
+        '</li>';
+    }).join('');
     var picker = window.CHARACTERS.map(function (ch) {
       return '<button class="chpick' + (ch.id === state.charId ? ' on' : '') + '" data-act="choose" data-id="' + ch.id + '">' +
         window.characterSVG({ id: ch.id, equip: null, size: 76 }) +
@@ -1479,6 +1885,11 @@
       '<h2>' + esc(state.name) + '</h2><p class="muted">' + c.tag + '</p>' +
       '<div class="name-edit"><input id="nameInput" maxlength="10" value="' + esc(state.name) + '" aria-label="해적 이름">' +
       '<button class="btn btn-small" data-act="set-name">저장</button></div></div></div>' +
+      '<div class="panel"><h3 class="panel-title">👥 함께 쓰는 사용자 (' + profiles.list.length + '/' + MAX_PROFILES + ')</h3>' +
+      '<p class="muted">이 기기를 여러 명이 쓸 때, 사용자마다 이름·선원·동전·도감·시험 진행이 따로 저장돼요.</p>' +
+      '<ul class="proflist">' + profs + '</ul>' +
+      '<button class="btn btn-mint" data-act="prof-add">+ 새 사용자 추가</button>' +
+      '<p class="muted small">추가하면 그 사용자의 출항 준비(이름·선원 고르기)로 넘어가요.</p></div>' +
       '<div class="panel"><h3 class="panel-title">💰 내 기록</h3><div class="stats">' +
       stat('현상금', comma(bountyOf(state))) + stat('동전', comma(state.coins)) +
       stat('정답', state.stats.correct) + stat('정복한 섬', clearedCount() + '/6') +
@@ -1608,12 +2019,15 @@
       '<div class="sheet-head"><span class="sheet-hanja">' + h.c + '</span>' +
       '<div><b class="sheet-hun">' + esc(h.h) + '</b><span class="muted">' + g.label + ' · ' + h.st + '획</span></div></div>' +
       '<div class="sheet-pic">' + compareCardHTML(h) + '</div>' +
+      '<div class="sheet-brush-wrap">' + brushBoxHTML(h, { animate: true, cls: 'sheet' }) + '</div>' +
       '<div class="sheet-words"><span>대표 단어</span>' +
       h.w.map(function (w) { return '<b>' + w[0] + '</b> <i>' + w[1] + '</i>'; }).join('') + '</div>' +
-      '<div class="sheet-tip">획순을 손으로 그려 보면 더 오래 기억나요. ✍️</div>' +
+      '<div class="sheet-tip">🖌️ 붓이 쓰는 순서를 눈으로 따라가면 획순이 저절로 외워져요!</div>' +
       '</div>';
     sheet.classList.add('open');
     render();
+    var bx = typeof document !== 'undefined' && document.querySelector ? document.querySelector('.sheet-brush-wrap .brush-box') : null;
+    if (bx) brushClockStart(bx);
   }
   function closeSheet() {
     var sheet = document.getElementById('sheet');
@@ -1712,6 +2126,29 @@
       beep(nl.fresh);
       toast(nl.msg);
       neukimRefresh();
+    } else if (act === 'brush-replay') {
+      var bbox = el.closest ? el.closest('.brush-box') : null;
+      if (bbox) brushReplay(bbox);
+    } else if (act === 'prof-add') {
+      var padd = profileAdd();
+      if (!padd.ok) { toast(padd.msg); return; }
+      render();
+      window.scrollTo(0, 0);
+      toast('새 사용자를 추가했어요. 이름과 선원을 골라 주세요 🏴‍☠️');
+    } else if (act === 'prof-switch') {
+      var psw = profileSwitch(id);
+      render();
+      window.scrollTo(0, 0);
+      toast(psw.ok ? psw.name + ' 님으로 바꿨어요.' : psw.msg);
+    } else if (act === 'prof-del') {
+      if (el.getAttribute('data-confirm') !== '1') {
+        el.setAttribute('data-confirm', '1');
+        el.textContent = '정말 지울까요?';
+      } else {
+        var pdel = profileDelete(id);
+        render();
+        toast(pdel.ok ? pdel.name + ' 님 기록을 지웠어요.' : pdel.msg);
+      }
     } else if (act === 'study-need') {
       toast('STEP 1 — 이 급수 한자 ' + STUDY_NEED + '자를 외우면 시험을 볼 수 있어요.');
     } else if (act === 'duel-open') {
@@ -1930,6 +2367,14 @@
     set state(v) { state = v; },
     get quiz() { return quiz; },
     ui: ui,
+    profiles: profiles, profileAdd: profileAdd, profileSwitch: profileSwitch, profileDelete: profileDelete,
+    profileList: function () { return profiles.list; }, activeProfileId: function () { return profiles.activeId; },
+    profileSummary: profileSummary, storageEnvelope: storageEnvelope, loadProfiles: loadProfiles,
+    storeGet: storeGet, storeSet: storeSet, PROFILE_KEY: PROFILE_KEY, STORAGE_KEY: STORAGE_KEY, MAX_PROFILES: MAX_PROFILES,
+    /* 🖌️ 붓 획순 */
+    brushPlan: brushPlan, brushTotalMs: brushTotalMs, brushBoxHTML: brushBoxHTML, brushInnerHTML: brushInnerHTML,
+    brushReplay: brushReplay, brushStrokes: brushStrokes, strokeData: strokeData, polyLen: polyLen,
+    brushPhaseDelay: blinkPhaseDelay, PHASE_ICON: PHASE_ICON, PHASE_HINT: PHASE_HINT,
     load: load, save: save, defaultState: defaultState, normalize: normalize,
     makeQuiz: makeQuiz, startQuiz: startQuiz, answerQuiz: answerQuiz, nextQuestion: nextQuestion,
     finishQuiz: finishQuiz, claimMission: claimMission, learnHanja: learnHanja,

@@ -22,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = [
     "tools/dom-shim.js",
     "hanja_data.js",
+    "hanja_strokes.js",
     "hanja_pics.js",
     "characters.js",
     "shop.js",
@@ -48,6 +49,59 @@ UNIHAN_STROKES = {
 RUNNER_STRIPES = """
 JSON.stringify(HANJA_GRADES.map(g => g.hanja.map(h => [h.c, h.st, h.w.map(w => [w[0], w[1]])])))
 """
+
+RUNNER_STROKES = """
+JSON.stringify(Object.keys(HANJA_STROKES).map(function (c) {
+  var d = HANJA_STROKES[c];
+  return [c, d.n, d.p.length, d.note || '', d.p.map(function (x) { return [String(x[0] || '').length, String(x[1] || '').slice(0, 1)]; })];
+}))
+"""
+
+# 급수 획수(h.st)와 그림 획 수가 다른 글자 — 艸/辶/廴/骨 셈법 차이 (kanji_strokes.js note 참고)
+STROKE_CONVENTION_DIFF = {'花': 7, '草': 9, '苦': 8, '道': 12, '過': 12, '近': 7, '建': 8, '骨': 9, '權': 22}
+
+
+def check_strokes(ctx) -> list:
+    """붓 획순 데이터(120자) 점검"""
+    rows = json.loads(ctx.eval(RUNNER_STROKES))
+    problems = []
+    seen = set()
+    for ch, n, plen, note, paths in rows:
+        seen.add(ch)
+        if not n or not plen:
+            problems.append(f"{ch}: 획 데이터 없음")
+            continue
+        if n != plen:
+            problems.append(f"{ch}: n={n} ≠ 획 수 {plen}")
+        for outline_len, med_head in paths:
+            if med_head != 'M':
+                problems.append(f"{ch}: 중심선이 M 으로 시작하지 않음")
+            if outline_len and outline_len < 8:
+                problems.append(f"{ch}: 외곽선이 너무 짧음")
+        expect = STROKE_CONVENTION_DIFF.get(ch)
+        if expect is not None:
+            if n != expect:
+                problems.append(f"{ch}: 그림 획 {n} ≠ 예상 {expect}(셈법 차이)")
+            if str(UNIHAN_STROKES.get(ch)) not in note:
+                problems.append(f"{ch}: 획수 차이 안내(note)에 급수 획수가 없음")
+        elif n != UNIHAN_STROKES.get(ch):
+            problems.append(f"{ch}: 그림 획 {n} ≠ Unihan {UNIHAN_STROKES.get(ch)}")
+    missing = [c for c in UNIHAN_STROKES if c not in seen]
+    if missing:
+        problems.append("획 데이터 없는 한자: " + "".join(missing))
+    return problems
+
+
+def check_index_html(root: pathlib.Path) -> list:
+    """index.html 이 새 파일을 ?v=22 로 불러오는지"""
+    html = (root / "index.html").read_text(encoding="utf-8")
+    problems = []
+    if "hanja_strokes.js?v=22" not in html:
+        problems.append("index.html: hanja_strokes.js?v=22 없음")
+    for name in ["styles.css", "hanja_data.js", "hanja_pics.js", "characters.js", "shop.js", "app.js"]:
+        if f"{name}?v=22" not in html:
+            problems.append(f"index.html: {name}?v=22 아님")
+    return problems
 
 
 def main() -> int:
@@ -84,7 +138,17 @@ def main() -> int:
     for b in bad_read:
         print("  ✗", b)
 
-    ok = "RESULT OK" in report and not bad_stroke and not bad_read
+    # ---- 🖌️ 붓 획순 데이터 · 버전 ----
+    stroke_problems = check_strokes(ctx)
+    html_problems = check_index_html(ROOT)
+    print(f"붓 획순 데이터: 120자 · 문제 {len(stroke_problems)}건")
+    for b in stroke_problems:
+        print("  ✗", b)
+    print(f"index.html 버전: 문제 {len(html_problems)}건")
+    for b in html_problems:
+        print("  ✗", b)
+
+    ok = "RESULT OK" in report and not bad_stroke and not bad_read and not stroke_problems and not html_problems
     print()
     print("✅ 전부 통과" if ok else "❌ 점검이 실패했어요")
     return 0 if ok else 1

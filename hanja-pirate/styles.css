@@ -958,7 +958,7 @@ body.nk-lock { overflow: hidden; }
 .nk-prog { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .14); margin: 8px 0 2px; overflow: hidden; }
 .nk-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-d), var(--gold)); transition: width .3s ease; }
 .nk-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 0.8vh; min-height: 0; overflow: hidden; text-align: center; }
-.nk-block { transition: opacity .4s ease, transform .4s ease; opacity: .42; }
+.nk-block { transition: opacity .4s ease, transform .4s ease; opacity: .58; }
 .nk-block.on { opacity: 1; }
 .nk-pic { line-height: 0; }
 .nk-pic svg { width: min(31vh, 44vw); height: min(31vh, 44vw); filter: drop-shadow(0 12px 32px rgba(0, 0, 0, .5)); }

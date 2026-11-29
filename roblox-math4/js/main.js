@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=2';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=2';
-import { store, defaultLook } from './store.js?v=2';
-import { ui, josa } from './ui.js?v=2';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=2';
-import { createCharacter } from './character.js?v=2';
-import { buildWorld } from './world.js?v=2';
-import { createPlayer } from './player.js?v=2';
+import * as THREE from './vendor/three.module.js?v=3';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=3';
+import { store, defaultLook } from './store.js?v=3';
+import { ui, josa } from './ui.js?v=3';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=3';
+import { createCharacter } from './character.js?v=3';
+import { buildWorld } from './world.js?v=3';
+import { createPlayer } from './player.js?v=3';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -71,7 +71,7 @@ function applyAvatar() {
 
 /* ---------------------------------------------------------------- 상태 */
 let stageId = 1;
-let camYaw = 0, camPitch = 0.42, camDist = 15.5;
+let camYaw = 0, camPitch = 0.44, camDist = 16.5;
 let paused = false;
 let activeQuiz = null;
 let autoTimer = null;
@@ -902,6 +902,27 @@ window.__obby = {
     ui.renderUsers();
     ui.refreshLook();
     return p.id;
+  },
+  selftest: () => {
+    const st = currentStage();
+    const start = st.start.clone();
+    const savedPos = player.position.clone();
+    const savedSpawn = player.spawn.clone();
+    const savedFacing = player.facing;
+    player.teleport(start);
+    for (let i = 0; i < 60; i++) player.update(1 / 60, { x: 0, y: 1, jump: false }, 0, st.platforms, null);
+    const forward = start.z - player.position.z;
+    player.teleport(start);
+    player.update(1 / 60, { x: 0, y: 0, jump: true }, 0, st.platforms, null);
+    let maxY = 0;
+    for (let i = 0; i < 90; i++) {
+      player.update(1 / 60, { x: 0, y: 0, jump: false }, 0, st.platforms, null);
+      maxY = Math.max(maxY, player.position.y - start.y);
+    }
+    player.teleport(savedPos);
+    player.setSpawn(savedSpawn);
+    player.setFacing(savedFacing);
+    return { forward: +forward.toFixed(2), jumpHeight: +maxY.toFixed(2), speed: 11.2, jump: 17.4, gravity: 56 };
   },
   avatarInfo: () => {
     if (!avatar) return null;

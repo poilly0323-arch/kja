@@ -1,9 +1,9 @@
 // 화면 그리기 — HUD, 사용자·캐릭터 설정, 퀴즈, 상점, 오답노트, 단원 이동, 축하
-import { CharacterStudio } from './character.js?v=2';
+import { CharacterStudio } from './character.js?v=3';
 import {
   store, ITEMS, SLOT_LABEL, defaultLook, SKIN_TONES, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS,
   MALE_HAIR, FEMALE_HAIR, FACES, PATTERNS, HAIR_NAMES, FACE_NAMES, PATTERN_NAMES,
-} from './store.js?v=2';
+} from './store.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const strip = (html) => String(html).replace(/<[^>]+>/g, '');
@@ -183,9 +183,7 @@ export const ui = {
   openSetup(mode = 'first') {
     this.setupMode = mode;
     const p = store.profile;
-    this.setupLook = mode === 'new' && p
-      ? { ...defaultLook(p.look.gender), skin: p.look.skin, hairColor: p.look.hairColor }
-      : { ...defaultLook('male') };
+    this.setupLook = { ...defaultLook('male') };
     this.el.setupName.value = '';
     this.el.setupName.placeholder = mode === 'new' ? '새 사용자 이름' : '이름을 입력하세요';
     const cancel = document.getElementById('setupCancel');

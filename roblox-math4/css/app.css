@@ -417,8 +417,8 @@ body.touch-mode .touch { display: block; }
   padding: 12px 14px; color: var(--ink); position: relative; overflow: hidden;
 }
 .warp-card .we { font-size: 24px; }
-.warp-card .wn { font-weight: 900; font-size: 13.5px; margin: 2px 0 3px; }
-.warp-card .wd { font-size: 11px; color: var(--muted); font-weight: 700; }
+.warp-card .wn { font-weight: 900; font-size: 13.5px; margin: 4px 0 3px; line-height: 1.4; }
+.warp-card .wd { font-size: 11px; color: var(--muted); font-weight: 700; line-height: 1.45; }
 .warp-card .bar { height: 8px; border-radius: 99px; background: #e6eef9; margin-top: 8px; overflow: hidden; }
 .warp-card .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd93b, #ff9f43); border-radius: 99px; }
 .warp-card.current { border-color: #2f6fed; background: #eef6ff; }

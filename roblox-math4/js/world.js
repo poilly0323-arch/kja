@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js?v=2';
+import * as THREE from './vendor/three.module.js?v=3';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -229,7 +229,7 @@ export function buildWorld(UNITS) {
 
     const addCoin = (x, y, z) => {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: coinTex, transparent: true, depthWrite: false }));
-      sprite.scale.set(1.25, 1.25, 1);
+      sprite.scale.set(1.08, 1.08, 1);
       sprite.position.set(x, y, z);
       g.add(sprite);
       stage.coins.push({ sprite, taken: false, baseY: y, phase: rnd() * 6.28 });
@@ -353,58 +353,66 @@ export function buildWorld(UNITS) {
     }
     stage.end = new THREE.Vector3(origin.x + px, py + 1, origin.z + pz);
 
-    /* 단원 테마 장식 */
+    /* 단원 테마 장식 — 코스 옆 허공에 띄워 배경처럼 보이게 */
     const deco = new THREE.Group();
     deco.position.set(origin.x, 0, origin.z);
-    const propColor = unit.color;
+    deco.scale.setScalar(1.5);
+    const spots = [[-32, 15, -22], [33, 18, -33], [-30, 21, -44], [31, 14, -54], [-34, 23, -64]];
+    const spot = (i) => spots[i % spots.length];
+
     if (unit.prop === 'pizza') {
-      // 피자 조각 + 페퍼로니
       for (let i = 0; i < 3; i++) {
+        const [dx, dy, dz] = spot(i);
         const slice = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.2, 3.2, 0.4, 12, 1, false, i * 2.1, 1.5),
+          new THREE.CylinderGeometry(2.6, 2.6, 0.4, 12, 1, false, i * 2.1, 1.5),
           new THREE.MeshLambertMaterial({ color: '#fbbf24', emissive: '#3a2600' })
         );
-        slice.position.set(-12 + i * 12, 10 + i * 2, 12 - i * 6);
+        slice.position.set(dx, dy, dz);
         slice.rotation.set(Math.PI / 2.2, 0.4 * i, 0);
         deco.add(slice);
         for (let j = 0; j < 4; j++) {
           const pep = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10), plain('#dc2626'));
-          pep.position.set(-13 + i * 12 + (j - 1.5) * 1.3, 10.4 + i * 2, 12 - i * 6 + (j % 2) * 1.2);
+          pep.position.set(dx + (j - 1.5) * 1.1, dy + 0.4, dz + (j % 2) * 1.1);
           pep.rotation.x = Math.PI / 2;
           deco.add(pep);
         }
       }
     } else if (unit.prop === 'triangle') {
       [0, 1, 2].forEach(i => {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6 + i, 4 + i, 3), plain(i === 1 ? '#38bdf8' : '#0ea5e9'));
-        cone.position.set(-14 + i * 13, 8 + i * 3, 10 - i * 8);
+        const [dx, dy, dz] = spot(i);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4 + i * 0.5, 3.6 + i * 0.8, 3), plain(i === 1 ? '#38bdf8' : '#0ea5e9'));
+        cone.position.set(dx, dy, dz);
         cone.rotation.y = i * 0.9;
         deco.add(cone);
       });
     } else if (unit.prop === 'coin') {
-      for (let i = 0; i < 5; i++) {
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4 + i * 0.5, 20), new THREE.MeshLambertMaterial({ color: '#fcd34d', emissive: '#4a3000' }));
-        stack.position.set(-13 + i * 7, 8 + i * 0.3, 12 - i * 3);
+      for (let i = 0; i < 4; i++) {
+        const [dx, dy, dz] = spot(i);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.4 + i * 0.5, 20), new THREE.MeshLambertMaterial({ color: '#fcd34d', emissive: '#4a3000' }));
+        stack.position.set(dx, dy, dz);
         deco.add(stack);
       }
     } else if (unit.prop === 'box') {
       ['#34d399', '#10b981', '#6ee7b7', '#059669'].forEach((c, i) => {
-        const b = box3(3 + i * 0.6, 3 + i * 0.6, 3 + i * 0.6, plain(c));
-        b.position.set(-14 + i * 9, 9 + i * 2, 12 - i * 5);
+        const [dx, dy, dz] = spot(i);
+        const b = box3(2.6 + i * 0.5, 2.6 + i * 0.5, 2.6 + i * 0.5, plain(c));
+        b.position.set(dx, dy, dz);
         b.rotation.y = i * 0.6;
         deco.add(b);
       });
     } else if (unit.prop === 'graph') {
       const vals = [2, 4.5, 3.5, 6.5, 5.5];
       vals.forEach((v, i) => {
-        const bar = box3(1.8, v, 1.8, plain(i % 2 ? '#f9a8d4' : '#f472b6'));
-        bar.position.set(-14 + i * 6, 8 + v / 2, 12 - i * 2);
+        const [dx, dy, dz] = spot(i);
+        const bar = box3(1.6, v, 1.6, plain(i % 2 ? '#f9a8d4' : '#f472b6'));
+        bar.position.set(dx, dy + v / 2, dz);
         deco.add(bar);
       });
     } else {
       [5, 6, 8].forEach((n, i) => {
-        const poly = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.9, n), plain(i === 1 ? '#fbbf24' : '#f59e0b'));
-        poly.position.set(-13 + i * 12, 9 + i * 2.5, 12 - i * 6);
+        const [dx, dy, dz] = spot(i);
+        const poly = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.9, n), plain(i === 1 ? '#fbbf24' : '#f59e0b'));
+        poly.position.set(dx, dy, dz);
         poly.rotation.x = Math.PI / 3;
         deco.add(poly);
       });
@@ -444,7 +452,7 @@ export function buildWorld(UNITS) {
       for (const c of st.coins) {
         if (c.taken) continue;
         c.sprite.position.y = c.baseY + Math.sin(t * 2.2 + c.phase) * 0.2;
-        const s = 1.25 + Math.sin(t * 3 + c.phase) * 0.06;
+        const s = 1.08 + Math.sin(t * 3 + c.phase) * 0.05;
         c.sprite.scale.set(s, s, 1);
       }
       for (const gt of st.gates) {
@@ -460,7 +468,7 @@ export function buildWorld(UNITS) {
         const s = 1 + Math.sin(t * 2) * 0.03;
         st.portal.ring.scale.set(s, s, 1);
       }
-      st.deco.rotation.y = Math.sin(t * 0.25) * 0.14;
+      st.deco.children.forEach((m, i) => { m.rotation.y += dt * (0.16 + (i % 3) * 0.05); });
       for (const cp of st.checkpoints) {
         if (cp.active) cp.beam.material.opacity = 0.2 + Math.sin(t * 3) * 0.06;
       }

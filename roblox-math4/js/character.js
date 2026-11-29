@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=2';
+import * as THREE from './vendor/three.module.js?v=3';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -170,14 +170,14 @@ function buildHair(style, m, head) {
     group.add(mesh);
     return mesh;
   };
-  const lock = (side, h = 0.5, w = 0.12, y = -0.05, z = 0) => {
-    const mesh = box(w, h, head.d * 0.92, m);
-    mesh.position.set(side * (hw + 0.035), y, z);
+  const lock = (side, h = 0.5, w = 0.12, y = -0.05, z = hd * 0.5) => {
+    const mesh = box(w, h, 0.34, m);
+    mesh.position.set(side * (hw + 0.03), y, z);
     group.add(mesh);
     return mesh;
   };
-  const backPanel = (w, h, y, z = -hd - 0.05) => {
-    const mesh = box(w, h, 0.16, m);
+  const backPanel = (w, h, y, z = -hd - 0.02) => {
+    const mesh = box(w, h, 0.1, m);
     mesh.position.set(0, y, z);
     group.add(mesh);
     return mesh;
@@ -246,15 +246,15 @@ function buildHair(style, m, head) {
     lock(1, 0.62, 0.13, -0.1);
     backPanel(head.w * 0.92, 0.42, -0.04);
     const pivot = new THREE.Group();
-    pivot.position.set(0, hh - 0.06, -hd - 0.1);
-    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), m);
+    pivot.position.set(0, hh - 0.12, -hd - 0.04);
+    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), m);
     pivot.add(tie);
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 1.25, 9), m);
-    tail.position.set(0, -0.66, -0.12);
-    tail.rotation.x = -0.2;
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.19, 1.0, 9), m);
+    tail.position.set(0, -0.56, -0.06);
+    tail.rotation.x = -0.12;
     pivot.add(tail);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.19, 9, 7), m);
-    tip.position.set(0, -1.28, -0.25);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 9, 7), m);
+    tip.position.set(0, -1.06, -0.12);
     pivot.add(tip);
     group.add(pivot);
     sway.push({ obj: pivot, axis: 'x', base: 0, amp: 0.12 });
@@ -330,7 +330,7 @@ export function createCharacter(look) {
 
   /* --- 크기 --- */
   const P = girl
-    ? { legH: 1.45, legW: 0.56, legD: 0.66, legX: 0.29, torsoW: 1.36, waistW: 1.12, torsoD: 0.78, torsoH: 1.6, armW: 0.4, armD: 0.56, armH: 1.46, headW: 1.03, headH: 1.0, headD: 1.0 }
+    ? { legH: 1.45, legW: 0.56, legD: 0.66, legX: 0.29, torsoW: 1.36, waistW: 1.12, torsoD: 0.78, torsoH: 1.6, armW: 0.38, armD: 0.54, armH: 1.4, headW: 1.03, headH: 1.0, headD: 1.0 }
     : { legH: 1.55, legW: 0.62, legD: 0.7, legX: 0.33, torsoW: 1.66, waistW: 1.4, torsoD: 0.82, torsoH: 1.55, armW: 0.47, armD: 0.62, armH: 1.55, headW: 1.08, headH: 1.02, headD: 1.02 };
 
   const hipY = P.legH;
@@ -433,10 +433,10 @@ export function createCharacter(look) {
   let skirt = null;
   if (girl && look.skirt) {
     skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(P.waistW * 0.62, P.waistW * 0.86, 0.68, 14, 1, false),
+      new THREE.CylinderGeometry(P.waistW * 0.68, P.waistW * 0.82, 0.58, 14, 1, false),
       mat(look.pants || '#7c3aed')
     );
-    skirt.position.y = hipY - 0.04;
+    skirt.position.y = hipY + 0.02;
     group.add(skirt);
   }
 

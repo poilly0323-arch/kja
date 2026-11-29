@@ -924,10 +924,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .duel-side.me .duel-hp i { background: linear-gradient(90deg, #7ee2a8, #3f9a5a); }
 .duel-side.foe .duel-hp i { background: linear-gradient(90deg, #ff7a5f, #c0392b); }
 .ds-hp { font-size: 9.5px; color: #cfe3f2; }
-.ds-fig { height: 104px; display: grid; place-items: center; }
+.ds-fig { height: 128px; display: grid; place-items: center; }
 .ds-fig svg { height: 100%; width: auto; }
 .duel-side.foe .ds-fig svg { transform: scaleX(-1); }
-.duel-vs { align-self: center; font-size: 12px; font-weight: 800; color: var(--gold2); padding-bottom: 38px; }
+.duel-vs { align-self: center; font-size: 12px; font-weight: 800; color: var(--gold2); padding-bottom: 52px; }
 .duel-timer-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
 .duel-timer {
   font-size: 15px; font-weight: 800; color: #dff0ff; padding: 5px 10px; border-radius: 10px;

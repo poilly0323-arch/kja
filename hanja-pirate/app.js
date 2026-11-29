@@ -1245,8 +1245,9 @@
     var hpv = isMe ? duel.myHp : duel.rivalHp;
     var pct = Math.round(hpv / DUEL_HP * 100);
     var name = isMe ? esc(state.name) : c.name;
+    var sub = isMe ? c.name : c.role;
     return '<div class="duel-side ' + kind + '">' +
-      '<div class="ds-head"><b>' + name + '</b><i>' + c.name + '</i></div>' +
+      '<div class="ds-head"><b>' + name + '</b><i>' + sub + '</i></div>' +
       '<div class="hpbar duel-hp"><i style="width:' + pct + '%"></i></div>' +
       '<span class="ds-hp">' + hpv + '/' + DUEL_HP + '</span>' +
       '<div class="ds-fig">' + window.characterSVG({ id: isMe ? state.charId : duel.rivalId, equip: isMe ? state.equip : null, size: 112 }) + '</div>' +

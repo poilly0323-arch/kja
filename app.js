@@ -523,7 +523,7 @@
       '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기 모드" aria-pressed="' + (S.together ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '</section>' +
-      '<p class="foot-note">모찌와 코코는 이 앱만의 오리지널 캐릭터예요 · 인사·카페·여행 회화를 저작권 걱정 없이 🐾</p>';
+      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요는 이 앱만의 오리지널 캐릭터예요 · 인사·카페·여행 회화를 저작권 걱정 없이 🐾</p>';
   }
 
   function miniOmok() {

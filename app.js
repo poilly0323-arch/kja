@@ -180,6 +180,14 @@
     if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '이' : '가');
     return s + '가';
   }
+  /* 받침에 맞춰 '와/과' 붙이기 */
+  function wa(name) {
+    var s = String(name || '');
+    if (!s) return s;
+    var c = s.charCodeAt(s.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '과' : '와');
+    return s + '와';
+  }
   function track(lang) { return DATA[lang]; }
 
   /* ---------------- 리스닝 · 스피킹 ---------------- */
@@ -333,7 +341,7 @@
       '    <div class="ob-char">' + window.Chars.svg(ob.chars[0], 'cheer') + '</div>' +
       '    <div class="ob-heart">✨</div>' +
       '  </div>' +
-      '  <h1 class="onboard-title">' + esc(nick) + '와 함께</h1>' +
+      '  <h1 class="onboard-title">' + esc(wa(nick)) + ' 함께</h1>' +
       '  <p class="onboard-sub">혼자서도 가볍게 즐기는 <b>무료</b> 언어 학습<br/>매일 레슨 1개를 마치면 <b>오목 · 체스</b>가 열려요</p>' +
       '  <div class="onboard-card">' +
       '    <label class="ob-label">내 이름과 캐릭터</label>' +
@@ -722,7 +730,7 @@
     tb.innerHTML = topbar();
     var nav = $('#tabbarSlot');
     nav.innerHTML = tabbar();
-    try { document.title = charName() + '와 함께 — 무료 언어 학습'; } catch (e) { /* 무시 */ }
+    try { document.title = wa(charName()) + ' 함께 — 무료 언어 학습'; } catch (e) { /* 무시 */ }
     window.scrollTo(0, 0);
   }
 

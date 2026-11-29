@@ -156,6 +156,10 @@
     G.__el('obName1').value = '진아';
     act('ob-pick', { 'data-char': 'dori' });
     ok(text(onboard()).indexOf('도리와 함께') >= 0, '캐릭터를 고르면 제목이 바뀜');
+    G.__el('obNick1').value = '냥냥';
+    act('ob-pick', { 'data-char': 'nyang' });
+    ok(text(onboard()).indexOf('냥냥과 함께') >= 0, '받침 있는 별명은 "과 함께"');
+    act('ob-pick', { 'data-char': 'dori' });
     G.__el('obNick1').value = '도리';
     act('ob-start');
     ok(G.__el('onboard').classList.contains('hidden'), '시작하면 온보딩이 닫힘');

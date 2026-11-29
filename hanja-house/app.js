@@ -1743,7 +1743,7 @@
       var goal = petNextGoal(aff);
       return '<article class="pet-card" data-pet="' + id + '">' +
         '<button class="pet-fig" data-act="pet-open" data-id="' + id + '" aria-label="' + info.name + ' 돌보기">' +
-        '<span class="pet-bubble">🤍</span>' + window.petSVG({ id: id, size: 68 }) + '</button>' +
+        window.petSVG({ id: id, size: 22 }) + '</button>' +
         '<div class="pet-meta"><b>' + info.name + '</b>' +
         '<span class="pet-lv">' + petLevelName(aff) + '</span>' +
         '<div class="pet-bar"><i style="width:' + aff + '%"></i></div>' +

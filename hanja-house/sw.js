@@ -1,15 +1,15 @@
 /* sw.js — 우리 집 한자 친구들 오프라인 캐시 (앱 파일이 바뀌면 CACHE 이름을 올려 주세요) */
-var CACHE = 'hanjahouse-v13';
+var CACHE = 'hanjahouse-v14';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=13',
-  './hanja_data.js?v=13',
-  './hanja_strokes.js?v=13',
-  './hanja_pics.js?v=13',
-  './characters.js?v=13',
-  './shop.js?v=13',
-  './app.js?v=13',
+  './styles.css?v=14',
+  './hanja_data.js?v=14',
+  './hanja_strokes.js?v=14',
+  './hanja_pics.js?v=14',
+  './characters.js?v=14',
+  './shop.js?v=14',
+  './app.js?v=14',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

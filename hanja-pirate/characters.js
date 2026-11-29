@@ -187,7 +187,7 @@
 
     // 다리
     var legW = 12.5 * bulk, gap = 5;
-    var legTop = waist - 3, legBottom = legTop + 25 * hh;
+    var legTop = waist - 3, legBottom = legTop + 30 * hh;
     s += '<path d="M' + (80 - gap / 2 - legW).toFixed(1) + ',' + legTop + ' L' + (80 - gap / 2).toFixed(1) + ',' + legTop +
       ' L' + (80 - gap / 2 - 0.5).toFixed(1) + ',' + legBottom.toFixed(1) + ' L' + (80 - gap / 2 - legW + 2).toFixed(1) + ',' + legBottom.toFixed(1) + ' Z" fill="' + c.pants + '"/>';
     s += '<path d="M' + (80 + gap / 2).toFixed(1) + ',' + legTop + ' L' + (80 + gap / 2 + legW).toFixed(1) + ',' + legTop +
@@ -353,8 +353,8 @@
     var ec = c.eye.color;
     var st = c.eye.style;
     var narrow = st === 'sharp' || st === 'fierce';
-    var rx = narrow ? 6.3 : 7;
-    var ry = narrow ? 5.2 : 6.2;
+    var rx = narrow ? 5.8 : 6.3;
+    var ry = narrow ? 4.8 : 5.6;
     var sd = side || 1;
     var s = '';
     // 흰자 — 위쪽이 각진 만화 눈
@@ -363,13 +363,13 @@
     if (st === 'star') {
       s += '<path d="M' + x + ',' + (y - 4.6) + ' l1.6,3.3 3.6,0.5 -2.6,2.5 0.6,3.6 -3.2,-1.8 -3.2,1.8 0.6,-3.6 -2.6,-2.5 3.6,-0.5 Z" fill="' + ec + '"/>';
     } else {
-      s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="4.4" ry="5.3" fill="' + ec + '"/>';
-      s += '<ellipse cx="' + x + '" cy="' + (y + 1.6) + '" rx="2.2" ry="3.5" fill="' + sh(ec, -0.6) + '"/>';
+      s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="3.9" ry="4.8" fill="' + ec + '"/>';
+      s += '<ellipse cx="' + x + '" cy="' + (y + 1.5) + '" rx="1.9" ry="3.2" fill="' + sh(ec, -0.6) + '"/>';
       s += '<circle cx="' + (x - 1.7) + '" cy="' + (y - 2.2) + '" r="1.7" fill="#ffffff"/>';
       s += '<circle cx="' + (x + 1.9) + '" cy="' + (y + 2.9) + '" r="0.8" fill="#ffffff" opacity="0.75"/>';
       s += '<path d="M' + (x - rx + 0.8) + ',' + (y + 2.4) + ' C' + (x - 2) + ',' + (y + 6) + ' ' + (x + 3) + ',' + (y + 5) + ' ' + (x + rx - 1.4) + ',' + (y + 0.6) + '" fill="none" stroke="' + sh(ec, -0.45) + '" stroke-width="1" opacity="0.7"/>';
       if (st === 'fierce') {
-        s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="1.2" ry="4.5" fill="#160c0a"/>';
+        s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="1.1" ry="4" fill="#160c0a"/>';
       }
     }
     // 위 눈꺼풀 라인
@@ -390,17 +390,17 @@
     var brow = c.brow || 'calm';
     var skinDark = sh(c.skin, -0.28);
     // 눈
-    s += eyeSVG(c, 67, 62, -1);
-    s += eyeSVG(c, 93, 62, 1);
+    s += eyeSVG(c, 68, 61, -1);
+    s += eyeSVG(c, 92, 61, 1);
 
     // 눈썹 (각도로 성격을 만듭니다)
     var bc = sh(c.hair.color, -0.08);
     if (brow === 'angry') {
-      s += '<path d="M56,50 C62,46 68,44 76,44 L76,47 C69,47 63,49 57,53 Z" fill="' + bc + '"/>';
-      s += '<path d="M104,50 C98,46 92,44 84,44 L84,47 C91,47 97,49 103,53 Z" fill="' + bc + '"/>';
+      s += '<path d="M58,49 C64,45 70,43 77,43 L77,46 C70,46 64,48 59,52 Z" fill="' + bc + '"/>';
+      s += '<path d="M102,49 C96,45 90,43 83,43 L83,46 C90,46 96,48 101,52 Z" fill="' + bc + '"/>';
     } else if (brow === 'cheer') {
-      s += '<path d="M56,48 C62,42 70,41 76,45 L75,48 C69,45 63,46 58,51 Z" fill="' + bc + '"/>';
-      s += '<path d="M104,48 C98,42 90,41 84,45 L85,48 C91,45 97,46 102,51 Z" fill="' + bc + '"/>';
+      s += '<path d="M58,47 C64,41 71,40 77,44 L76,47 C70,44 64,45 60,50 Z" fill="' + bc + '"/>';
+      s += '<path d="M102,47 C96,41 89,40 83,44 L84,47 C90,44 96,45 100,50 Z" fill="' + bc + '"/>';
     } else {
       s += '<path d="M56,48 C62,43 70,42 76,45 L75,48 C69,45 63,46 58,51 Z" fill="' + bc + '"/>';
       s += '<path d="M104,48 C98,43 90,42 84,45 L85,48 C91,45 97,46 102,51 Z" fill="' + bc + '"/>';
@@ -464,20 +464,20 @@
     s += '<path d="M113,53 C118,53 120,60 119,66 C118,71 113,72 111,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
     // 얼굴 — 턱으로 좁아지는 만화풍 윤곽
     if (jaw === 'sharp') {
-      s += '<path d="M80,12 C99,12 112,22 114,44 C116,61 110,77 99,86 C92,91 86,93 80,93 C74,93 68,91 61,86 C50,77 44,61 46,44 C48,22 61,12 80,12 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,10 C97,10 109,19 111,42 C113,60 107,76 97,85 C91,90 85,92 80,92 C75,92 69,90 63,85 C53,76 47,60 49,42 C51,19 63,10 80,10 Z" fill="' + c.skin + '"/>';
     } else {
-      s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 C74,92 68,90 62,85 C52,77 46,62 48,44 C50,23 62,13 80,13 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 C75,91 70,89 64,84 C54,76 48,61 50,42 C52,20 64,11 80,11 Z" fill="' + c.skin + '"/>';
     }
     // 얼굴 오른쪽 면 음영
-    s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 L80,13 Z" fill="' + sh(c.skin, -0.16) + '" opacity="0.6"/>';
+    s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 L80,11 Z" fill="' + sh(c.skin, -0.16) + '" opacity="0.6"/>';
     // 얼굴 광택
     s += '<path d="M52,42 C55,27 65,18 78,15" stroke="#ffffff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.24"/>';
     s += faceSVG(c);
     // 만화풍 테두리
     if (jaw === 'sharp') {
-      s += '<path d="M80,12 C99,12 112,22 114,44 C116,61 110,77 99,86 C92,91 86,93 80,93 C74,93 68,91 61,86 C50,77 44,61 46,44 C48,22 61,12 80,12 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.5" opacity="0.55"/>';
+      s += '<path d="M80,10 C97,10 109,19 111,42 C113,60 107,76 97,85 C91,90 85,92 80,92 C75,92 69,90 63,85 C53,76 47,60 49,42 C51,19 63,10 80,10 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.5" opacity="0.55"/>';
     } else {
-      s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 C74,92 68,90 62,85 C52,77 46,62 48,44 C50,23 62,13 80,13 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.5"/>';
+      s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 C75,91 70,89 64,84 C54,76 48,61 50,42 C52,20 64,11 80,11 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.5"/>';
     }
     return s;
   }

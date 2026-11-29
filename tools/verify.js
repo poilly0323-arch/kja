@@ -263,6 +263,53 @@
     ok(order.join(',') === sorted.join(','), '레이어 순서(배경→옷→소품→얼굴→모자)');
   }
 
+  /* 모든 레슨을 실제 클릭 흐름으로 끝까지 풀어 보기 (조용히) */
+  function playAllLessons(lang) {
+    var qCount = 0, bad = [];
+    var t = DATA[lang];
+    t.units.forEach(function (u) {
+      u.lessons.forEach(function (lesson) {
+        act('lesson', { 'data-lang': lang, 'data-unit': u.id, 'data-lesson': lesson.id });
+        if (lessonHtml().indexOf('lesson-shell') < 0) { bad.push(lesson.id + ':안 열림'); return; }
+        lesson.qs.forEach(function (qq, n) {
+          var html = lessonHtml();
+          if (qq.type === 'choice' || qq.type === 'listen') {
+            if (count(html, /data-q="opt"/g) !== 4) bad.push(lesson.id + ':' + (n + 1) + '보기수');
+            q('opt', { 'data-i': String(qq.a) });
+          } else if (qq.type === 'build') {
+            var bank = bankIndexes(html);
+            if (!bank.length) bad.push(lesson.id + ':' + (n + 1) + '단어카드');
+            qq.answer.forEach(function (w) {
+              var pick = null;
+              for (var k = 0; k < bank.length; k++) if (!bank[k].used && bank[k].t === w) { pick = bank[k]; break; }
+              if (pick) { pick.used = true; q('bank', { 'data-i': String(pick.i) }); }
+            });
+            q('check');
+          } else if (qq.type === 'match') {
+            var lefts = colIndexes(html, 'ml');
+            var rights = colIndexes(html, 'mr');
+            if (lefts.length !== 4 || rights.length !== 4) bad.push(lesson.id + ':' + (n + 1) + '짝수');
+            qq.pairs.forEach(function (pair, pi) {
+              q('ml', { 'data-i': String(lefts[pi].i) });
+              var right = rights.filter(function (r) { return r.t === pair[1]; })[0];
+              if (right) q('mr', { 'data-i': String(right.i) });
+            });
+          } else if (qq.type === 'speak') {
+            if (html.indexOf('data-q="pass-speak"') < 0) bad.push(lesson.id + ':' + (n + 1) + '말하기버튼');
+            q('pass-speak');
+          }
+          qCount++;
+          if (n < lesson.qs.length - 1 && lessonHtml().indexOf('data-q="cont"') < 0) bad.push(lesson.id + ':' + (n + 1) + '피드백');
+          q('cont');
+        });
+        if (lessonHtml().indexOf('레슨 완료') < 0) bad.push(lesson.id + ':결과화면');
+        q('home');
+      });
+    });
+    ok(bad.length === 0, (t.name || lang) + ': 모든 레슨·문제 실제 풀이 (' + qCount + '문제)' +
+      (bad.length ? ' → ' + bad.slice(0, 5).join(', ') : ''));
+  }
+
   /* ================= MODE ================= */
   if (MODE === 'legacy') {
     var home = view();
@@ -519,6 +566,11 @@
     ok(st5 && st5.daily.usedSec === usedBefore, '초기화해도 오늘 쓴 시간은 유지 (' + (st5 ? st5.daily.usedSec : '?') + ')');
 
     ok(text(view()).indexOf('지나의') < 0, '조사 처리 확인(참고)');
+
+    /* ---------- 48레슨 전부 실제로 풀어 보기 ---------- */
+    act('nav', { 'data-view': 'learn' });
+    playAllLessons('en');
+    playAllLessons('ja');
   }
 
   ok(G.__errs.length === 0, '콘솔 오류 없음' + (G.__errs.length ? ' → ' + G.__errs.join(' | ') : ''));

@@ -1276,8 +1276,11 @@
     hp.openNeukim('g8');
     eq(hp.blinkToggle(), true, '자동 시작');
     eq(hp.blinkStep(), 1, '그림→한자');
+    hp.neukimBuild();
     assert(H.__els.neukim.innerHTML.indexOf('nk-hanja-wrap on') > 0, '한자 단계 강조 없음');
+    assert(H.__els.neukim.innerHTML.indexOf('nk-pic on') < 0, '그림 단계가 남음');
     eq(hp.blinkStep(), 2, '한자→훈음');
+    hp.neukimBuild();
     assert(H.__els.neukim.innerHTML.indexOf('nk-hun-wrap on') > 0, '훈음 단계 강조 없음');
     hp.blinkToggle();
     eq(hp.blink.playing, false, '일시정지');

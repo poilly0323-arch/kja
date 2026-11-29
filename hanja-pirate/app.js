@@ -640,10 +640,33 @@
       '</div>' +
       '</div>';
   }
+  function neukimBuild() {
+    if (typeof document === 'undefined') return null;
+    var el = document.getElementById('neukim');
+    if (!el) return null;
+    el.innerHTML = neukimHTML();
+    el.setAttribute('data-nk', blinkItem().c);
+    return el;
+  }
   function neukimRefresh() {
     if (typeof document === 'undefined' || !neukim.open) return;
     var el = document.getElementById('neukim');
-    if (el) el.innerHTML = neukimHTML();
+    if (!el) return;
+    // 같은 글자면 강조 단계만 바꿔서 화면이 끊기지 않게 합니다
+    if (el.getAttribute('data-nk') !== blinkItem().c) { neukimBuild(); return; }
+    var act = PHASES[blink.phase];
+    var map = { pic: 'nk-pic', hanja: 'nk-hanja-wrap', hun: 'nk-hun-wrap' };
+    for (var k in map) {
+      var node = el.querySelector ? el.querySelector('.' + map[k]) : null;
+      if (!node) continue;
+      if (k === act) node.classList.add('on'); else node.classList.remove('on');
+    }
+    var chips = el.querySelectorAll ? el.querySelectorAll('.nk-phase') : [];
+    for (var i = 0; i < chips.length; i++) {
+      if (i === blink.phase) chips[i].classList.add('on'); else chips[i].classList.remove('on');
+    }
+    var play = el.querySelector ? el.querySelector('.nk-play') : null;
+    if (play) play.textContent = blink.playing ? '⏸ 일시정지' : '▶ 자동 깜빡이';
   }
   function openNeukim(key) {
     if (key) ui.studyGrade = key;
@@ -653,7 +676,8 @@
     blink.phase = 0;
     if (typeof document === 'undefined') return neukim;
     var el = document.getElementById('neukim');
-    if (el) { el.innerHTML = neukimHTML(); el.classList.add('open'); }
+    if (el) { el.classList.add('open'); }
+    neukimBuild();
     document.body.classList.add('nk-lock');
     return neukim;
   }
@@ -1916,7 +1940,7 @@
     stepsHTML: stepsHTML, studyExamCTA: studyExamCTA, studyHTML: studyHTML,
     /* 전체화면 뇌새김 */
     neukim: neukim, neukimHTML: neukimHTML, openNeukim: openNeukim, closeNeukim: closeNeukim,
-    neukimRefresh: neukimRefresh, blinkLearnAndNext: blinkLearnAndNext, neukimSwipe: neukimSwipe,
+    neukimRefresh: neukimRefresh, neukimBuild: neukimBuild, blinkLearnAndNext: blinkLearnAndNext, neukimSwipe: neukimSwipe,
     /* ⚔️ 스페셜 대결 */
     get duel() { return duel; },
     duelUnlocked: duelUnlocked, duelProgress: duelProgress, duelRivals: duelRivals,

@@ -1,12 +1,14 @@
 /* =========================================================
-   app.js — 모찌 & 코코: 커플 언어여행
-   상태 저장(localStorage) · 홈/학습/스페셜/우리 화면 · 레슨 엔진
+   app.js — 모찌와 함께: 나만의 언어 학습 (1인용)
+   상태 저장(localStorage) · 홈/학습/스페셜/내 정보 화면 · 레슨 엔진
+   예전 2인 저장값은 1번 플레이어 값만 그대로 이어받아요.
    ========================================================= */
 (function () {
   'use strict';
 
   var DATA = window.LESSON_DATA;
   var KEY = 'mochicoco_v1';
+  var DEFAULT_NAME = '진아';
 
   /* ---------------- 상태 ---------------- */
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -22,56 +24,95 @@
 
   function freshState() {
     return {
-      v: 1,
+      v: 2,
       onboarded: false,
-      names: ['진아', '파트너'],
-      chars: ['mochi', 'coco'],
-      charNames: ['모찌', '코코'],
-      active: 0,
+      name: '',            /* 내 이름 */
+      char: 'mochi',       /* 내 캐릭터 */
+      charName: '',        /* 캐릭터 별명 (비어 있으면 캐릭터 기본 이름) */
       lang: 'en',
-      xp: [0, 0],
+      xp: 0,
       streak: { n: 0, last: null },
-      prog: { en: [{}, {}], ja: [{}, {}] },
-      daily: { date: todayStr(), lessons: [0, 0], mission: false, unlocked: false },
+      prog: { en: {}, ja: {} },
+      daily: { date: todayStr(), lessons: 0, mission: false, unlocked: false },
       demo: false,
-      together: false,
       sound: true,
       game: {
-        omok: { wins: [0, 0], plays: 0 },
-        chess: { wins: [0, 0], plays: 0 }
+        omok: { wins: 0, plays: 0 },
+        chess: { wins: 0, plays: 0 }
       }
     };
   }
 
   var S = freshState();
 
+  function charIds() { return (window.Chars && window.Chars.ids) || ['mochi', 'coco']; }
+
+  /* 배열(예전 2인 저장값)이면 첫 번째 값, 아니면 값 자체 */
+  function firstOf(v, dflt) {
+    if (Array.isArray(v)) return v.length ? v[0] : dflt;
+    return v == null ? dflt : v;
+  }
+  function num(v, dflt) {
+    var n = Number(v);
+    return (typeof n === 'number' && isFinite(n)) ? n : dflt;
+  }
+  function txt(v) { return String(v == null ? '' : v).trim(); }
+
+  /* 예전 2인 저장값 → 1인 저장값으로 옮겨요 */
+  function migrate(saved) {
+    var s = freshState();
+    if (!saved || typeof saved !== 'object') return s;
+
+    s.name = txt(firstOf(saved.name != null ? saved.name : saved.names, ''));
+    var ids = charIds();
+    var ch = firstOf(saved.chars != null ? saved.chars : saved.char, 'mochi');
+    s.char = ids.indexOf(ch) >= 0 ? ch : 'mochi';
+    s.charName = txt(firstOf(saved.charNames != null ? saved.charNames : saved.charName, ''));
+    if (!s.charName) s.charName = window.Chars.name(s.char);
+
+    s.lang = saved.lang === 'ja' ? 'ja' : 'en';
+    s.sound = saved.sound !== false;
+    s.onboarded = !!saved.onboarded;
+    s.xp = Math.max(0, Math.round(num(firstOf(saved.xp, 0), 0)));
+
+    ['en', 'ja'].forEach(function (lang) {
+      var src = saved.prog && saved.prog[lang];
+      var mine = firstOf(src, null);
+      if (mine && typeof mine === 'object' && !Array.isArray(mine)) s.prog[lang] = mine;
+    });
+
+    if (saved.streak && typeof saved.streak === 'object') {
+      s.streak.n = Math.max(0, Math.round(num(saved.streak.n, 0)));
+      s.streak.last = saved.streak.last || null;
+    }
+
+    var d = saved.daily;
+    if (d && typeof d === 'object' && d.date === todayStr()) {
+      var lessons = Math.max(0, Math.round(num(firstOf(d.lessons, 0), 0)));
+      var opened = !!(d.mission || d.unlocked) || lessons >= 1; /* 레슨 1개를 마쳤다면 오늘 미션도 채운 것 */
+      s.daily = { date: d.date, lessons: lessons, mission: opened, unlocked: opened };
+    }
+    s.demo = !!saved.demo;
+
+    if (saved.game && typeof saved.game === 'object') {
+      ['omok', 'chess'].forEach(function (k) {
+        var g = saved.game[k];
+        if (!g || typeof g !== 'object') return;
+        s.game[k] = {
+          wins: Math.max(0, Math.round(num(firstOf(g.wins, 0), 0))),
+          plays: Math.max(0, Math.round(num(g.plays, 0)))
+        };
+        if (g.mode === 'ai' || g.mode === 'duo') s.game[k].mode = g.mode;
+      });
+    }
+    return s;
+  }
+
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return;
-      var saved = JSON.parse(raw);
-      if (!saved || typeof saved !== 'object') return;
-      S = Object.assign(freshState(), saved);
-      if (!S.prog || !S.prog.en) S.prog = { en: [{}, {}], ja: [{}, {}] };
-      if (!S.prog.ja) S.prog.ja = [{}, {}];
-      if (!S.daily) S.daily = { date: todayStr(), lessons: [0, 0], mission: false, unlocked: false };
-      if (!S.game) S.game = { omok: { wins: [0, 0], plays: 0 }, chess: { wins: [0, 0], plays: 0 } };
-      if (!Array.isArray(S.xp)) S.xp = [0, 0];
-      if (!Array.isArray(S.names) || S.names.length < 2) S.names = ['진아', '파트너'];
-      var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
-      if (!Array.isArray(S.chars) || S.chars.length < 2) S.chars = ['mochi', 'coco'];
-      S.chars = [
-        ids.indexOf(S.chars[0]) >= 0 ? S.chars[0] : 'mochi',
-        ids.indexOf(S.chars[1]) >= 0 ? S.chars[1] : 'coco'
-      ];
-      if (!Array.isArray(S.charNames) || S.charNames.length < 2) {
-        S.charNames = [window.Chars.name(S.chars[0]), window.Chars.name(S.chars[1])];
-      } else {
-        S.charNames = [
-          String(S.charNames[0] || '').trim() || window.Chars.name(S.chars[0]),
-          String(S.charNames[1] || '').trim() || window.Chars.name(S.chars[1])
-        ];
-      }
+      S = migrate(JSON.parse(raw));
     } catch (e) { /* 저장된 값이 깨져 있으면 새로 시작 */ }
   }
 
@@ -82,7 +123,7 @@
   function ensureDaily() {
     var t = todayStr();
     if (!S.daily || S.daily.date !== t) {
-      S.daily = { date: t, lessons: [0, 0], mission: false, unlocked: false };
+      S.daily = { date: t, lessons: 0, mission: false, unlocked: false };
       save();
     }
   }
@@ -121,17 +162,16 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function charId(idx) {
-    var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
-    var want = S.chars && S.chars[idx];
-    return ids.indexOf(want) >= 0 ? want : (idx === 0 ? 'mochi' : 'coco');
+  function charId() {
+    var ids = charIds();
+    return ids.indexOf(S.char) >= 0 ? S.char : 'mochi';
   }
-  function charName(idx) {
-    var v = S.charNames && S.charNames[idx];
-    return (v && String(v).trim()) || window.Chars.name(charId(idx));
+  function charName() {
+    var v = txt(S.charName);
+    return v || window.Chars.name(charId());
   }
-  function charSvg(idx, mood) { return window.Chars.svg(charId(idx), mood); }
-  function pname(idx) { return String(S.names[idx] || '').trim() || (idx === 0 ? '진아' : '파트너'); }
+  function charSvg(mood) { return window.Chars.svg(charId(), mood); }
+  function pname() { return txt(S.name) || DEFAULT_NAME; }
   /* 받침에 맞춰 '가/이' 붙이기 */
   function ga(name) {
     var s = String(name || '');
@@ -173,9 +213,9 @@
   var SPEAK_UNSUP = '이 브라우저는 음성 인식을 지원하지 않아요. 크롬 최신 버전이나 아이폰(iOS 14.5 이상)에서 사용할 수 있어요.';
   function praiseMsgs() {
     return [
-      '발음 좋아요! ' + ga(charName(1)) + ' 박수 쳐요 👏',
+      '발음 좋아요! ' + ga(charName()) + ' 박수 쳐요 👏',
       '잘 들려요! 이 표현은 이제 내 거예요 💛',
-      '완벽해요! ' + ga(charName(0)) + ' 방방 뛰어요 🎉'
+      '완벽해요! ' + ga(charName()) + ' 방방 뛰어요 🎉'
     ];
   }
   var closeMsgs = ['조금 다르게 들렸어요. 한 번 더 말해 볼까요?', '거의 다 왔어요! 천천히 또박또박 다시!'];
@@ -197,19 +237,19 @@
     });
     return out;
   }
-  function isDone(lang, p, id) { return !!(S.prog[lang] && S.prog[lang][p] && S.prog[lang][p][id]); }
-  function doneCount(lang, p) {
-    return allLessons(lang).filter(function (x) { return isDone(lang, p, x.lesson.id); }).length;
+  function isDone(lang, id) { return !!(S.prog[lang] && S.prog[lang][id]); }
+  function doneCount(lang) {
+    return allLessons(lang).filter(function (x) { return isDone(lang, x.lesson.id); }).length;
   }
-  function nextLesson(lang, p) {
+  function nextLesson(lang) {
     var all = allLessons(lang);
-    for (var i = 0; i < all.length; i++) if (!isDone(lang, p, all[i].lesson.id)) return all[i];
+    for (var i = 0; i < all.length; i++) if (!isDone(lang, all[i].lesson.id)) return all[i];
     return all[0];
   }
+  function missionDone() { return S.daily.lessons >= 1; }
   function missionProgress() {
-    var a = S.daily.lessons[0] >= 1 ? 1 : 0;
-    var b = S.daily.lessons[1] >= 1 ? 1 : 0;
-    return { a: a, b: b, done: a + b, total: 2 };
+    var done = missionDone() ? 1 : 0;
+    return { done: done, total: 1, pct: done * 100 };
   }
   function specialOpen() { return !!(S.daily.unlocked || S.daily.mission || S.demo); }
 
@@ -222,75 +262,17 @@
     toast._t = setTimeout(function () { box.classList.remove('show'); }, 2400);
   }
 
-  /* ---------------- 초대 코드 ---------------- */
-  function encCode(obj) {
-    try {
-      return btoa(encodeURIComponent(JSON.stringify(obj)).replace(/%([0-9A-F]{2})/g, function (m, p) {
-        return String.fromCharCode(parseInt(p, 16));
-      }));
-    } catch (e) { return ''; }
-  }
-  function decCode(str) {
-    try {
-      var s = decodeURIComponent(Array.prototype.map.call(atob(str), function (c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      }).join(''));
-      return JSON.parse(s);
-    } catch (e) { return null; }
-  }
-  function inviteLink() {
-    var code = encCode({
-      n: [pname(0), pname(1)],
-      c: [charId(0), charId(1)],
-      cn: [charName(0), charName(1)],
-      l: S.lang,
-      t: todayStr()
-    });
-    return location.origin + location.pathname + '#c=' + code;
-  }
-  function readHashInvite() {
-    var m = location.hash.match(/[#&]c=([A-Za-z0-9+/=]+)/);
-    if (!m) return null;
-    var obj = decCode(m[1]);
-    if (!obj || !obj.n || !Array.isArray(obj.n) || obj.n.length < 2) return null;
-    /* 예전 링크(이름만 있는 코드)도 그대로 읽히도록 */
-    var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
-    if (Array.isArray(obj.c) && obj.c.length >= 2 && ids.indexOf(obj.c[0]) >= 0 && ids.indexOf(obj.c[1]) >= 0) {
-      obj.c = [obj.c[0], obj.c[1]];
-    } else {
-      obj.c = null;
-    }
-    if (Array.isArray(obj.cn) && obj.cn.length >= 2) {
-      obj.cn = [String(obj.cn[0] || '').trim(), String(obj.cn[1] || '').trim()];
-    } else {
-      obj.cn = null;
-    }
-    return obj;
-  }
-
   /* ---------------- 화면 상태 ---------------- */
   var view = 'home';
-  var pendingInvite = null;
 
   /* ---------------- 온보딩 ---------------- */
   var ob = null; /* 온보딩 중 임시 선택 (이름·캐릭터·별명) */
 
-  function obSeedName(idx) {
-    var v = S.names[idx] || '';
-    if (idx === 1 && v === '파트너') return '';
-    return v;
-  }
-
   function obInit() {
-    var inv = pendingInvite;
-    var chars = (inv && inv.c) ? [inv.c[0], inv.c[1]] : [charId(0), charId(1)];
     ob = {
-      chars: chars,
-      names: [inv ? String(inv.n[0] || '') : obSeedName(0), inv ? String(inv.n[1] || '') : obSeedName(1)],
-      nicks: [
-        (inv && inv.cn && inv.cn[0]) || window.Chars.name(chars[0]),
-        (inv && inv.cn && inv.cn[1]) || window.Chars.name(chars[1])
-      ]
+      chars: [charId()],
+      names: [txt(S.name)],
+      nicks: [charName()]
     };
   }
 
@@ -298,44 +280,44 @@
 
   function obSync() {
     if (!ob) return;
-    ob.names = [obVal('obName1'), obVal('obName2')];
-    ob.nicks = [obVal('obNick1'), obVal('obNick2')];
+    ob.names = [obVal('obName1')];
+    ob.nicks = [obVal('obNick1')];
   }
 
-  function obPickChar(p, id) {
+  function obPickChar(id) {
     if (!ob || !window.Chars.has(id)) return;
     obSync();
-    var oldDefault = window.Chars.name(ob.chars[p]);
-    var wasDefault = !String(ob.nicks[p] || '').trim() || String(ob.nicks[p]).trim() === oldDefault;
-    ob.chars[p] = id;
-    if (wasDefault) ob.nicks[p] = window.Chars.name(id);
+    var oldDefault = window.Chars.name(ob.chars[0]);
+    var wasDefault = !txt(ob.nicks[0]) || txt(ob.nicks[0]) === oldDefault;
+    ob.chars = [id];
+    if (wasDefault) ob.nicks = [window.Chars.name(id)];
     sfx('tap');
     renderOnboard();
   }
 
-  function chCards(p) {
+  function chCards() {
     return window.Chars.list().map(function (ch) {
-      var on = ob.chars[p] === ch.id;
-      return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="ob-pick" data-p="' + p + '" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + ch.defaultName + ' ' + ch.tag + '">' +
+      var on = ob.chars[0] === ch.id;
+      return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="ob-pick" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + ch.defaultName + ' ' + ch.tag + '">' +
         '<i class="cc-check">✓</i>' +
         '<span class="cc-ava">' + window.Chars.svg(ch.id, 'happy') + '</span>' +
         '<b>' + ch.defaultName + '</b><span>' + ch.tag + '</span></button>';
     }).join('');
   }
 
-  function obPerson(p) {
-    var dflt = window.Chars.name(ob.chars[p]);
+  function obPerson() {
+    var dflt = window.Chars.name(ob.chars[0]);
     return '' +
       '<div class="ob-person">' +
       '  <div class="ob-row">' +
-      '    <span class="ob-ava">' + window.Chars.svg(ob.chars[p], 'happy') + '</span>' +
-      '    <input id="obName' + (p + 1) + '" class="ob-input" maxlength="8" value="' + esc(ob.names[p]) + '" placeholder="' + (p === 0 ? '내 이름' : '파트너 이름') + '" />' +
+      '    <span class="ob-ava">' + window.Chars.svg(ob.chars[0], 'happy') + '</span>' +
+      '    <input id="obName1" class="ob-input" maxlength="8" value="' + esc(ob.names[0]) + '" placeholder="내 이름" />' +
       '  </div>' +
-      '  <p class="ob-mini">캐릭터 고르기 · 별명</p>' +
-      '  <div class="ch-strip">' + chCards(p) + '</div>' +
+      '  <p class="ob-mini">내 캐릭터 고르기 · 별명</p>' +
+      '  <div class="ch-strip">' + chCards() + '</div>' +
       '  <div class="nick-row">' +
-      '    <label for="obNick' + (p + 1) + '">별명</label>' +
-      '    <input id="obNick' + (p + 1) + '" class="ob-input" maxlength="8" value="' + esc(ob.nicks[p]) + '" placeholder="' + esc(dflt) + '" />' +
+      '    <label for="obNick1">별명</label>' +
+      '    <input id="obNick1" class="ob-input" maxlength="8" value="' + esc(ob.nicks[0]) + '" placeholder="' + esc(dflt) + '" />' +
       '  </div>' +
       '</div>';
   }
@@ -344,20 +326,18 @@
     if (!ob) obInit();
     var box = $('#onboard');
     box.classList.remove('hidden');
-    var same = ob.chars[0] === ob.chars[1];
+    var nick = txt(ob.nicks[0]) || window.Chars.name(ob.chars[0]);
     box.innerHTML = '' +
       '<div class="onboard-inner">' +
-      '  <div class="onboard-chars">' +
-      '    <div class="ob-char ob-a">' + window.Chars.svg(ob.chars[0], 'cheer') + '</div>' +
-      '    <div class="ob-heart">💗</div>' +
-      '    <div class="ob-char ob-b">' + window.Chars.svg(ob.chars[1], 'happy') + '</div>' +
+      '  <div class="onboard-chars solo">' +
+      '    <div class="ob-char">' + window.Chars.svg(ob.chars[0], 'cheer') + '</div>' +
+      '    <div class="ob-heart">✨</div>' +
       '  </div>' +
-      '  <h1 class="onboard-title">' + esc(ob.nicks[0] || window.Chars.name(ob.chars[0])) + ' &amp; ' + esc(ob.nicks[1] || window.Chars.name(ob.chars[1])) + '</h1>' +
-      '  <p class="onboard-sub">둘이 함께하는 <b>무료</b> 언어 학습<br/>매일 미션을 깨면 <b>오목 · 체스</b>가 열려요</p>' +
+      '  <h1 class="onboard-title">' + esc(nick) + '와 함께</h1>' +
+      '  <p class="onboard-sub">혼자서도 가볍게 즐기는 <b>무료</b> 언어 학습<br/>매일 레슨 1개를 마치면 <b>오목 · 체스</b>가 열려요</p>' +
       '  <div class="onboard-card">' +
-      '    <label class="ob-label">두 사람의 이름과 캐릭터</label>' +
-      obPerson(0) + obPerson(1) +
-      (same ? '<p class="same-note">같은 캐릭터를 골랐어요. 별명을 다르게 하면 더 잘 구분돼요 😊</p>' : '') +
+      '    <label class="ob-label">내 이름과 캐릭터</label>' +
+      obPerson() +
       '    <label class="ob-label" style="margin-top:16px">먼저 배울 언어</label>' +
       '    <div class="lang-switch" id="obLang">' +
       '      <button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="ob-lang" data-lang="en"><b class="lg en">EN</b> 영어</button>' +
@@ -371,17 +351,10 @@
 
   function startApp() {
     obSync();
-    var n1 = ob ? ob.names[0] : '';
-    var n2 = ob ? ob.names[1] : '';
-    S.names = [ (n1 && n1.trim()) || '진아', (n2 && n2.trim()) || '파트너' ];
-    S.chars = [
-      window.Chars.has(ob && ob.chars[0]) ? ob.chars[0] : 'mochi',
-      window.Chars.has(ob && ob.chars[1]) ? ob.chars[1] : 'coco'
-    ];
-    S.charNames = [
-      (ob && ob.nicks[0] && ob.nicks[0].trim()) || window.Chars.name(S.chars[0]),
-      (ob && ob.nicks[1] && ob.nicks[1].trim()) || window.Chars.name(S.chars[1])
-    ];
+    var n = ob ? txt(ob.names[0]) : '';
+    S.name = n || DEFAULT_NAME;
+    S.char = window.Chars.has(ob && ob.chars[0]) ? ob.chars[0] : 'mochi';
+    S.charName = txt(ob && ob.nicks[0]) || window.Chars.name(S.char);
     ob = null;
     S.onboarded = true;
     save();
@@ -390,7 +363,6 @@
     view = 'home';
     render();
     sfx('win');
-    if (pendingInvite) toast('초대 코드의 이름과 캐릭터를 불러왔어요 💌');
   }
 
   /* ---------------- 공통 조각 ---------------- */
@@ -399,7 +371,7 @@
       { id: 'home', ico: '🏠', label: '홈' },
       { id: 'learn', ico: '📚', label: '학습' },
       { id: 'special', ico: '🎮', label: '스페셜' },
-      { id: 'us', ico: '💞', label: '우리' }
+      { id: 'me', ico: '🙂', label: '내 정보' }
     ];
     return '<nav class="tabbar">' + tabs.map(function (t) {
       var badge = (t.id === 'special' && specialOpen()) ? '<i class="tab-dot"></i>' : '';
@@ -409,34 +381,30 @@
   }
 
   function topbar() {
-    var p = S.active;
     return '<header class="topbar">' +
-      '<div class="brand"><span class="brand-mark">🐾</span><span class="brand-txt">' + esc(charName(0)) + '<span class="amp">&amp;</span>' + esc(charName(1)) + '</span></div>' +
+      '<div class="brand"><span class="brand-mark">🐾</span><span class="brand-txt">' + esc(charName()) + '</span></div>' +
       '<div class="top-stats">' +
       '<span class="pill-stat fire" title="연속 학습">🔥 <b>' + S.streak.n + '</b></span>' +
-      '<span class="pill-stat star" title="내 XP">⭐ <b>' + S.xp[p] + '</b></span>' +
+      '<span class="pill-stat star" title="내 XP">⭐ <b>' + S.xp + '</b></span>' +
       '</div>' +
-      '<button class="who-chip" data-action="switch-player" title="차례 바꾸기">' +
-      '<span class="who-ava">' + charSvg(p, 'happy') + '</span>' +
-      '<span class="who-name">' + esc(pname(p)) + '</span>' +
+      '<button class="who-chip" data-action="edit-profile" title="내 캐릭터·이름 바꾸기">' +
+      '<span class="who-ava">' + charSvg('happy') + '</span>' +
+      '<span class="who-name">' + esc(pname()) + '</span>' +
       '</button>' +
       '</header>';
   }
 
   function missionCard() {
     var mp = missionProgress();
-    var pct = Math.round((mp.done / mp.total) * 100);
-    var done = mp.done >= 2;
+    var done = mp.done >= 1;
     return '<section class="card mission-card' + (done ? ' done' : '') + '">' +
       '<div class="card-head">' +
-      '<div><h2 class="card-title">커플 일일 미션</h2>' +
-      '<p class="card-sub">' + (done ? '오늘 미션 완료! 스페셜 스테이지가 열렸어요 🎉' : '두 사람이 각자 1레슨씩 완료하기') + '</p></div>' +
+      '<div><h2 class="card-title">오늘의 미션</h2>' +
+      '<p class="card-sub">' + (done ? '오늘 미션 완료! 스페셜 스테이지가 열렸어요 🎉' : '오늘 레슨 1개를 완료하면 스페셜 스테이지가 열려요') + '</p></div>' +
       '<div class="mission-emoji">' + (done ? '🏆' : '🎯') + '</div>' +
       '</div>' +
-      '<div class="bar"><i class="bar-fill" style="width:' + pct + '%"></i></div>' +
-      '<div class="mission-rows">' +
-      missionRow(0) + missionRow(1) +
-      '</div>' +
+      '<div class="bar"><i class="bar-fill" style="width:' + mp.pct + '%"></i></div>' +
+      '<div class="mission-rows">' + missionRow() + '</div>' +
       '<div class="mission-foot">' +
       '<button class="btn-primary btn-block" data-action="mission-start">' +
       (done ? '스페셜 스테이지 가기' : '레슨 시작하기') + '</button>' +
@@ -444,12 +412,13 @@
       '</section>';
   }
 
-  function missionRow(p) {
-    var ok = S.daily.lessons[p] >= 1;
+  function missionRow() {
+    var ok = missionDone();
+    var n = Math.min(S.daily.lessons, 1);
     return '<div class="mission-row' + (ok ? ' ok' : '') + '">' +
-      '<span class="mr-ava">' + charSvg(p, ok ? 'celebrate' : 'idle') + '</span>' +
-      '<span class="mr-name">' + esc(pname(p)) + '</span>' +
-      '<span class="mr-count">' + Math.min(S.daily.lessons[p], 1) + '/1 레슨</span>' +
+      '<span class="mr-ava">' + charSvg(ok ? 'celebrate' : 'idle') + '</span>' +
+      '<span class="mr-name">' + esc(pname()) + '</span>' +
+      '<span class="mr-count">' + n + '/1 레슨</span>' +
       '<i class="mr-check">' + (ok ? '✓' : '') + '</i>' +
       '</div>';
   }
@@ -468,24 +437,22 @@
   /* ---------------- 홈 ---------------- */
   function renderHome() {
     ensureDaily();
-    var p = S.active;
-    var nl = nextLesson(S.lang, p);
+    var nl = nextLesson(S.lang);
     var total = allLessons(S.lang).length;
-    var done = doneCount(S.lang, p);
+    var done = doneCount(S.lang);
     var mp = missionProgress();
     var open = specialOpen();
 
     return '' +
       '<section class="hero card">' +
-      '  <div class="hero-chars">' +
-      '    <div class="hero-char hc-a">' + charSvg(0, 'happy') + '</div>' +
-      '    <div class="hero-char hc-b">' + charSvg(1, 'cheer') + '</div>' +
+      '  <div class="hero-chars solo">' +
+      '    <div class="hero-char hc-solo">' + charSvg('happy') + '</div>' +
       '  </div>' +
       '  <div class="hero-copy">' +
-      '    <span class="hero-hi">안녕, ' + esc(pname(p)) + '! 🌷</span>' +
+      '    <span class="hero-hi">안녕, ' + esc(pname()) + '! 🌷</span>' +
       '    <h1 class="hero-title">오늘도 한 입만<br/><span class="hl">같이 배워 볼까요?</span></h1>' +
       '    <p class="hero-sub">' + esc(track(S.lang).name) + ' · ' + esc(nl.unit.title) + ' · ' + esc(nl.lesson.title) + '</p>' +
-      '    <button class="hero-edit" data-action="edit-profile">✏️ 캐릭터·이름 바꾸기</button>' +
+      '    <button class="hero-edit" data-action="edit-profile">✏️ 내 캐릭터·이름 바꾸기</button>' +
       '  </div>' +
       '</section>' +
       '<div class="free-badge"><span>♾️ 하트 무제한</span><span>🚫 광고 없음</span><span>💛 100% 무료</span></div>' +
@@ -493,7 +460,7 @@
       missionCard() +
       '<section class="card quick">' +
       '  <div class="quick-top">' +
-      '    <div class="quick-ava">' + charSvg(p, 'think') + '</div>' +
+      '    <div class="quick-ava">' + charSvg('think') + '</div>' +
       '    <div>' +
       '      <h3 class="quick-title">이어서 학습하기</h3>' +
       '      <p class="quick-sub">' + esc(nl.unit.title) + ' · ' + esc(nl.lesson.title) + ' · 1분이면 충분해요</p>' +
@@ -509,19 +476,13 @@
       '  <div class="st-left">' +
       '    <div class="st-badge">' + (open ? 'OPEN' : 'LOCK') + '</div>' +
       '    <h3 class="st-title">스페셜 스테이지</h3>' +
-      '    <p class="st-sub">' + (open ? '오목 · 체스로 한 판 어때요?' : '미션 ' + mp.done + '/2 · 미리 체험도 가능해요') + '</p>' +
+      '    <p class="st-sub">' + (open ? '오목 · 체스로 한 판 어때요?' : '미션 ' + mp.done + '/1 · 미리 체험도 가능해요') + '</p>' +
       '  </div>' +
       '  <div class="st-games">' +
       '    <div class="st-game"><span class="mini-omok">' + miniOmok() + '</span><b>오목</b><i>15×15</i></div>' +
       '    <div class="st-game"><span class="mini-chess">' + miniChess() + '</span><b>체스</b><i>8×8</i></div>' +
       '  </div>' +
       '  <button class="btn-soft btn-block" data-action="nav" data-view="special">' + (open ? '지금 플레이' : '스테이지 보기') + ' →</button>' +
-      '</section>' +
-      '<section class="card together-card">' +
-      '  <div class="tg-row">' +
-      '    <div><h3 class="tg-title">함께 풀기 모드</h3><p class="tg-sub">한 레슨을 둘이 같이 풀면 두 사람 모두 미션 인정!</p></div>' +
-      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기 모드" aria-pressed="' + (S.together ? 'true' : 'false') + '"><i></i></button>' +
-      '  </div>' +
       '</section>' +
       '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요는 이 앱만의 오리지널 캐릭터예요 · 인사·카페·여행 회화를 저작권 걱정 없이 🐾</p>';
   }
@@ -547,17 +508,16 @@
   /* ---------------- 학습 ---------------- */
   function renderLearn() {
     var t = track(S.lang);
-    var p = S.active;
     var total = allLessons(S.lang).length;
-    var done = doneCount(S.lang, p);
+    var done = doneCount(S.lang);
     return '' +
       '<section class="page-head">' +
       '  <h1 class="page-title">' + esc(t.name) + ' 학습</h1>' +
-      '  <p class="page-sub">' + esc(pname(p)) + ' · ' + done + '/' + total + ' 레슨 완료</p>' +
+      '  <p class="page-sub">' + esc(pname()) + ' · ' + done + '/' + total + ' 레슨 완료</p>' +
       '</section>' +
       langSwitch() +
       '<div class="unit-list">' + t.units.map(function (u, ui) {
-        var ud = u.lessons.filter(function (l) { return isDone(S.lang, p, l.id); }).length;
+        var ud = u.lessons.filter(function (l) { return isDone(S.lang, l.id); }).length;
         var all = ud === u.lessons.length;
         return '<section class="card unit-card accent-' + u.accent + '">' +
           '<div class="unit-head">' +
@@ -569,8 +529,8 @@
           '  <div class="unit-ring' + (all ? ' all' : '') + '">' + (all ? '★' : ui + 1) + '</div>' +
           '</div>' +
           '<div class="lesson-list">' + u.lessons.map(function (l, li) {
-            var d = isDone(S.lang, p, l.id);
-            var rec = d ? S.prog[S.lang][p][l.id] : null;
+            var d = isDone(S.lang, l.id);
+            var rec = d ? S.prog[S.lang][l.id] : null;
             return '<button class="lesson-item' + (d ? ' done' : '') + '" data-action="lesson" data-lang="' + S.lang + '" data-unit="' + u.id + '" data-lesson="' + l.id + '">' +
               '<span class="li-ico">' + (d ? '✓' : l.icon) + '</span>' +
               '<span class="li-txt"><b>' + (li + 1) + '. ' + esc(l.title) + '</b>' +
@@ -588,48 +548,46 @@
     ensureDaily();
     var mp = missionProgress();
     var open = specialOpen();
-    var pct = Math.round((mp.done / mp.total) * 100);
-    var wins = S.game;
 
     var head = '<section class="page-head">' +
       '<h1 class="page-title">🎮 스페셜 스테이지</h1>' +
-      '<p class="page-sub">오늘의 미션을 깨면 열리는 둘만의 놀이터</p>' +
+      '<p class="page-sub">오늘의 레슨을 마치면 열리는 나만의 놀이터</p>' +
       '</section>';
 
     if (!open) {
       return head +
         '<section class="card lock-card">' +
         '  <div class="lock-art"><span class="lock-ico">🔒</span>' +
-        '    <div class="lock-chars">' + charSvg(0, 'think') + charSvg(1, 'think') + '</div>' +
+        '    <div class="lock-chars">' + charSvg('think') + '</div>' +
         '  </div>' +
         '  <h2 class="lock-title">아직 잠겨 있어요</h2>' +
-        '  <p class="lock-sub">두 사람이 각자 1레슨씩 마치면 오목과 체스가 열려요.<br/>1분이면 충분해요!</p>' +
-        '  <div class="bar"><i class="bar-fill" style="width:' + pct + '%"></i></div>' +
-        '  <div class="mission-rows">' + missionRow(0) + missionRow(1) + '</div>' +
+        '  <p class="lock-sub">오늘 레슨 1개를 마치면 오목과 체스가 열려요.<br/>1분이면 충분해요!</p>' +
+        '  <div class="bar"><i class="bar-fill" style="width:' + mp.pct + '%"></i></div>' +
+        '  <div class="mission-rows">' + missionRow() + '</div>' +
         '  <button class="btn-primary btn-block" data-action="mission-start">미션 깨러 가기</button>' +
         '  <button class="btn-line btn-block" data-action="demo">미리 체험하기 (데모 해금)</button>' +
         '</section>' +
         '<section class="card demo-note">' +
         '<b>데모 해금이 뭐예요?</b>' +
-        '<p>오늘 미션을 못 채워도 게임을 먼저 구경할 수 있는 스위치예요. 미션을 완료하면 매일 진짜 보상으로 열려요.</p>' +
+        '<p>오늘 미션을 못 채워도 게임을 먼저 구경할 수 있는 스위치예요. 레슨을 마치면 매일 진짜 보상으로 열려요.</p>' +
         '</section>';
     }
 
     return head +
       '<section class="card open-banner">' +
-      '  <div class="ob-chars">' + charSvg(0, 'celebrate') + charSvg(1, 'celebrate') + '</div>' +
+      '  <div class="ob-chars">' + charSvg('celebrate') + '</div>' +
       '  <div class="ob-txt"><b>' + (S.daily.mission ? '오늘의 미션 완료!' : '데모 모드 ON') + '</b>' +
-      '  <span>' + (S.daily.mission ? '스페셜 스테이지가 활짝 열렸어요 🎉' : '미션을 완료하면 내일도 열려요') + '</span></div>' +
+      '  <span>' + (S.daily.mission ? '스페셜 스테이지가 활짝 열렸어요 🎉' : '레슨을 마치면 내일도 열려요') + '</span></div>' +
       '</section>' +
       '<div class="game-cards">' +
-      gameCard('omok', '오목', '다섯 알을 먼저 이어 보세요', wins.omok) +
-      gameCard('chess', '체스', '체크메이트를 노려 보세요', wins.chess) +
+      gameCard('omok', '오목', '다섯 알을 먼저 이어 보세요', S.game.omok) +
+      gameCard('chess', '체스', '체크메이트를 노려 보세요', S.game.chess) +
       '</div>' +
       '<section class="card how-card">' +
       '  <h3 class="how-title">이렇게 놀아요</h3>' +
       '  <ul class="how-list">' +
-      '    <li><b>2인 대결</b> — 한 폰을 번갈아 가며 둬요</li>' +
-      '    <li><b>' + esc(charName(1)) + ' AI</b> — 귀여운 AI와 연습 대결</li>' +
+      '    <li><b>' + esc(window.Chars.name(rivalChar())) + ' AI 대전</b> — 귀여운 AI와 한 판</li>' +
+      '    <li><b>번갈아 두기</b> — 친구와 한 폰으로 번갈아 둬요</li>' +
       '    <li><b>무르기 · 다시</b> — 실수해도 괜찮아요</li>' +
       '  </ul>' +
       (S.demo && !S.daily.mission ? '<button class="btn-line btn-block" data-action="demo-off">데모 끄기</button>' : '') +
@@ -645,133 +603,107 @@
       '<h3 class="gc-title">' + name + '</h3>' +
       '<p class="gc-sub">' + sub + '</p>' +
       '<div class="gc-meta">' +
-      '<span>' + esc(pname(0)) + ' ' + rec.wins[0] + '승</span>' +
-      '<span>' + esc(pname(1)) + ' ' + rec.wins[1] + '승</span>' +
+      '<span>내 전적 ' + rec.wins + '승</span>' +
+      '<span>' + rec.plays + '판</span>' +
       '</div>' +
       '</div>' +
       '<span class="gc-go">▶</span>' +
       '</button>';
   }
 
-  /* ---------------- 우리 ---------------- */
+  /* ---------------- 내 정보 ---------------- */
   function charMeta(id) {
     var arr = window.Chars.list();
     for (var i = 0; i < arr.length; i++) { if (arr[i].id === id) return arr[i]; }
     return arr[0];
   }
 
-  function nmRow(idx) {
+  function rivalChar() {
+    var ids = charIds();
+    for (var i = 0; i < ids.length; i++) if (ids[i] !== charId()) return ids[i];
+    return 'coco';
+  }
+
+  function nmRow() {
     return '<div class="nm-row">' +
-      '  <span class="nm-ava">' + charSvg(idx, 'happy') + '</span>' +
-      '  <span class="nm-tag">' + esc(charName(idx)) + '</span>' +
-      '  <input id="nm' + idx + '" class="ob-input" maxlength="8" value="' + esc(pname(idx)) + '" placeholder="' + (idx === 0 ? '내 이름' : '파트너 이름') + '" />' +
+      '  <span class="nm-ava">' + charSvg('happy') + '</span>' +
+      '  <span class="nm-tag">' + esc(charName()) + '</span>' +
+      '  <input id="nm0" class="ob-input" maxlength="8" value="' + esc(pname()) + '" placeholder="내 이름" />' +
       '</div>';
   }
 
-  function pickBlock(idx) {
-    var meta = charMeta(charId(idx));
+  function pickBlock() {
+    var meta = charMeta(charId());
     return '<div class="pick-block">' +
-      '  <div class="pick-head"><span class="pick-who">' + esc(pname(idx)) + '의 캐릭터</span>' +
+      '  <div class="pick-head"><span class="pick-who">내 캐릭터</span>' +
       '  <span class="pick-note">' + esc(meta.desc) + '</span></div>' +
       '  <div class="ch-grid">' + window.Chars.list().map(function (ch) {
-        var on = charId(idx) === ch.id;
-        return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="pick-char" data-p="' + idx + '" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        var on = charId() === ch.id;
+        return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="pick-char" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
           '<i class="cc-check">✓</i>' +
           '<span class="cc-ava">' + window.Chars.svg(ch.id, 'happy') + '</span>' +
           '<b>' + ch.defaultName + '</b><span>' + ch.tag + '</span></button>';
       }).join('') + '</div>' +
       '  <div class="nick-row">' +
-      '    <label for="cn' + idx + '">별명</label>' +
-      '    <input id="cn' + idx + '" class="ob-input" maxlength="8" value="' + esc(charName(idx)) + '" placeholder="' + esc(meta.defaultName) + '" />' +
+      '    <label for="cn0">별명</label>' +
+      '    <input id="cn0" class="ob-input" maxlength="8" value="' + esc(charName()) + '" placeholder="' + esc(meta.defaultName) + '" />' +
       '  </div>' +
       '</div>';
   }
 
-  function renderUs() {
-    var p = S.active;
-    var same = charId(0) === charId(1);
+  function renderMe() {
+    var meta = charMeta(charId());
+    var doneEn = doneCount('en');
+    var doneJa = doneCount('ja');
+    var wins = S.game.omok.wins + S.game.chess.wins;
     return '' +
       '<section class="page-head">' +
-      '  <h1 class="page-title">💞 우리</h1>' +
-      '  <p class="page-sub">이름과 캐릭터, 기록을 관리해요</p>' +
+      '  <h1 class="page-title">🙂 내 정보</h1>' +
+      '  <p class="page-sub">이름과 캐릭터, 학습 기록을 관리해요</p>' +
       '</section>' +
 
       '<section class="card set-card name-card" id="secName">' +
-      '  <div class="set-head"><h3 class="set-title">이름 설정</h3><span class="set-badge">바로 반영</span></div>' +
-      '  <p class="set-sub">레슨·미션·게임 어디에나 이 이름으로 불러요. (각 8자까지)</p>' +
-      nmRow(0) + nmRow(1) +
+      '  <div class="set-head"><h3 class="set-title">내 이름</h3><span class="set-badge">바로 반영</span></div>' +
+      '  <p class="set-sub">레슨·미션·게임 어디에나 이 이름으로 불러요. (8자까지)</p>' +
+      nmRow() +
       '  <div class="set-save"><button class="btn-primary btn-save" data-action="save-names">이름 저장</button></div>' +
       '</section>' +
 
       '<section class="card set-card" id="secChar">' +
-      '  <div class="set-head"><h3 class="set-title">캐릭터 설정</h3><span class="set-badge">6종</span></div>' +
+      '  <div class="set-head"><h3 class="set-title">내 캐릭터</h3><span class="set-badge">6종</span></div>' +
       '  <p class="set-sub">마음에 드는 캐릭터를 터치하면 바로 바뀌어요. 별명도 정해 보세요.</p>' +
-      '  <div class="ch-preview">' +
-      '    <div class="chp"><div class="chp-ava">' + charSvg(0, 'happy') + '</div><b>' + esc(pname(0)) + '</b><span>' + esc(charName(0)) + '</span></div>' +
-      '    <div class="chp-heart">💗</div>' +
-      '    <div class="chp"><div class="chp-ava">' + charSvg(1, 'happy') + '</div><b>' + esc(pname(1)) + '</b><span>' + esc(charName(1)) + '</span></div>' +
+      '  <div class="ch-preview solo">' +
+      '    <div class="chp"><div class="chp-ava">' + charSvg('happy') + '</div><b>' + esc(pname()) + '</b><span>' + esc(charName()) + '</span><small>' + esc(meta.desc) + '</small></div>' +
       '  </div>' +
-      pickBlock(0) + pickBlock(1) +
-      (same ? '<p class="same-note">같은 캐릭터를 골랐어요. 별명을 다르게 하면 더 잘 구분돼요 😊</p>' : '') +
+      pickBlock() +
       '  <div class="set-save"><button class="btn-soft" data-action="save-char-names">별명 저장</button></div>' +
       '</section>' +
 
+      '<section class="card stats-card">' +
+      '  <h3 class="how-title">내 기록</h3>' +
+      '  <div class="stat-grid">' +
+      '    <div class="stat"><b>' + S.xp + '</b><span>모은 XP</span></div>' +
+      '    <div class="stat"><b>' + S.streak.n + '</b><span>연속 학습일</span></div>' +
+      '    <div class="stat"><b>' + (doneEn + doneJa) + '</b><span>완료 레슨</span></div>' +
+      '    <div class="stat"><b>' + wins + '</b><span>게임 승리</span></div>' +
+      '  </div>' +
+      '  <p class="stat-note">영어 ' + doneEn + '/' + allLessons('en').length + ' · 일본어 ' + doneJa + '/' + allLessons('ja').length + ' 레슨 완료</p>' +
+      '</section>' +
+
       '<section class="card couple-card">' +
-      '  <h3 class="how-title">함께 쓰는 설정</h3>' +
-      '  <div class="couple-avatars">' +
-      '    <div class="cp' + (S.active === 0 ? ' on' : '') + '">' +
-      '      <div class="cp-ava">' + charSvg(0, 'happy') + '</div>' +
-      '      <b>' + esc(pname(0)) + '</b><span>' + S.xp[0] + ' XP · ' + doneCount(S.lang, 0) + '레슨</span>' +
-      '    </div>' +
-      '    <div class="cp-heart">💗</div>' +
-      '    <div class="cp' + (S.active === 1 ? ' on' : '') + '">' +
-      '      <div class="cp-ava">' + charSvg(1, 'happy') + '</div>' +
-      '      <b>' + esc(pname(1)) + '</b><span>' + S.xp[1] + ' XP · ' + doneCount(S.lang, 1) + '레슨</span>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div class="tg-row">' +
-      '    <div><b>내 차례: ' + esc(pname(p)) + '</b><p class="tg-sub">레슨을 풀 사람을 바꿔요</p></div>' +
-      '    <button class="switch' + (p === 1 ? ' on' : '') + '" data-action="switch-player" aria-label="차례 바꾸기" aria-pressed="' + (p === 1 ? 'true' : 'false') + '"><i></i></button>' +
-      '  </div>' +
-      '  <div class="tg-row">' +
-      '    <div><b>함께 풀기 모드</b><p class="tg-sub">둘이 함께 풀면 두 사람 모두 인정</p></div>' +
-      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기" aria-pressed="' + (S.together ? 'true' : 'false') + '"><i></i></button>' +
-      '  </div>' +
+      '  <h3 class="how-title">앱 설정</h3>' +
       '  <div class="tg-row">' +
       '    <div><b>효과음</b><p class="tg-sub">정답·돌 놓는 소리</p></div>' +
       '    <button class="switch' + (S.sound ? ' on' : '') + '" data-action="toggle-sound" aria-label="효과음" aria-pressed="' + (S.sound ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '</section>' +
 
-      '<section class="card stats-card">' +
-      '  <h3 class="how-title">우리 기록</h3>' +
-      '  <div class="stat-grid">' +
-      '    <div class="stat"><b>' + S.streak.n + '</b><span>연속 학습일</span></div>' +
-      '    <div class="stat"><b>' + (S.xp[0] + S.xp[1]) + '</b><span>함께 모은 XP</span></div>' +
-      '    <div class="stat"><b>' + doneCount(S.lang, 0) + ' / ' + doneCount(S.lang, 1) + '</b><span>완료 레슨</span></div>' +
-      '    <div class="stat"><b>' + (S.game.omok.wins[0] + S.game.omok.wins[1] + S.game.chess.wins[0] + S.game.chess.wins[1]) + '</b><span>게임 승리</span></div>' +
-      '  </div>' +
-      '</section>' +
-
-      '<section class="card invite-card">' +
-      '  <h3 class="how-title">다른 폰에서 함께하기</h3>' +
-      '  <p class="share-sub">초대 링크를 보내면 상대 폰에 같은 커플 이름·캐릭터로 시작할 수 있어요. 진도는 각자 폰에 따로 저장돼요.</p>' +
-      '  <div class="share-row">' +
-      '    <input id="shareLink" class="ob-input" readonly value="' + esc(inviteLink()) + '" />' +
-      '    <button class="btn-soft" data-action="copy-invite">복사</button>' +
-      '  </div>' +
-      (pendingInvite
-        ? '<div class="invite-found"><b>초대 코드 발견!</b><span>' + esc(pendingInvite.n[0]) + ' &amp; ' + esc(pendingInvite.n[1]) + '</span>' +
-        '<button class="btn-soft" data-action="apply-invite">이 커플로 설정</button></div>'
-        : '') +
-      '</section>' +
-
       '<section class="card danger-card">' +
-      '  <h3 class="how-title">기록 초기화</h3>' +
+      '  <h3 class="how-title">학습 기록 초기화</h3>' +
       '  <p class="share-sub">XP, 레슨 기록, 오늘 미션이 모두 사라져요. 되돌릴 수 없어요.</p>' +
       '  <button class="btn-line btn-block" data-action="reset-arm">' + (resetArmed ? '정말 초기화할까요? 한 번 더 누르세요' : '기록 초기화') + '</button>' +
       '</section>' +
-      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요 v1.1 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
+      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요 v2.0 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
   }
 
   var resetArmed = false;
@@ -784,12 +716,13 @@
     if (view === 'home') body = renderHome();
     else if (view === 'learn') body = renderLearn();
     else if (view === 'special') body = renderSpecial();
-    else if (view === 'us') body = renderUs();
+    else if (view === 'me') body = renderMe();
     box.innerHTML = '<div class="view-inner">' + body + '</div>';
     var tb = $('#topbarSlot');
     tb.innerHTML = topbar();
     var nav = $('#tabbarSlot');
     nav.innerHTML = tabbar();
+    try { document.title = charName() + '와 함께 — 무료 언어 학습'; } catch (e) { /* 무시 */ }
     window.scrollTo(0, 0);
   }
 
@@ -935,7 +868,7 @@
   }
 
   function charReaction(mood) {
-    return '<div class="fb-char">' + charSvg(S.active === 1 ? 1 : 0, mood) + '</div>';
+    return '<div class="fb-char">' + charSvg(mood) + '</div>';
   }
 
   /* ---------------- 리스닝 카드 ---------------- */
@@ -1173,13 +1106,13 @@
 
   function okMsgs() {
     return [
-      '정답이에요! ' + ga(charName(0)) + ' 방방 뛰어요 🎉',
-      '완벽해요! ' + ga(charName(1)) + ' 박수 쳐요 👏',
-      '맞았어요! 오늘 감 좋은데요 ✨',
-      '딩동댕! 이 표현은 이제 내 거예요 💛'
+      '정답이에요! ' + ga(charName()) + ' 방방 뛰어요 🎉',
+      '완벽해요! 오늘 감 좋은데요 ✨',
+      '맞았어요! 이 표현은 이제 내 거예요 💛',
+      '딩동댕! ' + ga(charName()) + ' 칭찬해요 👏'
     ];
   }
-  var noMsgs = ['아쉬워요, 다 같이 한 번 더 볼까요?', '괜찮아요! 틀리면서 늘어요 🌱', '거의 다 왔어요, 다음엔 맞힐 수 있어요!'];
+  var noMsgs = ['아쉬워요, 한 번 더 볼까요?', '괜찮아요! 틀리면서 늘어요 🌱', '거의 다 왔어요, 다음엔 맞힐 수 있어요!'];
   function pickMsg(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
   function answerChoice(i) {
@@ -1216,6 +1149,7 @@
     sfx('ok');
     renderLesson();
   }
+
   function nextQuestion() {
     if (L.i + 1 >= L.total) { finishLesson(); return; }
     L.i++;
@@ -1225,24 +1159,19 @@
 
   function finishLesson() {
     L.finished = true;
-    var p = S.active;
     var xp = 10 + L.correct * 8;
     var lang = L.lang;
 
-    /* 진도 저장 (한 사람 또는 두 사람) */
-    var players = S.together ? [0, 1] : [p];
-    players.forEach(function (pl) {
-      if (!S.prog[lang][pl]) S.prog[lang][pl] = {};
-      var prev = S.prog[lang][pl][L.lesson.id];
-      var best = prev && prev.correct >= L.correct ? prev.correct : L.correct;
-      if (!prev || L.correct >= prev.correct) {
-        S.prog[lang][pl][L.lesson.id] = { correct: L.correct, total: L.total, xp: xp, at: Date.now() };
-      } else {
-        prev.at = prev.at || Date.now();
-      }
-      S.xp[pl] += xp;
-      S.daily.lessons[pl] = (S.daily.lessons[pl] || 0) + 1;
-    });
+    if (!S.prog[lang]) S.prog[lang] = {};
+    var prev = S.prog[lang][L.lesson.id];
+    if (!prev || L.correct >= prev.correct) {
+      S.prog[lang][L.lesson.id] = { correct: L.correct, total: L.total, xp: xp, at: Date.now() };
+    } else if (prev) {
+      prev.at = prev.at || Date.now();
+    }
+    S.xp += xp;
+    ensureDaily();
+    S.daily.lessons = (S.daily.lessons || 0) + 1;
 
     /* 연속 학습 */
     var t = todayStr();
@@ -1252,25 +1181,23 @@
     }
 
     var justUnlocked = false;
-    if (S.daily.lessons[0] >= 1 && S.daily.lessons[1] >= 1 && !S.daily.mission) {
+    if (!S.daily.mission && S.daily.lessons >= 1) {
       S.daily.mission = true;
       S.daily.unlocked = true;
       justUnlocked = true;
     }
     L.xpGained = xp;
     L.justUnlocked = justUnlocked;
-    L.savedTogether = players.length > 1;
     save();
     sfx(justUnlocked ? 'win' : 'ok');
     renderResult();
   }
 
   function renderResult() {
-    var p = S.active;
     var acc = Math.round((L.correct / L.total) * 100);
     var msg = acc === 100 ? '완벽해요!' : acc >= 80 ? '아주 좋아요!' : acc >= 60 ? '잘하고 있어요!' : '한 번 더 해 볼까요?';
     $('#lesson').innerHTML = '<div class="lesson-shell result-shell">' +
-      '<div class="result-chars">' + charSvg(S.active, 'celebrate') + charSvg(S.active === 0 ? 1 : 0, 'cheer') + '</div>' +
+      '<div class="result-chars">' + charSvg('celebrate') + '</div>' +
       '<h2 class="result-title">레슨 완료!</h2>' +
       '<p class="result-sub">' + esc(L.lesson.title) + ' · ' + msg + '</p>' +
       '<div class="result-stats">' +
@@ -1278,11 +1205,10 @@
       '  <div class="rs"><b>+' + L.xpGained + '</b><span>XP</span></div>' +
       '  <div class="rs"><b>' + S.streak.n + '</b><span>연속일</span></div>' +
       '</div>' +
-      (L.savedTogether ? '<p class="result-note">👫 함께 풀기 모드 — 두 사람 모두에게 기록됐어요</p>' : '') +
       (L.justUnlocked
-        ? '<div class="unlock-banner"><b>🎮 스페셜 스테이지 해금!</b><span>오늘의 커플 미션을 완료했어요. 오목·체스가 열렸어요!</span>' +
+        ? '<div class="unlock-banner"><b>🎮 스페셜 스테이지 해금!</b><span>오늘의 레슨 1개를 마쳤어요. 오목·체스가 열렸어요!</span>' +
         '<button class="btn-primary btn-block" data-q="go-special">스페셜 스테이지 가기</button></div>'
-        : '<div class="mission-mini">' + missionRow(0) + missionRow(1) + '</div>') +
+        : '<div class="mission-mini">' + missionRow() + '</div>') +
       '<div class="result-actions">' +
       '  <button class="btn-soft" data-q="again">다시 풀기</button>' +
       '  <button class="btn-primary" data-q="home">홈으로</button>' +
@@ -1305,26 +1231,27 @@
   var gameApi = null;
 
   function openGame(kind) {
-    if (!specialOpen()) { toast('오늘의 미션을 완료하면 열려요!'); return; }
+    if (!specialOpen()) { toast('오늘의 레슨을 마치면 열려요!'); return; }
     var root = $('#gameRoot');
     $('#game').classList.remove('hidden');
     $('#game').classList.add('open');
-    root.innerHTML = '<div class="game-loading">' + charSvg(0, 'happy') + '<span>준비 중…</span></div>';
+    root.innerHTML = '<div class="game-loading">' + charSvg('happy') + '<span>준비 중…</span></div>';
+    var rival = rivalChar();
     var cfg = {
-      names: [pname(0), pname(1)],
-      chars: [charId(0), charId(1)],
-      charNames: [charName(0), charName(1)],
-      mode: 'duo',
+      names: [pname(), '친구'],
+      chars: [charId(), rival],
+      charNames: [charName(), window.Chars.name(rival)],
+      mode: 'ai',
       onExit: closeGame,
       onResult: function (game, winner, aiMode) {
         var rec = S.game[game];
         rec.plays++;
-        if (winner === 0 || winner === 1) rec.wins[winner]++;
+        if (winner === 0) rec.wins++;
         save();
         sfx('win');
       }
     };
-    var prevMode = (S.game[kind] && S.game[kind].mode) ? S.game[kind].mode : 'duo';
+    var prevMode = (S.game[kind] && S.game[kind].mode) ? S.game[kind].mode : 'ai';
     cfg.mode = prevMode;
     setTimeout(function () {
       try {
@@ -1358,7 +1285,7 @@
       render();
     }
     else if (a === 'edit-profile') {
-      view = 'us';
+      view = 'me';
       sfx('tap');
       render();
       setTimeout(function () {
@@ -1382,28 +1309,15 @@
       startApp();
     }
     else if (a === 'ob-pick') {
-      obPickChar(parseInt(t.getAttribute('data-p'), 10), t.getAttribute('data-char'));
+      obPickChar(t.getAttribute('data-char'));
     }
     else if (a === 'lesson') {
       startLesson(t.getAttribute('data-lang'), t.getAttribute('data-unit'), t.getAttribute('data-lesson'));
     }
     else if (a === 'mission-start') {
-      var mp = missionProgress();
-      if (mp.done >= 2) { view = 'special'; render(); return; }
-      var pl = S.active;
-      if (S.daily.lessons[pl] >= 1) pl = pl === 0 ? 1 : 0;
-      var nl = nextLesson(S.lang, pl);
-      S.active = pl;
-      save();
+      if (missionDone()) { view = 'special'; render(); return; }
+      var nl = nextLesson(S.lang);
       startLesson(S.lang, nl.unit.id, nl.lesson.id);
-    }
-    else if (a === 'switch-player') {
-      S.active = S.active === 0 ? 1 : 0; save(); sfx('tap'); renderKeep();
-      toast('이제 ' + pname(S.active) + ' 차례예요');
-    }
-    else if (a === 'toggle-together') {
-      S.together = !S.together; save(); sfx('tap'); renderKeep();
-      toast(S.together ? '함께 풀기 ON — 두 사람 모두 인정!' : '함께 풀기 OFF');
     }
     else if (a === 'toggle-sound') {
       S.sound = !S.sound; save(); renderKeep();
@@ -1417,56 +1331,33 @@
       S.demo = false; save(); render();
     }
     else if (a === 'play') {
-      S.game[t.getAttribute('data-game')].plays = S.game[t.getAttribute('data-game')].plays || 0;
-      openGame(t.getAttribute('data-game'));
+      var g = t.getAttribute('data-game');
+      S.game[g].plays = S.game[g].plays || 0;
+      openGame(g);
     }
     else if (a === 'pick-char') {
-      var pi = parseInt(t.getAttribute('data-p'), 10);
       var ch = t.getAttribute('data-char');
       if (!window.Chars.has(ch)) return;
-      var oldDefault = window.Chars.name(charId(pi));
+      var oldDefault = window.Chars.name(charId());
       /* 별명을 따로 정하지 않았다면 캐릭터 기본 이름을 따라가요 */
-      if (charName(pi) === oldDefault) S.charNames[pi] = window.Chars.name(ch);
-      S.chars[pi] = ch;
+      if (charName() === oldDefault) S.charName = window.Chars.name(ch);
+      S.char = ch;
       save(); sfx('tap'); renderKeep();
-      toast(window.Chars.name(ch) + '로 바뀌었어요!' + (charId(0) === charId(1) ? ' 별명으로 구분해 보세요 😊' : ''));
+      toast(window.Chars.name(ch) + '로 바뀌었어요!');
     }
     else if (a === 'save-names') {
-      var v0 = ($('#nm0') || {}).value, v1 = ($('#nm1') || {}).value;
-      S.names = [ (v0 && v0.trim()) || '진아', (v1 && v1.trim()) || '파트너' ];
+      var v0 = ($('#nm0') || {}).value;
+      S.name = txt(v0) || DEFAULT_NAME;
       save(); sfx('ok'); toast('이름을 저장했어요!'); renderKeep();
     }
     else if (a === 'save-char-names') {
-      var c0 = ($('#cn0') || {}).value, c1 = ($('#cn1') || {}).value;
-      S.charNames = [
-        (c0 && c0.trim()) || window.Chars.name(charId(0)),
-        (c1 && c1.trim()) || window.Chars.name(charId(1))
-      ];
+      var c0 = ($('#cn0') || {}).value;
+      S.charName = txt(c0) || window.Chars.name(charId());
       save(); sfx('ok'); toast('캐릭터 별명을 저장했어요!'); renderKeep();
-    }
-    else if (a === 'copy-invite') {
-      var link = inviteLink();
-      var done = function () { toast('초대 링크를 복사했어요! 상대에게 보내 주세요 💌'); };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(done).catch(function () { fallbackCopy(link, done); });
-      } else fallbackCopy(link, done);
-    }
-    else if (a === 'apply-invite') {
-      if (pendingInvite) {
-        S.names = [pendingInvite.n[0], pendingInvite.n[1]];
-        if (pendingInvite.c) {
-          S.chars = [pendingInvite.c[0], pendingInvite.c[1]];
-          S.charNames = [
-            (pendingInvite.cn && pendingInvite.cn[0]) || window.Chars.name(S.chars[0]),
-            (pendingInvite.cn && pendingInvite.cn[1]) || window.Chars.name(S.chars[1])
-          ];
-        }
-        save(); toast('커플 이름과 캐릭터를 불러왔어요'); renderKeep();
-      }
     }
     else if (a === 'reset-arm') {
       if (resetArmed) {
-        var keep = { names: S.names, chars: S.chars, charNames: S.charNames, sound: S.sound, onboarded: true };
+        var keep = { name: S.name, char: S.char, charName: S.charName, sound: S.sound, onboarded: true, lang: S.lang };
         S = Object.assign(freshState(), keep);
         save(); resetArmed = false; renderKeep();
         toast('기록을 초기화했어요');
@@ -1474,25 +1365,11 @@
         resetArmed = true;
         render();
         setTimeout(function () {
-          if (resetArmed) { resetArmed = false; if (view === 'us') render(); }
+          if (resetArmed) { resetArmed = false; if (view === 'me') render(); }
         }, 8000);
       }
     }
   });
-
-  function fallbackCopy(text, done) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      done();
-    } catch (e) { toast('복사가 안 되면 링크를 길게 눌러 복사해 주세요'); }
-  }
 
   /* 레슨 화면 클릭 */
   document.addEventListener('click', function (e) {
@@ -1580,9 +1457,9 @@
     if (e.key !== 'Enter' || !e.target || !e.target.id) return;
     var id = e.target.id;
     var btn = null;
-    if (id === 'nm0' || id === 'nm1') btn = document.querySelector('[data-action="save-names"]');
-    else if (id === 'cn0' || id === 'cn1') btn = document.querySelector('[data-action="save-char-names"]');
-    else if (id === 'obName1' || id === 'obName2' || id === 'obNick1' || id === 'obNick2') {
+    if (id === 'nm0') btn = document.querySelector('[data-action="save-names"]');
+    else if (id === 'cn0') btn = document.querySelector('[data-action="save-char-names"]');
+    else if (id === 'obName1' || id === 'obNick1') {
       obSync();
       return;
     }
@@ -1593,17 +1470,6 @@
   function boot() {
     load();
     ensureDaily();
-    pendingInvite = readHashInvite();
-    if (pendingInvite && !S.onboarded) {
-      S.names = [pendingInvite.n[0], pendingInvite.n[1]];
-      if (pendingInvite.c) {
-        S.chars = [pendingInvite.c[0], pendingInvite.c[1]];
-        S.charNames = [
-          (pendingInvite.cn && pendingInvite.cn[0]) || window.Chars.name(S.chars[0]),
-          (pendingInvite.cn && pendingInvite.cn[1]) || window.Chars.name(S.chars[1])
-        ];
-      }
-    }
     if (!S.onboarded) {
       $('#main').classList.add('hidden');
       renderOnboard();
@@ -1611,7 +1477,6 @@
       $('#onboard').classList.add('hidden');
       $('#main').classList.remove('hidden');
       render();
-      if (pendingInvite) toast('초대 코드를 확인했어요. "우리" 탭에서 적용할 수 있어요');
     }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureDaily(); });
   }

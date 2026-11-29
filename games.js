@@ -183,7 +183,7 @@
         '  <div class="game-top">' +
         '    <button class="btn-ghost btn-sm" data-o="exit">← 나가기</button>' +
         '    <div class="seg" role="group" aria-label="대전 방식">' +
-        '      <button class="seg-btn' + (st.aiMode ? '' : ' on') + '" data-o="mode" data-mode="duo">2인</button>' +
+        '      <button class="seg-btn' + (st.aiMode ? '' : ' on') + '" data-o="mode" data-mode="duo">번갈아</button>' +
         '      <button class="seg-btn' + (st.aiMode ? ' on' : '') + '" data-o="mode" data-mode="ai">' + esc(aiName(cfg)) + '</button>' +
         '    </div>' +
         '    <button class="btn-ghost btn-sm" data-o="restart">↺ 다시</button>' +
@@ -707,7 +707,7 @@
         '  <div class="game-top">' +
         '    <button class="btn-ghost btn-sm" data-c="exit">← 나가기</button>' +
         '    <div class="seg" role="group" aria-label="대전 방식">' +
-        '      <button class="seg-btn' + (aiMode ? '' : ' on') + '" data-c="mode" data-mode="duo">2인</button>' +
+        '      <button class="seg-btn' + (aiMode ? '' : ' on') + '" data-c="mode" data-mode="duo">번갈아</button>' +
         '      <button class="seg-btn' + (aiMode ? ' on' : '') + '" data-c="mode" data-mode="ai">' + esc(aiName(cfg)) + '</button>' +
         '    </div>' +
         '    <button class="btn-ghost btn-sm" data-c="restart">↺ 다시</button>' +

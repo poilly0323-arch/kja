@@ -1,5 +1,5 @@
 /* =========================================================
-   styles.css — 모찌 & 코코 : 커플 언어여행
+   styles.css — 모찌와 함께 : 나만의 언어 학습
    ========================================================= */
 
 :root {
@@ -145,6 +145,13 @@ h1, h2, h3, p { margin: 0; }
 .hero-char { position: absolute; width: 96px; height: 96px; }
 .hc-a { right: 44px; bottom: 6px; transform: rotate(-6deg); animation: bob 3.4s ease-in-out infinite; }
 .hc-b { right: -6px; bottom: 34px; width: 84px; height: 84px; transform: rotate(5deg); animation: bob 3.4s ease-in-out infinite 0.6s; }
+/* 1인용: 캐릭터 한 명 */
+.hero-chars.solo { width: 128px; height: 128px; right: 2px; bottom: -6px; }
+.hc-solo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: rotate(-4deg); animation: bob 3.4s ease-in-out infinite;
+}
+.hero-chars.solo + .hero-copy, .hero .hero-copy { max-width: 64%; }
 
 @keyframes bob {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
@@ -424,6 +431,12 @@ h1, h2, h3, p { margin: 0; }
 .cp-mini.on { background: #FFE3EC; color: #C8446C; }
 
 /* 이름·캐릭터 설정 */
+.ch-preview.solo { padding: 14px 6px 10px; }
+.ch-preview.solo .chp { max-width: 180px; }
+.ch-preview.solo .chp-ava { width: 108px; height: 108px; }
+.ch-preview.solo .chp span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+.ch-preview.solo .chp small { display: block; font-size: 10.5px; color: #B7A69C; margin-top: 2px; }
+.stat-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
 .set-card { background: linear-gradient(165deg, #FFFCFE 0%, #FFFFFF 55%, #FFFDF6 100%); }
 .set-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .set-title { font-size: 15px; font-weight: 800; }
@@ -526,8 +539,7 @@ h1, h2, h3, p { margin: 0; }
 .onboard-inner { width: 100%; max-width: 460px; text-align: center; animation: fadeUp 0.4s ease both; }
 .onboard-chars { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 8px; }
 .ob-char { width: 118px; height: 118px; }
-.ob-a { animation: bob 3s ease-in-out infinite; }
-.ob-b { animation: bob 3s ease-in-out infinite 0.5s; }
+.onboard-chars.solo .ob-char { width: 132px; height: 132px; }
 .ob-heart { font-size: 20px; animation: pulse 1.8s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .onboard-title { font-size: 30px; font-weight: 900; letter-spacing: -0.05em; }
@@ -885,6 +897,8 @@ h1, h2, h3, p { margin: 0; }
   .hero-chars { width: 130px; height: 130px; }
   .hero-char { width: 84px; height: 84px; }
   .hc-a { right: 34px; }
+  .hero-chars.solo { width: 106px; height: 106px; }
+  .hero-chars.solo .hc-solo { width: 100%; height: 100%; }
   .tab { padding: 5px 8px; }
   .q-text { font-size: 16px; }
 }

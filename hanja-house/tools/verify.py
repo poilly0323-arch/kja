@@ -9,6 +9,7 @@
 - 8급~3급 120자 데이터(훈/음/획수/대표 단어) + 상형 그림 120장 + 붓 획순 120자
 - 집 업그레이드 · 가구 배치 · 벽지 적용 · 반려동물 키우기(간식/쓰다듬기/애정 레벨)
 - STEP 1 공부 → STEP 2 시험, 미션 보상, 하루 30분 제한, 여러 사용자(최대 8명)
+- 🎈 스페셜 초대 손님 6단계 (급수 합격마다 해금 · PASS · 다시 잠김 · 응원 게이지 100 vs 100 · 10초)
 - 모든 화면 렌더 + 마크업 짜임새 + JS 오류 0
 - 획수는 Unicode Unihan kTotalStrokes 값과 대조
 """
@@ -60,7 +61,7 @@ JSON.stringify(Object.keys(HANJA_STROKES).map(function (c) {
 # 급수 획수(h.st)와 그림 획 수가 다른 글자 — 艸/辶/廴/骨 셈법 차이
 STROKE_CONVENTION_DIFF = {'花': 7, '草': 9, '苦': 8, '道': 12, '過': 12, '近': 7, '建': 8, '骨': 9, '權': 22}
 
-VERSION = "8"
+VERSION = "9"
 
 
 def check_strokes(ctx) -> list:

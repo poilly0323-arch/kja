@@ -25,11 +25,31 @@
     { level: 3, label: '단짝', min: 80 }
   ];
 
+  /* 🎈 스페셜 초대 손님 한자 놀이 — 급수 합격마다 한 단계씩 열리고, 이기면 다시 잠깁니다 */
+  var SPECIAL_MAX = 6;
+  var SPECIAL_LADDER = ['coco', 'cheese', 'pudding', 'mongle', 'toto', 'byeori'];
+  var SPECIAL_SPARE = ['mochi', 'ppiyo'];
+  var SPECIAL_MOODS = ['happy', 'joy', 'love', 'wink', 'joy', 'happy'];
+  var SPECIAL_HP = 100;        // 응원 게이지 100 vs 100
+  var SPECIAL_TIME = 10;       // 문제마다 10초
+  var SPECIAL_HIT = 20;        // 정답 → 친구 응원 게이지 -20
+  var SPECIAL_PET_BONUS = 5;   // 반려동물 도우미 보너스
+  var SPECIAL_PENALTY = 15;    // 오답·시간 초과 → 내 응원 게이지 -15
+  var SPECIAL_QS = 10;
+  var SPECIAL_REWARDS = [80, 120, 180, 250, 320, 400];
+  var SPECIAL_CHEERS = [
+    '우와, 정확해!', '한자 박사네!', '딩동댕! 정답이야!', '최고야, 최고!', '또 맞혔어!'
+  ];
+  var SPECIAL_TEASE = [
+    '히히, 이번 표는 내 거야!', '아쉽다~ 다음엔 맞힐 수 있어!', '음~ 하나 더 생각해 볼까?', '괜찮아, 아직 멀었어!'
+  ];
+
   var state = null;
   var profiles = { activeId: null, list: [] };
   var memStore = {};
   var storageWarned = false;
   var quiz = null;
+  var special = null;
   var usage = { timer: null };
   var neukim = { open: false };
   var ui = { tab: 'house', studyGrade: 'g8', shopCat: 'all', studyMode: 'cards' };
@@ -96,11 +116,12 @@
       learned: {},
       grades: {},
       gradeKey: 'g8',
+      specialStage: 0,
       testMode: false,
       blinkSpeed: 1500,
       stats: {
         correct: 0, wrong: 0, quizzes: 0, bestCombo: 0, exams: 0, purchases: 0,
-        learnedTotal: 0, feeds: 0, pats: 0, hearts: 0
+        learnedTotal: 0, feeds: 0, pats: 0, hearts: 0, specialWins: 0, specialPlays: 0
       },
       daily: { date: todayKey(), quiz: 0, comboBest: 0, learn: 0, correct: 0, buys: 0, fed: 0, claimed: {} },
       dailyUsedSec: 0,
@@ -126,6 +147,9 @@
       if (!o.wallpaper) o.wallpaper = 'wall_pastel';
       if (typeof o.testMode !== 'boolean') o.testMode = false;
       if (typeof o.blinkSpeed !== 'number') o.blinkSpeed = 1500;
+      // 🎈 스페셜 단계 (0~6) — 옛 기록은 0부터 시작합니다
+      if (typeof o.specialStage !== 'number' || !isFinite(o.specialStage)) o.specialStage = 0;
+      o.specialStage = Math.max(0, Math.min(SPECIAL_MAX, Math.round(o.specialStage)));
       if (!o.stats) o.stats = defaultState().stats;
       for (var sk in d.stats) if (o.stats[sk] === undefined) o.stats[sk] = 0;
       if (!o.daily || o.daily.date !== todayKey()) {
@@ -1303,6 +1327,323 @@
     return quiz.result;
   }
 
+  /* ---------------- 🎈 스페셜 초대 손님 한자 놀이 ---------------- */
+  function specialDepth() {
+    var n = typeof state.specialStage === 'number' ? Math.round(state.specialStage) : 0;
+    if (!isFinite(n) || n < 0) n = 0;
+    if (n > SPECIAL_MAX) n = SPECIAL_MAX;
+    return n;
+  }
+  // 내 캐릭터와 겹치면 다른 귀여운 친구로 바꿉니다 (나와 시합 금지!)
+  function specialLadder() {
+    var ids = SPECIAL_LADDER.slice();
+    var me = state.charId;
+    if (ids.indexOf(me) >= 0) {
+      var pick = '';
+      for (var i = 0; i < SPECIAL_SPARE.length && !pick; i++) {
+        if (SPECIAL_SPARE[i] !== me && ids.indexOf(SPECIAL_SPARE[i]) < 0) pick = SPECIAL_SPARE[i];
+      }
+      if (!pick) pick = me === 'mochi' ? 'ppiyo' : 'mochi';
+      ids[ids.indexOf(me)] = pick;
+    }
+    return ids.map(function (id, i) {
+      var c = window.characterById(id);
+      return { stage: i + 1, id: id, name: c.name, role: c.role, mood: SPECIAL_MOODS[i] };
+    });
+  }
+  function specialGrade(stage) {
+    var gs = window.HANJA_GRADES || [];
+    return gs[stage - 1] || gs[0];
+  }
+  function specialUnlocked(stage) {
+    var s = stage || (specialDepth() + 1);
+    if (s < 1 || s > SPECIAL_MAX) return false;
+    if (s !== specialDepth() + 1) return false;
+    return !!state.testMode || clearedCount() > specialDepth();
+  }
+  function specialNextGradeLabel() {
+    var gs = window.HANJA_GRADES || [];
+    var g = gs[specialDepth()] || gs[gs.length - 1];
+    return g ? g.label : '다음 급수';
+  }
+  function specialRewardFor(stage) { return SPECIAL_REWARDS[stage - 1] || 0; }
+
+  function specialCardHTML() {
+    var passed = specialDepth();
+    var ladder = specialLadder();
+    var open = specialUnlocked();
+    var rows = ladder.map(function (f, i) {
+      var cls = 'sp-row';
+      var right;
+      if (i < passed) {
+        cls += ' pass';
+        right = '<span class="sp-stamp">✅ PASS</span>';
+      } else if (i === passed) {
+        if (open) {
+          cls += ' on';
+          right = '<button class="btn btn-gold btn-small" data-act="special-start" data-id="' + f.stage + '">🎈 놀이 시작</button>';
+        } else {
+          cls += ' lock';
+          right = '<span class="sp-lock">🔒 ' + specialGrade(f.stage).label + ' 합격 후 열림</span>';
+        }
+      } else {
+        cls += ' lock';
+        right = '<span class="sp-lock">🔒 ' + (f.stage - 1) + '단계 합격 후 열림</span>';
+      }
+      return '<div class="' + cls + '">' +
+        '<span class="sp-no">' + f.stage + '</span>' +
+        '<span class="sp-face">' + window.characterSVG({ id: f.id, size: 40, mood: f.mood }) + '</span>' +
+        '<span class="sp-who"><b>' + f.stage + '단계 ' + esc(f.name) + '</b><i>' + esc(f.role) + '</i></span>' +
+        right + '</div>';
+    }).join('');
+    var allPass = passed >= SPECIAL_MAX;
+    var note;
+    if (allPass) note = '🎉 초대 손님 6명을 모두 이겼어요! 정말 대단해요!';
+    else if (open) note = '지금 ' + ladder[passed].name + '이(가) 놀이를 기다려요!';
+    else note = '🔒 ' + specialNextGradeLabel() + ' 시험에 합격하면 ' + ladder[passed].name + '이(가) 놀러 와요';
+    return '<div class="panel special-panel' + (allPass ? ' all-pass' : '') + '">' +
+      '<div class="panel-head"><div><span class="chip chip-special">🎈 스페셜</span>' +
+      '<h2>🎈 스페셜 초대 손님 한자 놀이</h2></div>' +
+      '<span class="studied">PASS <b>' + passed + '</b>/' + SPECIAL_MAX + '</span></div>' +
+      '<p class="muted">급수 시험에 합격할 때마다 초대 손님이 한 명씩 찾아와요. 1:1 응원 게이지 대결에서 이기면 ✅ PASS 도장과 큰 동전 선물! 이기면 다시 잠기니까, 다음 급수에 합격해야 그다음 친구가 열려요.</p>' +
+      '<div class="sp-ladder">' + rows + '</div>' +
+      '<p class="sp-note">' + esc(note) + '</p>' +
+      '</div>';
+  }
+
+  function specialStopTimer() {
+    if (special && special.timer !== null && typeof clearInterval === 'function') clearInterval(special.timer);
+    if (special) special.timer = null;
+  }
+  function specialTimerStart() {
+    specialStopTimer();
+    if (!special || special.finished || special.answered) return null;
+    if (typeof setInterval !== 'function') return null;
+    special.timer = setInterval(function () {
+      specialTick();
+      if (special && (special.answered || special.finished)) render();
+    }, 1000);
+    return special.timer;
+  }
+  function specialTick() {
+    if (!special || special.finished || special.answered) { specialStopTimer(); return null; }
+    special.left -= 1;
+    if (special.left <= 0) { special.left = 0; specialStopTimer(); return specialTimeout(); }
+    specialPaintClock();
+    return special.left;
+  }
+  function specialPaintClock() {
+    if (!special || typeof document === 'undefined') return;
+    var clk = document.getElementById('spClock');
+    if (clk) clk.innerHTML = '⏱ ' + special.left + '초';
+    var bar = document.getElementById('spTimeBar');
+    if (bar) bar.style.width = Math.round(special.left / SPECIAL_TIME * 100) + '%';
+    var meBar = document.getElementById('spMeBar');
+    if (meBar) meBar.style.width = Math.round(special.me / SPECIAL_HP * 100) + '%';
+    var frBar = document.getElementById('spFrBar');
+    if (frBar) frBar.style.width = Math.round(special.friend / SPECIAL_HP * 100) + '%';
+  }
+
+  function specialStart(stage) {
+    var s = parseInt(stage, 10) || (specialDepth() + 1);
+    if (s > SPECIAL_MAX) return { ok: false, msg: '초대 손님을 모두 만났어요! 🎉' };
+    if (s !== specialDepth() + 1) return { ok: false, msg: '앞 단계 친구를 먼저 이겨야 해요.' };
+    if (!specialUnlocked(s)) return { ok: false, msg: '🔒 ' + specialGrade(s).label + ' 시험에 먼저 합격하면 열려요!' };
+    if (usageLocked()) { openLimitModal(); return { ok: false, msg: '오늘의 30분을 다 썼어요. 내일 다시 만나요 🌙' }; }
+    var f = specialLadder()[s - 1];
+    var g = specialGrade(s);
+    special = {
+      stage: s, friendId: f.id, friendName: f.name, friendMood: f.mood,
+      gradeKey: g.key, gradeLabel: g.label,
+      me: SPECIAL_HP, friend: SPECIAL_HP, hearts: 0,
+      idx: 0, total: SPECIAL_QS, combo: 0, bestCombo: 0, correct: 0, wrong: 0,
+      left: SPECIAL_TIME, questions: makeQuiz(g.key, SPECIAL_QS),
+      answered: false, picked: -1, lastOk: null, cheer: '', timedOut: false,
+      petId: ownedPets()[0] || null, timer: null,
+      finished: false, victory: false, result: null
+    };
+    ui.tab = 'house';
+    specialTimerStart();
+    return { ok: true, msg: f.name + '이(가) 놀이를 기다려요!' };
+  }
+
+  function specialResolve(ok, picked, timedOut) {
+    if (!special || special.finished || special.answered) return null;
+    var q = special.questions[special.idx];
+    special.answered = true;
+    special.picked = picked;
+    special.lastOk = !!ok;
+    special.timedOut = !!timedOut;
+    specialStopTimer();
+    var hit = 0, bonus = 0;
+    if (ok) {
+      special.correct += 1;
+      special.hearts += 1;
+      special.combo += 1;
+      if (special.combo > special.bestCombo) special.bestCombo = special.combo;
+      hit = SPECIAL_HIT;
+      if (special.petId) bonus = SPECIAL_PET_BONUS;
+      special.friend = Math.max(0, special.friend - hit - bonus);
+      special.cheer = special.friendName + ': ' + SPECIAL_CHEERS[special.correct % SPECIAL_CHEERS.length];
+      state.stats.correct += 1;
+      state.daily.correct += 1;
+    } else {
+      special.wrong += 1;
+      special.combo = 0;
+      special.me = Math.max(0, special.me - SPECIAL_PENALTY);
+      special.cheer = (timedOut ? '⏰ 시간 초과! ' : '') + special.friendName + ': ' + SPECIAL_TEASE[special.wrong % SPECIAL_TEASE.length];
+      state.stats.wrong += 1;
+    }
+    if (special.friend <= 0) specialFinish(true);
+    else if (special.me <= 0) specialFinish(false);
+    else if (special.idx >= special.total - 1) specialFinish(special.me >= special.friend);
+    save();
+    return {
+      ok: !!ok, hit: hit, bonus: bonus, me: special.me, friend: special.friend,
+      finished: special.finished, timedOut: !!timedOut, explain: q.explain
+    };
+  }
+  function specialAnswer(idx) {
+    if (!special || special.finished || special.answered) return null;
+    var q = special.questions[special.idx];
+    return specialResolve(idx === q.answer, idx, false);
+  }
+  function specialTimeout() {
+    if (!special || special.finished || special.answered) return null;
+    return specialResolve(false, -1, true);
+  }
+  function specialNext() {
+    if (!special) return null;
+    if (special.finished) return special.result;
+    if (!special.answered) return special;
+    special.idx += 1;
+    special.answered = false;
+    special.picked = -1;
+    special.lastOk = null;
+    special.timedOut = false;
+    special.left = SPECIAL_TIME;
+    special.cheer = '';
+    specialTimerStart();
+    return special;
+  }
+  function specialFinish(victory) {
+    if (!special) return null;
+    specialStopTimer();
+    special.finished = true;
+    special.victory = !!victory;
+    var reward = 0;
+    var wasNext = special.stage === specialDepth() + 1;
+    if (special.victory && wasNext) {
+      reward = specialRewardFor(special.stage);
+      state.specialStage = special.stage;
+      state.coins += reward;
+      state.stats.specialWins = (state.stats.specialWins || 0) + 1;
+    }
+    state.stats.specialPlays = (state.stats.specialPlays || 0) + 1;
+    var ladder = specialLadder();
+    var nextIdx = specialDepth();
+    var nextFriend = nextIdx < SPECIAL_MAX ? ladder[nextIdx] : null;
+    special.resultShown = false;
+    special.result = {
+      stage: special.stage, friendId: special.friendId, friendName: special.friendName,
+      victory: special.victory, correct: special.correct, total: special.total,
+      me: special.me, friend: special.friend, hearts: special.hearts, combo: special.bestCombo,
+      reward: reward, pass: special.victory,
+      nextName: nextFriend ? nextFriend.name : '', nextStage: nextFriend ? nextFriend.stage : 0,
+      nextGrade: nextFriend ? specialNextGradeLabel() : '',
+      allPass: specialDepth() >= SPECIAL_MAX
+    };
+    save();
+    return special.result;
+  }
+  function specialShowResult() {
+    if (!special || !special.result) return null;
+    special.resultShown = true;
+    specialStopTimer();
+    return special.result;
+  }
+  function specialClose() {
+    specialStopTimer();
+    special = null;
+    return null;
+  }
+
+  function specialHTML() {
+    if (!special) return houseHTML();
+    var pet = special.petId ? window.petById(special.petId) : null;
+    if (special.result && special.resultShown) {
+      var r = special.result;
+      return '<section class="view view-special">' +
+        '<div class="result-card sp-result' + (r.victory ? ' win' : '') + '">' +
+        '<div class="sp-result-face">' + window.characterSVG({ id: r.friendId, size: 96, mood: r.victory ? 'joy' : 'sleep' }) + '</div>' +
+        '<div class="result-emoji">' + (r.victory ? '🎈' : '☁️') + '</div>' +
+        '<h2>' + (r.victory ? r.stage + '단계 ' + esc(r.friendName) + ' PASS!' : r.stage + '단계 ' + esc(r.friendName) + '에게 한 발 졌어요') + '</h2>' +
+        '<p class="muted">' + (r.victory ? '✅ PASS 도장을 받았어요!' : '도전권은 그대로예요. 언제든 다시 도전할 수 있어요!') + '</p>' +
+        '<div class="result-grid">' +
+        '<div><span>정답</span><b>' + r.correct + '/' + r.total + '</b></div>' +
+        '<div><span>받은 동전</span><b>' + (r.reward ? '+' + r.reward + '🪙' : '0') + '</b></div>' +
+        '<div><span>응원 게이지</span><b>' + r.me + ' : ' + r.friend + '</b></div>' +
+        '<div><span>모은 하트</span><b>💗 ' + r.hearts + '</b></div>' +
+        '</div>' +
+        (r.pass && !r.allPass ? '<p class="unlock-note">🔒 이제 다시 잠겨요 — ' + esc(r.nextGrade) + ' 시험에 합격하면 ' + r.nextStage + '단계 ' + esc(r.nextName) + '이(가) 놀러 와요!</p>' : '') +
+        (r.allPass ? '<p class="unlock-note">🎉 초대 손님 6명을 모두 이겼어요! 정말 대단해요!</p>' : '') +
+        '<div class="cta-row">' +
+        (r.victory ? '' : '<button class="btn btn-gold" data-act="special-retry" data-id="' + r.stage + '">🔁 다시 도전</button>') +
+        '<button class="btn btn-ghost" data-act="special-close">우리 집으로</button></div>' +
+        '</div></section>';
+    }
+    var q = special.questions[special.idx];
+    var mePct = Math.round(special.me / SPECIAL_HP * 100);
+    var frPct = Math.round(special.friend / SPECIAL_HP * 100);
+    var choices = q.choices.map(function (ch, idx) {
+      var cls = 'choice';
+      if (special.answered) cls += (idx === q.answer ? ' right' : ' dim');
+      var label = q.type === 'hanja' ? '<span class="c-hanja">' + ch + '</span>'
+        : q.type === 'stroke' ? '<span class="c-num">' + ch + '획</span>'
+          : '<span class="c-text">' + esc(ch) + '</span>';
+      return '<button class="' + cls + '" data-act="special-answer" data-idx="' + idx + '"' + (special.answered ? ' disabled' : '') + '>' + label + '</button>';
+    }).join('');
+    var fb = special.answered
+      ? (special.lastOk
+        ? '⭕ 정답! ' + (special.petId ? '🐾 도우미 보너스 +' + SPECIAL_PET_BONUS + '! ' : '') + esc(q.explain)
+        : '❌ 아쉬워요. ' + esc(q.explain))
+      : '10초 안에 정답을 골라 주세요! 맞히면 ' + special.friendName + '의 응원 게이지 -' + SPECIAL_HIT;
+    return '<section class="view view-special">' +
+      '<div class="sp-top">' +
+      '<div class="sp-duel">' +
+      '<div class="sp-duel-side">' +
+      '<span class="sp-tag">나</span>' +
+      '<span class="sp-mini">' + window.characterSVG({ id: state.charId, size: 54, mood: special.answered && special.lastOk ? 'joy' : 'happy' }) + '</span>' +
+      '<div class="hpbar sp-hp"><i id="spMeBar" style="width:' + mePct + '%"></i></div>' +
+      '<span class="sp-score">💗 ' + special.me + '</span>' +
+      '</div>' +
+      '<span class="sp-vs">VS</span>' +
+      '<div class="sp-duel-side friend">' +
+      '<span class="sp-tag">' + esc(special.friendName) + '</span>' +
+      '<span class="sp-mini">' + window.characterSVG({ id: special.friendId, size: 54, mood: special.answered && !special.lastOk ? 'joy' : special.friendMood }) + '</span>' +
+      '<div class="hpbar sp-hp friend"><i id="spFrBar" style="width:' + frPct + '%"></i></div>' +
+      '<span class="sp-score">🎈 ' + special.friend + '</span>' +
+      '</div>' +
+      '</div>' +
+      '<div class="sp-timer"><span id="spClock" class="sp-clock">⏱ ' + special.left + '초</span>' +
+      '<div class="sp-timebar"><i id="spTimeBar" style="width:' + Math.round(special.left / SPECIAL_TIME * 100) + '%"></i></div></div>' +
+      '</div>' +
+      '<div class="sp-bubble' + (special.answered ? (special.lastOk ? ' good' : ' bad') : '') + '">' +
+      (special.cheer ? esc(special.cheer) : esc(special.friendName) + '이(가) 두근두근 기다려요…') + '</div>' +
+      (pet ? '<div class="sp-helper">' + window.petSVG({ id: special.petId, size: 34 }) + '<b>' + esc(pet.name) + '</b> 도우미! 정답마다 친구 응원 게이지 +' + SPECIAL_PET_BONUS + '</div>' : '') +
+      '<div class="qcard">' +
+      '<div class="qmeta"><span class="chip">' + special.stage + '단계 · ' + esc(special.gradeLabel) + '</span>' +
+      '<span class="qnum">' + (special.idx + 1) + ' / ' + special.total + '</span></div>' +
+      '<div class="qprompt"><span class="q-main">' + q.prompt + '</span><span class="q-sub">' + q.sub + '</span></div>' +
+      '<div class="choices">' + choices + '</div>' +
+      '<div class="feedback' + (special.answered ? (special.lastOk ? ' good' : ' bad') : '') + '">' + fb + '</div>' +
+      (special.answered ? '<button class="btn btn-gold btn-big" data-act="special-next">' + (special.finished ? '결과 보기' : '다음 문제 →') + '</button>' : '') +
+      '</div>' +
+      '<div class="sp-quit"><button class="mini" data-act="special-quit">그만두기</button>' +
+      '<span class="muted small">이기면 ✅ PASS · 지면 도전권은 그대로!</span></div>' +
+      '</section>';
+  }
+
   /* ---------------- 화면 ---------------- */
   function charName(id) { return window.characterById(id).name; }
 
@@ -1461,6 +1802,7 @@
       '<span class="exam-clear">' + (gs.clears ? '합격 ' + gs.clears + '회' : '아직 시험 전') + '</span></div>' +
       stepsHTML(g, !isUnlocked(g.key)) +
       '</div>' +
+      specialCardHTML() +
       '</section>';
   }
 
@@ -1738,6 +2080,7 @@
   }
 
   function viewHTML() {
+    if (special && ui.tab === 'house') return specialHTML();
     if (quiz && ui.tab === 'house') return battleHTML();
     switch (ui.tab) {
       case 'study': return studyHTML();
@@ -1901,6 +2244,33 @@
       if (cat) ui.shopCat = cat;
       if (ui.tab !== 'study') { blink.playing = false; blinkTimerStop(); }
       if (ui.tab !== 'house') { if (quiz && quiz.result) quiz = null; }
+      if (ui.tab !== 'house' && special) specialClose();
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'special-start') {
+      var sps = specialStart(parseInt(id, 10));
+      toast(sps.msg);
+      if (sps.ok) render();
+      window.scrollTo(0, 0);
+    } else if (act === 'special-answer') {
+      var spa = specialAnswer(parseInt(el.getAttribute('data-idx'), 10));
+      if (spa) { beep(spa.ok); render(); }
+    } else if (act === 'special-next') {
+      if (!special) { render(); return; }
+      if (special.finished) specialShowResult();
+      else { specialNext(); window.scrollTo(0, 0); }
+      render();
+    } else if (act === 'special-retry') {
+      var spr = specialStart(parseInt(id, 10));
+      toast(spr.msg);
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'special-quit') {
+      specialClose();
+      render();
+      toast('우리 집으로 돌아왔어요. 도전권은 그대로예요!');
+    } else if (act === 'special-close') {
+      specialClose();
       render();
       window.scrollTo(0, 0);
     } else if (act === 'limit-close') {
@@ -2210,6 +2580,19 @@
     blinkGo: blinkGo, blinkStep: blinkStep, blinkToggle: blinkToggle, blinkSetSpeed: blinkSetSpeed,
     blinkLearn: blinkLearn, blinkReset: blinkReset, blinkItem: blinkItem,
     compareCardHTML: compareCardHTML, testToggleHTML: testToggleHTML,
+    /* 🎈 스페셜 초대 손님 한자 놀이 */
+    SPECIAL_MAX: SPECIAL_MAX, SPECIAL_LADDER: SPECIAL_LADDER, SPECIAL_SPARE: SPECIAL_SPARE,
+    SPECIAL_HP: SPECIAL_HP, SPECIAL_TIME: SPECIAL_TIME, SPECIAL_HIT: SPECIAL_HIT,
+    SPECIAL_PET_BONUS: SPECIAL_PET_BONUS, SPECIAL_PENALTY: SPECIAL_PENALTY,
+    SPECIAL_QS: SPECIAL_QS, SPECIAL_REWARDS: SPECIAL_REWARDS,
+    specialLadder: specialLadder, specialDepth: specialDepth, specialUnlocked: specialUnlocked,
+    specialGrade: specialGrade, specialRewardFor: specialRewardFor,
+    specialCardHTML: specialCardHTML, specialHTML: specialHTML, specialStart: specialStart,
+    specialAnswer: specialAnswer, specialTimeout: specialTimeout, specialNext: specialNext,
+    specialFinish: specialFinish, specialClose: specialClose, specialResolve: specialResolve,
+    specialShowResult: specialShowResult,
+    specialTick: specialTick, specialNextGradeLabel: specialNextGradeLabel,
+    get special() { return special; },
     EXAM_HP: EXAM_HP, QUIZ_LEN: QUIZ_LEN, STARTER_COINS: STARTER_COINS, MAX_PROFILES: MAX_PROFILES
   };
 

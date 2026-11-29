@@ -839,3 +839,73 @@ svg { display: block; }
   .htiles { grid-template-columns: repeat(4, 1fr); }
   .chpicks { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---------------- 🎈 스페셜 초대 손님 한자 놀이 ---------------- */
+.chip-special { background: #ffe9f2; color: #c05a86; }
+.special-panel {
+  background: linear-gradient(180deg, #fffafd, #fff5fa 60%, #fffaf0);
+  border-color: #f7dbe8;
+}
+.special-panel.all-pass { background: linear-gradient(180deg, #fffdf2, #fff6fa); border-color: #f6dfae; }
+.sp-ladder { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 8px; }
+.sp-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 9px; border-radius: 14px;
+  background: #fffdfb; border: 1px solid #f4e6ee;
+}
+.sp-row.pass { background: #f1fbf5; border-color: #c9ecda; }
+.sp-row.on { background: #fff6e4; border-color: #f4d79a; box-shadow: 0 0 0 2px rgba(255, 207, 107, .22); }
+.sp-row.lock { opacity: .78; }
+.sp-no {
+  width: 20px; height: 20px; flex: 0 0 auto; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px; font-weight: 800;
+  background: #f6eaf1; color: #a48e9b;
+}
+.sp-row.pass .sp-no { background: var(--mint); color: #2f6f58; }
+.sp-row.on .sp-no { background: var(--gold); color: #7d5516; }
+.sp-face { width: 40px; flex: 0 0 auto; }
+.sp-face svg { width: 40px; height: auto; }
+.sp-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sp-who b { font-size: 12.5px; }
+.sp-who i { font-style: normal; font-size: 10px; color: var(--ink2); }
+.sp-stamp { font-size: 11px; font-weight: 800; color: #2f6f58; background: var(--mint-l); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.sp-lock { font-size: 10px; font-weight: 700; color: #a897a3; text-align: right; white-space: nowrap; }
+.sp-note { font-size: 11px; color: var(--ink2); background: #fdf4f9; border-radius: 12px; padding: 7px 9px; }
+.sp-row.on .btn-small { flex: 0 0 auto; pointer-events: auto; }
+
+.view-special { display: flex; flex-direction: column; gap: 8px; }
+.sp-top {
+  background: linear-gradient(180deg, #fff8fc, #f6f1ff 65%, #fff7ec);
+  border: 1px solid var(--line); border-radius: 20px; padding: 10px; box-shadow: var(--shadow);
+}
+.sp-duel { display: flex; align-items: center; gap: 6px; }
+.sp-duel-side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sp-duel-side.friend .sp-hp i { background: linear-gradient(90deg, #b9e0ff, #8ec6f5); }
+.sp-tag { font-size: 11px; font-weight: 800; color: #6b5566; }
+.sp-mini svg { width: 54px; height: auto; }
+.sp-hp { width: 100%; height: 10px; border-radius: 999px; background: #f3e8f0; overflow: hidden; }
+.sp-hp > i { background: linear-gradient(90deg, #ffb3c8, #f17fa0); }
+.sp-score { font-size: 10.5px; font-weight: 800; color: var(--ink2); }
+.sp-vs { font-size: 12px; font-weight: 900; color: #d9698c; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; }
+.sp-timer { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.sp-clock { font-size: 11.5px; font-weight: 800; color: #b05c7c; white-space: nowrap; }
+.sp-timebar { flex: 1; height: 7px; border-radius: 999px; background: #f6eaf1; overflow: hidden; }
+.sp-timebar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd88f, #ff9fba); transition: width .45s linear; }
+.sp-bubble {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 9px 11px; font-size: 12px; font-weight: 700; color: var(--ink);
+  box-shadow: var(--shadow-s); text-align: center;
+  animation: spPop .22s ease;
+}
+.sp-bubble.good { background: var(--mint-l); color: #2f6f58; border-color: #b9e7d1; }
+.sp-bubble.bad { background: #fff0f1; color: #c05b68; border-color: #f8d7db; }
+@keyframes spPop { from { transform: scale(.96); opacity: .6; } to { transform: scale(1); opacity: 1; } }
+.sp-helper {
+  display: flex; align-items: center; gap: 6px; font-size: 11px; color: #7a5fa8;
+  background: var(--lav-l); border-radius: 12px; padding: 5px 9px;
+}
+.sp-helper svg { width: 34px; height: auto; }
+.sp-quit { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px; }
+.sp-result .sp-result-face { display: flex; justify-content: center; }
+.sp-result .sp-result-face svg { width: 96px; height: auto; }
+.sp-result .result-emoji { font-size: 34px; margin-top: -6px; }

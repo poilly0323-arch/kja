@@ -401,8 +401,213 @@
   if (!onboardHTML || onboardHTML.indexOf('ob-card') < 0) bad('온보딩 화면', '그리지 못함');
   else screen('온보딩 화면', onboardHTML);
 
-  /* ---------------- 11. JS 오류 ---------------- */
-  log('\n[11] JS 오류');
+  /* ---------------- 11. 🎈 스페셜 초대 손님 한자 놀이 ---------------- */
+  log('\n[11] 🎈 스페셜 초대 손님 한자 놀이 (단계별 해금 · PASS · 다시 잠김)');
+  S = HH.state;
+  if (HH.SPECIAL_MAX !== 6) bad('스페셜 단계 수', HH.SPECIAL_MAX);
+  else ok('스페셜 단계', '6단계');
+  if (HH.SPECIAL_REWARDS.length !== 6) bad('스페셜 보상 개수', HH.SPECIAL_REWARDS.length);
+  else ok('스페셜 보상', HH.SPECIAL_REWARDS.map(function (n) { return '+' + n; }).join(' / ') + '🪙');
+  if (HH.SPECIAL_TIME !== 10) bad('스페셜 제한 시간', HH.SPECIAL_TIME); else ok('스페셜 제한 시간', '문제마다 10초');
+  if (HH.SPECIAL_HP !== 100) bad('스페셜 응원 게이지', HH.SPECIAL_HP); else ok('응원 게이지', '100 vs 100');
+
+  // 상태 기본값 · 옛 기록 이전
+  if (HH.defaultState().specialStage !== 0) bad('스페셜 기본 단계', HH.defaultState().specialStage);
+  else ok('스페셜 기록', '새 사용자는 0단계부터');
+  [undefined, null, 'x', -3, 2.6, 9, NaN].forEach(function (v) {
+    var st = { specialStage: v };
+    HH.normalize(st);
+    var want = v === 2.6 ? 3 : (typeof v === 'number' && isFinite(v) ? (v < 0 ? 0 : Math.min(6, Math.round(v))) : 0);
+    if (st.specialStage !== want) bad('스페셜 기록 정리', String(v) + ' → ' + st.specialStage + ' (기대 ' + want + ')');
+  });
+  ok('스페셜 기록 정리', 'undefined·음수·소수·초과값 모두 0~6 으로');
+
+  // 6단계 사다리 + 나와 시합 금지
+  var lad = HH.specialLadder();
+  var names = lad.map(function (f) { return f.name; }).join(' → ');
+  var wantSp = ['코코', '치즈', '푸딩', '몽글', '토토', '별이'];
+  if (lad.length !== 6) bad('스페셜 친구 수', lad.length);
+  else if (lad.map(function (f) { return f.name; }).join() !== wantSp.join()) bad('스페셜 친구 순서', names);
+  else ok('스페셜 친구', '1단계 ' + names);
+  var oldChar = S.charId;
+  S.charId = 'coco';
+  var lad2 = HH.specialLadder();
+  var ids2 = lad2.map(function (f) { return f.id; });
+  var uniq2 = {};
+  ids2.forEach(function (x) { uniq2[x] = 1; });
+  if (ids2.indexOf('coco') >= 0) bad('나와 시합', '내 캐릭터 코코가 초대 손님으로 나옴');
+  else if (Object.keys(uniq2).length !== 6) bad('초대 손님 중복', ids2.join(','));
+  else if (lad2[0].name === '코코') bad('대체 친구', '이름이 코코 그대로');
+  else ok('나와 시합 금지', '내가 코코면 1단계는 ' + lad2[0].name + '으로');
+  S.charId = oldChar;
+  var lad3 = HH.specialLadder();
+  if (lad3[0].name !== '코코') bad('사다리 원복', lad3[0].name);
+
+  // 화면 맨 아래 배치
+  S.specialStage = 0;
+  var houseMarkup = HH.houseHTML();
+  var gradeAt = houseMarkup.indexOf('grade-panel');
+  var specialAt = houseMarkup.indexOf('special-panel');
+  if (specialAt < 0) bad('스페셜 카드', '우리 집 화면에 없음');
+  else if (!(specialAt > gradeAt)) bad('스페셜 카드 위치', 'grade-panel 위에 있음');
+  else if (houseMarkup.trim().slice(-10) !== '</section>') bad('스페셜 카드 위치', '화면 끝이 아님');
+  else ok('스페셜 카드 위치', '우리 집 맨 아래 (grade-panel 다음)');
+  if (houseMarkup.indexOf('🎈 스페셜 초대 손님 한자 놀이') < 0) bad('스페셜 카드 제목', '문구 없음');
+  else ok('스페셜 카드 제목', '🎈 스페셜 초대 손님 한자 놀이');
+  if (houseMarkup.indexOf('🔒') < 0) bad('스페셜 잠금 표시', '없음');
+  else ok('스페셜 잠금 표시', '🔒 N단계/급수 합격 후 열림');
+  var savedGrades0 = S.grades;
+  S.grades = {};
+  var lockedCard = HH.specialCardHTML();
+  var lockedOpen = HH.specialUnlocked();
+  S.grades = savedGrades0;
+  if (lockedOpen) bad('스페셜 처음 잠금', '합격 기록 없이 열려 있음');
+  else if (lockedCard.indexOf('special-start') >= 0) bad('스페셜 처음 잠금', '잠겼는데 놀이 시작 버튼이 있음');
+  else if (lockedCard.indexOf('🔒') < 0) bad('스페셜 처음 잠금', '잠금 안내 없음');
+  else ok('스페셜 처음 상태', '0/6 PASS · 1단계 잠김');
+
+  // 급수를 합격해야 열리는가 (검사용으로 g8 합격 기록 하나만 둡니다)
+  S.grades = { g8: { clears: 1, best: 10 } };
+  S.specialStage = 0;
+  S.testMode = false;
+  var cc0 = HH.clearedCount();
+  if (cc0 !== 1) bad('스페셜 해금 조건', '합격한 급수 ' + cc0 + '개');
+  else if (S.specialStage !== 0) bad('스페셜 초기 단계', S.specialStage);
+  else if (!HH.specialUnlocked(1)) bad('스페셜 해금', '8급 합격 후에도 1단계가 안 열림');
+  else ok('스페셜 해금', '합격 ' + cc0 + '개 → 1단계 열림');
+  if (HH.specialUnlocked(2)) bad('스페셜 순서', '1단계를 이기지 않았는데 2단계가 열림');
+  else ok('스페셜 순서', '한 단계씩만 열림');
+  if (HH.specialStart(2).ok) bad('스페셜 건너뛰기', '2단계가 시작됨');
+  else ok('스페셜 건너뛰기 차단', HH.specialStart(2).msg);
+
+  // 한 판 지면 도전권 유지
+  S.coins = 3000;
+  var go = HH.specialStart(1);
+  var sp = HH.special;
+  if (!go.ok || !sp) bad('스페셜 시작', go.msg);
+  else if (sp.stage !== 1 || sp.friendName !== '코코') bad('스페셜 1단계 상대', sp.friendName);
+  else if (sp.questions.length !== HH.SPECIAL_QS) bad('스페셜 문제 수', sp.questions.length);
+  else ok('스페셜 1단계 시작', '코코 · ' + sp.questions.length + '문제 · 10초');
+  if (!sp) { /* 시작 실패면 아래 검사는 건너뜁니다 */ }
+  else {
+    var sH = HH.specialHTML();
+    screen('스페셜 놀이 화면', sH);
+    if (sH.indexOf('spClock') < 0 || sH.indexOf('spTimeBar') < 0) bad('스페셜 타이머', '시계 없음');
+    else ok('스페셜 타이머', '10초 시계 · 게이지 바');
+    if (sH.indexOf('data-act="special-answer"') < 0) bad('스페셜 보기', '정답 버튼 없음');
+    else ok('스페셜 보기', '4지선다 버튼');
+    // 시간 초과 → 내 게이지 -15, 도전권 유지
+    var meBefore = sp.me;
+    var to = HH.specialTimeout();
+    if (!to || to.ok) bad('시간 초과', '오답 처리 안 됨');
+    else if (sp.me !== meBefore - HH.SPECIAL_PENALTY) bad('시간 초과 감점', sp.me);
+    else ok('시간 초과', '내 게이지 -' + HH.SPECIAL_PENALTY + ' · 도전권 유지');
+    // 남은 문제 전부 오답 → 패배, specialStage 그대로
+    var guard3 = 0;
+    while (!sp.finished && guard3 < 40) {
+      var cur = sp.questions[sp.idx];
+      HH.specialAnswer((cur.answer + 1) % 4);
+      if (!sp.finished) HH.specialNext();
+      guard3 += 1;
+    }
+    if (!sp.finished || !sp.result) bad('스페셜 패배', '끝나지 않음');
+    else if (sp.result.victory) bad('스페셜 패배', '전부 틀렸는데 이김');
+    else if (S.specialStage !== 0) bad('패배 후 단계', S.specialStage);
+    else if (!HH.specialUnlocked(1)) bad('패배 후 재도전', '1단계가 잠겨 버림');
+    else ok('스페셜 패배', '도전권 유지 → 바로 다시 도전 가능');
+    var endH = HH.specialHTML();
+    if (endH.indexOf('결과 보기') < 0) bad('마지막 문제 피드백', '결과 보기 버튼 없음');
+    else ok('마지막 문제 피드백', '정답 확인 → 결과 보기');
+    HH.specialShowResult();
+    var loseH = HH.specialHTML();
+    screen('스페셜 결과(패배)', loseH);
+    if (loseH.indexOf('다시 도전') < 0) bad('패배 결과 화면', '다시 도전 버튼 없음');
+    else ok('패배 결과 화면', '🔁 다시 도전 버튼');
+  }
+
+  // 반려동물 도우미 (있으면 정답마다 +5)
+  var petsNow = HH.ownedPets();
+  if (!petsNow.length) { G.shopBuy(S, 'pet_dog'); }
+  var petHelperId = HH.ownedPets()[0];
+
+  // 이번엔 전부 정답 → PASS · 보상 · 다시 잠김
+  HH.specialClose();
+  S.specialStage = 0;
+  S.coins = 3000;
+  var coinsBefore = S.coins;
+  var go2 = HH.specialStart(1);
+  var sp2 = HH.special;
+  if (!go2.ok || !sp2) bad('스페셜 재시작', go2.msg);
+  else {
+    if (sp2.petId !== petHelperId) bad('스페셜 도우미', sp2.petId);
+    else ok('스페셜 도우미', HH.state.pets[sp2.petId] ? '반려동물 ' + sp2.petId + ' 와 함께' : '반려동물과 함께');
+    var fr0 = sp2.friend;
+    var a1 = HH.specialAnswer(sp2.questions[sp2.idx].answer);
+    var expectHit = HH.SPECIAL_HIT + (sp2.petId ? HH.SPECIAL_PET_BONUS : 0);
+    if (!a1.ok) bad('스페셜 정답', '정답인데 실패');
+    else if (fr0 - sp2.friend !== expectHit) bad('스페셜 데미지', (fr0 - sp2.friend) + ' (기대 ' + expectHit + ')');
+    else ok('스페셜 정답', '친구 게이지 -' + expectHit + (sp2.petId ? ' (도우미 +' + HH.SPECIAL_PET_BONUS + ')' : ''));
+    var guard4 = 0;
+    while (!sp2.finished && guard4 < 40) {
+      HH.specialNext();
+      HH.specialAnswer(sp2.questions[sp2.idx].answer);
+      guard4 += 1;
+    }
+    if (!sp2.finished || !sp2.result) bad('스페셜 승리', '끝나지 않음');
+    else if (!sp2.result.victory) bad('스페셜 승리', '전부 맞혔는데 짐');
+    else if (S.specialStage !== 1) bad('PASS 단계', S.specialStage);
+    else if (S.coins - coinsBefore !== HH.SPECIAL_REWARDS[0]) bad('PASS 보상', S.coins - coinsBefore);
+    else ok('스페셜 PASS', '1단계 코코 ✅ · +' + HH.SPECIAL_REWARDS[0] + '🪙 · 다음은 다시 잠김');
+    if (HH.specialUnlocked(1)) bad('PASS 후 다시 잠금', '1단계가 아직 열려 있음');
+    else if (HH.specialUnlocked(2)) bad('PASS 후 다시 잠금', '2단계가 열려 버림');
+    else ok('PASS 후 다시 잠김', '1단계 ✅ PASS · 2단계는 7급 합격 후');
+    HH.specialShowResult();
+    var winH = HH.specialHTML();
+    screen('스페셜 결과(PASS)', winH);
+    if (winH.indexOf('PASS') < 0 || winH.indexOf('다시 잠겨요') < 0) bad('PASS 결과 화면', 'PASS·잠금 안내 없음');
+    else ok('PASS 결과 화면', '✅ PASS 도장 · 다시 잠김 안내');
+  }
+  var cardHTML = HH.specialCardHTML();
+  if (cardHTML.indexOf('sp-stamp') < 0) bad('사다리 PASS 표시', '✅ PASS 없음');
+  else if (cardHTML.indexOf('✅ PASS') < 0) bad('사다리 PASS 글자', '✅ PASS 문구 없음');
+  else ok('사다리 PASS 표시', '1단계 ✅ PASS');
+  if (cardHTML.indexOf('2단계 합격 후 열림') < 0) bad('사다리 잠금 안내', '2단계 합격 후 열림 없음');
+  else ok('사다리 잠금 안내', '🔒 2단계 합격 후 열림');
+
+  // 다음 급수를 합격하면 2단계가 열린다
+  if (HH.specialUnlocked(2)) bad('PASS 직후 잠금', '2단계가 아직 열려 있음');
+  else ok('PASS 직후 잠금', '2단계는 다음 급수 합격 전까지 🔒');
+  HH.gradeState('g7').clears = (HH.gradeState('g7').clears || 0) + 1;
+  var lad4 = HH.specialLadder();
+  if (!HH.specialUnlocked(2)) bad('다음 급수 합격 후', '2단계가 안 열림');
+  else if (HH.specialCardHTML().indexOf('data-id="2"') < 0) bad('2단계 버튼', '놀이 시작 버튼 없음');
+  else ok('다음 급수 합격 후', '2단계 ' + lad4[1].name + ' 🎈 놀이 시작');
+  if (HH.specialCardHTML().indexOf('PASS <b>1</b>/6') < 0) bad('PASS 카운터', '1/6 아님');
+  else ok('PASS 카운터', '1/6');
+
+  // 테스트 모드 — 합격 기록 없이도 지금 단계를 체험
+  S.specialStage = 0;
+  S.grades = {};
+  if (HH.specialUnlocked(1)) bad('테스트 모드 전 잠금', '합격 기록 없이 열려 있음');
+  else ok('합격 전 잠금', '급수 합격 0개 → 1단계 잠김');
+  HH.setTestMode(true);
+  if (!HH.specialUnlocked(1)) bad('테스트 모드 해금', '열리지 않음');
+  else ok('테스트 모드 해금', '🧪 테스트 모드에서는 바로 체험');
+  var goT = HH.specialStart(1);
+  if (!goT.ok) bad('테스트 모드 시작', goT.msg);
+  else screen('테스트 모드 놀이 화면', HH.specialHTML());
+  HH.specialClose();
+  HH.setTestMode(false);
+  // 6단계까지 올라가면 끝
+  HH.state.specialStage = 6;
+  if (HH.specialStart(6).ok) bad('모든 단계 완료', '6단계를 또 시작함');
+  else if (HH.specialCardHTML().indexOf('모두 이겼어요') < 0) bad('모든 단계 완료', '완주 안내 없음');
+  else ok('모든 단계 완료', '6/6 PASS · 완주 안내');
+  HH.state.specialStage = 1;
+  HH.specialClose();
+
+  /* ---------------- 12. JS 오류 ---------------- */
+  log('\n[12] JS 오류');
   var errs = G.__errs || [];
   if (errs.length) bad('JS 오류', errs.join(' | '));
   else ok('JS 오류', '없음 (window.__errs = [])');

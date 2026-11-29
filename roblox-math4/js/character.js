@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=14';
+import * as THREE from './vendor/three.module.js?v=15';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -375,7 +375,7 @@ export function createCharacter(look) {
   const patternMap = patternTexture(look.pattern || 'plain', '#ffffff');
   if (patternMap) {
     const decal = new THREE.Mesh(
-      new THREE.PlaneGeometry(P.torsoW * 0.62, chestH * 0.7),
+      new THREE.PlaneGeometry(P.torsoW * 0.5, chestH * 0.56),
       new THREE.MeshBasicMaterial({ map: patternMap, transparent: true, opacity: 0.9 })
     );
     decal.position.set(0, chestY + 0.06, P.torsoD / 2 + 0.012);
@@ -463,7 +463,7 @@ export function createCharacter(look) {
     spike.position.set(Math.cos(a) * 0.4, 0.19, Math.sin(a) * 0.4);
     crown.add(spike);
   }
-  crown.position.y = P.headH / 2 + 0.1;
+  crown.position.y = 0.05;
   crown.visible = false;
   accHead.add(crown);
 
@@ -478,7 +478,7 @@ export function createCharacter(look) {
     inner.rotation.z = s * -0.2;
     catEars.add(ear, inner);
   });
-  catEars.position.y = P.headH / 2 + 0.14;
+  catEars.position.y = 0.02;
   catEars.visible = false;
   accHead.add(catEars);
 
@@ -490,7 +490,7 @@ export function createCharacter(look) {
   const star = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.03), gold);
   star.position.set(0, 0.44, 0.52);
   tophat.add(brim, tube, star);
-  tophat.position.y = P.headH / 2 + 0.18;
+  tophat.position.y = 0.04;
   tophat.visible = false;
   accHead.add(tophat);
 
@@ -554,7 +554,8 @@ export function createCharacter(look) {
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.5, 5), mat('#22c55e'));
   tail.position.set(0, 0.02, -0.42); tail.rotation.x = -1.2;
   pet.add(petBody, petHead, petEyeL, petEyeR, horn, wingL, wingR, tail);
-  pet.position.set((girl ? 1.5 : 1.7), 2.4, 0.1);
+  pet.position.set((look.gender === 'female' ? 1.28 : 1.45), 2.5, 0.15);
+  pet.scale.setScalar(1.15);
   pet.visible = false;
   group.add(pet);
 
@@ -611,8 +612,8 @@ export function createCharacter(look) {
       wings.children.forEach((w, i) => { w.rotation.y = (i === 0 ? 1 : -1) * flap; });
     }
     if (pet.visible) {
-      pet.position.y = 2.4 + Math.sin(time * 2.4) * 0.16;
-      pet.position.x = (girl ? 1.5 : 1.7) + Math.cos(time * 1.1) * 0.18;
+      pet.position.y = 2.5 + Math.sin(time * 2.4) * 0.16;
+      pet.position.x = (gender === 'female' ? 1.28 : 1.45) + Math.cos(time * 1.1) * 0.18;
       pet.rotation.y = Math.sin(time * 1.3) * 0.4;
       wingL.rotation.z = 0.5 + Math.sin(time * 9) * 0.45;
       wingR.rotation.z = -0.5 - Math.sin(time * 9) * 0.45;

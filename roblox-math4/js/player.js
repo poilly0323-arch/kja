@@ -1,5 +1,5 @@
 // 플레이어 물리 — 발판 위를 걷고, 점프하고, 떨어지면 마지막 체크포인트로 돌아온다.
-import * as THREE from './vendor/three.module.js?v=14';
+import * as THREE from './vendor/three.module.js?v=15';
 
 const SPEED = 11.2;
 const GRAVITY = 56;

@@ -1704,7 +1704,7 @@
     } else if (test && !un) {
       note = '🧪 테스트 미리보기 — ' + (stage + 1) + '단계 ' + rung.name + '과 미리 겨뤄 볼 수 있어요.';
     } else if (un) {
-      note = (stage + 1) + '단계 상대 ' + rung.name + '과 1:1 승부! 이기면 PASS, 다음 상대는 새 섬을 깨면 열려요.';
+      note = (stage + 1) + '단계 상대 ' + rung.name + josa(rung.name, '과', '와') + ' 1:1 승부! 이기면 PASS, 다음 상대는 새 섬을 깨면 열려요.';
     } else {
       note = '🔒 ' + (need ? need.label + '(' + (stage + 1) + '단계)를 완료하면 ' + (stage + 1) + '단계 ' + rung.name + josa(rung.name, '이', '가') + ' 다시 열려요.' : '모든 섬을 깨면 열려요.');
     }
@@ -1794,12 +1794,12 @@
       var r = duel.result;
       var stageNote;
       if (r.victory && r.passed) {
-        stageNote = '✅ ' + r.stage + '단계 PASS — ' + r.rivalName + '을(를) 이겼어요!' +
+        stageNote = '✅ ' + r.stage + '단계 PASS — ' + r.rivalName + josa(r.rivalName, '을', '를') + ' 이겼어요!' +
           (r.passCount >= r.stageTotal
             ? ' 🏆 6단계 상대를 모두 PASS했어요!'
             : (r.lockedNow
-              ? ' 🔒 다음 상대 ' + r.nextName + '은 ' + (r.needGrade || '다음 급수') + '를 완료하면 다시 열려요.'
-              : ' ⚔️ 다음 상대 ' + r.nextName + '에게 바로 도전할 수 있어요.'));
+              ? ' 🔒 다음 상대 ' + r.nextName + josa(r.nextName, '은', '는') + ' ' + (r.needGrade || '다음 급수') + '를 완료하면 다시 열려요.'
+              : ' ⚔️ 다음 상대 ' + r.nextName + josa(r.nextName, '은', '는') + ' 바로 도전할 수 있어요.'));
       } else if (r.victory) {
         stageNote = '⚔️ 승리! 이미 PASS한 상대와 다시 겨뤄 동전을 벌었어요.';
       } else {

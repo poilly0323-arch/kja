@@ -176,7 +176,7 @@
       ]
     },
     {
-      key: 'g6', label: '6급', name: '등대 섬', emoji: '🏮', color: '#ffc75f',
+      key: 'g6', label: '6급', name: '등대 섬', emoji: '🗼', color: '#ffc75f',
       boss: '등대 유령', bossEmoji: '👻',
       intro: '매일 불을 밝히는 등대지기 섬. 시간과 사람, 세상을 담은 20자.',
       hanja: G6,

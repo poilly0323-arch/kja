@@ -550,23 +550,24 @@
   function hakiHaoshokuBehind(uid) {
     var gid = uid + 'haou';
     return '<defs><radialGradient id="' + gid + '"><stop offset="0.35" stop-color="#5a0d1a" stop-opacity="0"/>' +
-      '<stop offset="0.72" stop-color="#7d1226" stop-opacity="0.55"/>' +
-      '<stop offset="0.92" stop-color="#2a0610" stop-opacity="0.75"/>' +
+      '<stop offset="0.72" stop-color="#7d1226" stop-opacity="0.32"/>' +
+      '<stop offset="0.92" stop-color="#2a0610" stop-opacity="0.45"/>' +
       '<stop offset="1" stop-color="#14030a" stop-opacity="0"/></radialGradient></defs>' +
-      '<circle cx="80" cy="64" r="76" fill="url(#' + gid + ')"/>' +
-      '<path d="M20,52 L34,40 L30,58 L44,46 L38,70 L26,66 Z" fill="#a8102a" opacity="0.75"/>' +
-      '<path d="M140,52 L126,40 L130,58 L116,46 L122,70 L134,66 Z" fill="#a8102a" opacity="0.75"/>';
+      '<circle cx="80" cy="64" r="64" fill="url(#' + gid + ')"/>' +
+      '<path d="M12,50 L24,40 L21,56 L34,46 L29,68 L18,64 Z" fill="#a8102a" opacity="0.6"/>' +
+      '<path d="M148,50 L136,40 L139,56 L126,46 L131,68 L142,64 Z" fill="#a8102a" opacity="0.6"/>';
   }
   function hakiHaoshokuFront(uid) {
     return '<g stroke="#ff2f4a" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.95">' +
-      '<path d="M34,34 L44,48 L38,52 L50,66"/>' +
-      '<path d="M128,30 L118,44 L124,50 L112,64"/>' +
-      '<path d="M52,120 L64,112 L60,104 L72,98"/>' +
-      '<path d="M110,124 L100,114 L106,108 L96,100"/>' +
-      '<path d="M80,10 L74,20 L84,24 L78,34" stroke="#1b0f13" stroke-width="3.4"/>' +
+      '<path d="M22,38 L30,52 L24,56 L34,70"/>' +
+      '<path d="M138,36 L130,50 L136,54 L126,68"/>' +
+      '<path d="M26,98 L36,90 L32,82 L42,76"/>' +
+      '<path d="M134,102 L124,94 L128,86 L118,80"/>' +
+      '<path d="M14,66 L22,62" stroke="#1b0f13" stroke-width="3.4"/>' +
+      '<path d="M146,64 L138,60" stroke="#1b0f13" stroke-width="3.4"/>' +
       '</g>' +
-      '<g fill="#ff6a7a"><circle cx="46" cy="70" r="2.4"/><circle cx="116" cy="66" r="2.2"/>' +
-      '<circle cx="64" cy="94" r="2"/><circle cx="98" cy="96" r="2.2"/><circle cx="82" cy="38" r="1.8"/></g>';
+      '<g fill="#ff6a7a"><circle cx="30" cy="74" r="2.4"/><circle cx="130" cy="72" r="2.2"/>' +
+      '<circle cx="24" cy="58" r="2"/><circle cx="136" cy="56" r="2.2"/><circle cx="80" cy="12" r="1.8"/></g>';
   }
 
   function outfitCaptainHat() {
@@ -735,7 +736,7 @@
     s += '<path d="M153,26 L196,32 L153,44 Z" fill="#141821"/>';
     s += '<circle cx="163" cy="33" r="3" fill="#f4ecd8"/>';
     // 캐릭터 (갑판 위)
-    var scale = 0.66;
+    var scale = 0.72;
     var tx = 225 - 80 * scale;
     var ty = 152 - 146 * scale;
     s += '<g transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' + characterInner(opts) + '</g>';

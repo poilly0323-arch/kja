@@ -700,7 +700,7 @@
     var cells = [
       { k: 'pic', inner: '<span class="bs-pic">' + (h.pic || '') + '</span>' },
       { k: 'hanja', inner: '<span class="bs-hanja">' + h.c + '</span><b class="bs-hun">' + esc(h.h) + '</b>' },
-      { k: 'brush', inner: brushBoxHTML(h, { animate: act === 'brush', bare: true, cls: 'mini' }) }
+      { k: 'brush', inner: brushBoxHTML(h, { animate: act === 'brush', bare: true, cls: 'brush-mini' }) }
     ].map(function (t) {
       return '<div class="bs-cell' + (t.k === act ? ' on' : '') + '" data-phase="' + t.k + '">' +
         t.inner + '<span class="bs-label">' + PHASE_ICON[t.k] + ' ' + PHASE_LABEL[t.k] + '</span></div>';
@@ -2022,7 +2022,7 @@
       '<div class="sheet-head"><span class="sheet-hanja">' + h.c + '</span>' +
       '<div><b class="sheet-hun">' + esc(h.h) + '</b><span class="muted">' + g.label + ' · ' + h.st + '획</span></div></div>' +
       '<div class="sheet-pic">' + compareCardHTML(h) + '</div>' +
-      '<div class="sheet-brush-wrap">' + brushBoxHTML(h, { animate: true, cls: 'sheet' }) + '</div>' +
+      '<div class="sheet-brush-wrap">' + brushBoxHTML(h, { animate: true }) + '</div>' +
       '<div class="sheet-words"><span>대표 단어</span>' +
       h.w.map(function (w) { return '<b>' + w[0] + '</b> <i>' + w[1] + '</i>'; }).join('') + '</div>' +
       '<div class="sheet-tip">🖌️ 붓이 쓰는 순서를 눈으로 따라가면 획순이 저절로 외워져요!</div>' +

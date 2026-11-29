@@ -477,7 +477,14 @@ body {
 .missing b { color: #B86B3B; font-weight: 700; }
 .missing.good { color: var(--mint-2); }
 
-.hint-card { padding: 4px 6px; background: transparent; border: 0; box-shadow: none; margin-bottom: 6px; }
+.hint-card {
+  padding: 8px;
+  background: rgba(255, 253, 249, .72);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  box-shadow: none;
+  margin-bottom: 10px;
+}
 .hint-toggle {
   width: 100%;
   font: inherit;
@@ -485,13 +492,12 @@ body {
   font-weight: 600;
   color: var(--ink-2);
   text-align: left;
-  padding: 12px 10px;
-  background: rgba(255, 253, 249, .6);
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r-md);
+  padding: 8px 6px;
+  background: transparent;
+  border: 0;
   cursor: pointer;
 }
-.hint-card .skel-list { margin-top: 8px; }
+.hint-card .skel-list { margin-top: 6px; }
 
 .cta-row { margin: 16px 0 4px; }
 .pager-row { display: flex; gap: 8px; margin-top: 14px; }

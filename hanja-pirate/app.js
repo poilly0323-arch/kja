@@ -1833,8 +1833,6 @@
         '</div>' +
         '<div class="duel-celeb-wave" aria-hidden="true">🌊🌊🌊🌊🌊</div>' +
         '</div>' +
-        '<h2>어깨동무하고 신나게 발을 동동!</h2>' +
-        '<p class="muted">' + esc(myC.name) + '와 ' + esc(josa(rvC.name, '이가', '가')) + ' 멋지게 승부를 나누고 함께 기뻐해요 🎉</p>' +
         '<button class="btn btn-ghost btn-small" data-act="duel-skip-celeb">PASS 바로 보기</button>' +
         '</div></section>';
     }
@@ -2116,7 +2114,13 @@
         '<div><span>최고 기록</span><b>' + r.best + '문제</b></div>' +
         '</div>' +
         (r.firstClear ? '<p class="unlock-note">🎉 다음 섬이 열렸어요!</p>' : '') +
-        '<div class="cta-row"><button class="btn btn-gold" data-act="start-quiz" data-key="' + quiz.grade + '">다시 출항</button>' +
+        (r.victory && duelUnlocked() && duelStageRival()
+          ? '<p class="unlock-note">⚔️ 스페셜 스테이지 ' + (duelStageIndex() + 1) + '단계(' + esc(duelStageRival().name) + ')가 열렸어요!</p>'
+          : '') +
+        '<div class="cta-row">' +
+        (r.victory && duelUnlocked() && duelStageRival()
+          ? '<button class="btn btn-gold" data-act="duel-open">⚔️ 스페셜 대결</button>'
+          : '<button class="btn btn-gold" data-act="start-quiz" data-key="' + quiz.grade + '">다시 출항</button>') +
         '<button class="btn btn-ghost" data-act="close-result">항해로 돌아가기</button></div>' +
         '</div></section>';
     }

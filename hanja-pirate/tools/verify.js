@@ -1344,7 +1344,7 @@
     hp.finishDuel();
     hp.render();
     var celeb = H.__els.view.innerHTML;
-    assert(celeb.indexOf('duel-celeb-deck') > 0 && celeb.indexOf('어깨동무') > 0, '3초 어깨동무 축하 연출 없음');
+    assert(celeb.indexOf('duel-celeb-deck') > 0 && celeb.indexOf('발을 동동') < 0, '3초 축하 연출 오류');
     mustBeValid('<div>' + celeb + '</div>', '스페셜 축하 연출');
     hp.duelSkipCeleb();
     hp.render();

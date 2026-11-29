@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""tools/verify.py — 아침 경제 브리핑 자체 점검
+
+    cd /workspace/kja/economy-brief
+    python3 tools/verify.py            # 오프라인 점검
+    python3 tools/verify.py --online   # 기사 링크가 실제로 열리는지까지 확인
+
+briefing_data.js + app.js 를 작은 DOM 흉내(dom-shim.js) 위에서 실제로 돌린 뒤,
+tools/verify.js 의 항목과 정적 파일(PWA 구성)을 확인합니다. 종료 코드 0 이면 통과.
+"""
+import datetime
+import json
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+try:
+    import quickjs
+except ImportError:  # pragma: no cover
+    print("quickjs 가 필요합니다:  pip install quickjs")
+    sys.exit(2)
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FILES = [
+    "tools/dom-shim.js",
+    "briefing_data.js",
+    "app.js",
+    "tools/verify.js",
+]
+
+
+def run() -> tuple[bool, str]:
+    ctx = quickjs.Context()
+    ctx.eval("globalThis.__SEED_STORE__ = {};")
+    for rel in FILES:
+        ctx.eval((ROOT / rel).read_text(encoding="utf-8"))
+    report = ctx.get("__report")
+    if isinstance(report, str):
+        return ("RESULT OK" in report), report
+    return False, "(no report)"
+
+
+def load_data() -> dict:
+    ctx = quickjs.Context()
+    ctx.eval("var window = globalThis;")
+    ctx.eval((ROOT / "briefing_data.js").read_text(encoding="utf-8"))
+    return json.loads(ctx.eval("JSON.stringify(window.BRIEFING_DATA)"))
+
+
+def collect_urls(data: dict) -> list[tuple[str, str]]:
+    """(어디서 왔는지, URL) 목록"""
+    out: list[tuple[str, str]] = []
+    for it in data.get("issues", []):
+        out.append((f"이슈 {it.get('rank')}", it.get("primary", {}).get("url", "")))
+        for s in it.get("sources", []):
+            out.append((f"이슈 {it.get('rank')} 보조", s.get("url", "")))
+    for s in data.get("outlook", {}).get("sources", []):
+        out.append(("예상 흐름", s.get("url", "")))
+    for st in data.get("strategies", []):
+        for s in st.get("sources", []):
+            out.append((f"전략 {st.get('name')}", s.get("url", "")))
+    return out
+
+
+def check_files() -> list[str]:
+    problems: list[str] = []
+
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    if 'id="app"' not in index:
+        problems.append("index.html 에 #app 이 없습니다")
+    for need in ("briefing_data.js", "app.js", "manifest.webmanifest", "styles.css"):
+        if need not in index:
+            problems.append(f"index.html 에서 {need} 를 불러오지 않습니다")
+    for m in re.finditer(r'(?:src|href)="(https?://[^"]+)"', index):
+        problems.append(f"index.html 이 외부 자원을 불러옵니다: {m.group(1)}")
+
+    manifest_path = ROOT / "manifest.webmanifest"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        sizes = {i.get("sizes") for i in manifest.get("icons", [])}
+        for need in ("192x192", "512x512"):
+            if need not in sizes:
+                problems.append(f"manifest 아이콘에 {need} 가 없습니다")
+        if not any(i.get("purpose") == "maskable" for i in manifest.get("icons", [])):
+            problems.append("manifest 에 maskable 아이콘이 없습니다")
+        if manifest.get("display") != "standalone":
+            problems.append("manifest display 가 standalone 이 아닙니다")
+        if manifest.get("lang") != "ko":
+            problems.append("manifest lang 이 ko 가 아닙니다")
+        if manifest.get("start_url") not in ("./", "./index.html"):
+            problems.append("manifest start_url 이 ./ 또는 ./index.html 이 아닙니다")
+        if manifest.get("scope") != "./":
+            problems.append("manifest scope 가 ./ 가 아닙니다")
+    except FileNotFoundError:
+        problems.append("manifest.webmanifest 가 없습니다")
+    except json.JSONDecodeError as e:
+        problems.append(f"manifest.webmanifest JSON 오류: {e}")
+
+    for png in ("icon-192.png", "icon-512.png", "icon-512-maskable.png"):
+        p = ROOT / png
+        if not p.exists():
+            problems.append(f"{png} 가 없습니다")
+        elif not p.read_bytes().startswith(b"\x89PNG"):
+            problems.append(f"{png} 가 PNG 가 아닙니다")
+
+    sw = ROOT / "sw.js"
+    if not sw.exists():
+        problems.append("sw.js 가 없습니다")
+    else:
+        body = sw.read_text(encoding="utf-8")
+        for need in ("install", "activate", "fetch", "caches", "briefing_data.js"):
+            if need not in body:
+                problems.append(f"sw.js 에 {need} 처리부가 없습니다")
+    return problems
+
+
+def check_urls_online(urls: list[tuple[str, str]]) -> list[str]:
+    """실제로 열리는지 확인. 403 은 봇 차단일 수 있어 경고만 합니다."""
+    notes: list[str] = []
+    seen = set()
+    for where, url in urls:
+        if not url.startswith("https://") or url in seen:
+            continue
+        seen.add(url)
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as res:
+                code = res.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except Exception as e:  # noqa: BROAD
+            notes.append(f"  · {where}: 연결 실패 ({type(e).__name__}) {url}")
+            continue
+        if code == 200:
+            print(f"  ✔ {where}: 200 {url}")
+        elif code == 403:
+            print(f"  △ {where}: 403 (브라우저에서는 열리는 경우가 많음) {url}")
+        else:
+            notes.append(f"  ✘ {where}: HTTP {code} {url}")
+    return notes
+
+
+def main() -> int:
+    passed, report = run()
+    print(report)
+
+    print("\n[파일 점검]")
+    problems = check_files()
+    if problems:
+        for p in problems:
+            print("  ✘ " + p)
+    else:
+        print("  ✔ index.html · manifest · 아이콘 · sw.js 구성 정상")
+
+    data = load_data()
+    urls = collect_urls(data)
+    bad = [u for _, u in urls if not u.startswith("https://")]
+    print("\n[링크 점검]")
+    if bad:
+        print(f"  ✘ https 가 아닌 링크 {len(bad)}개")
+        problems.extend(bad)
+    else:
+        uniq = len({u for _, u in urls})
+        print(f"  ✔ 기사·출처 링크 {uniq}개 모두 https")
+
+    try:
+        d = datetime.date.fromisoformat(data.get("forDate", ""))
+        today = datetime.date.today()
+        mark = "오늘" if d == today else f"오늘({today})과 다름"
+        print(f"  · 브리핑 날짜 {d} ({mark})")
+    except ValueError:
+        problems.append("forDate 가 날짜 형식이 아닙니다")
+
+    if "--online" in sys.argv:
+        print("\n[온라인 점검]")
+        problems.extend(check_urls_online(urls))
+
+    ok = passed and not problems
+    print("\nALL OK" if ok else "\n점검 실패")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

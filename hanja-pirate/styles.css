@@ -889,6 +889,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dc-bar .bar { flex: 1; background: rgba(255, 255, 255, .16); }
 .dc-bar-label { font-size: 10.5px; color: #a8c4d8; }
 .duel-card .btn { width: 100%; }
+/* 어두운 대결 카드 위에서는 ghost 버튼도 밝은 글자로 */
+.duel-card .btn.btn-ghost {
+  color: #eaf2fa; border-color: rgba(242, 193, 78, .45); background: rgba(255, 255, 255, .08);
+}
 
 .duel-pick-head .chip-duel { background: rgba(192, 57, 43, .16); color: #8f2a1f; }
 .duel-locked { text-align: center; }

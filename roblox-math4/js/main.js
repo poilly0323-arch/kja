@@ -1,16 +1,24 @@
-// 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=19';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=19';
-import { store, defaultLook } from './store.js?v=19';
-import { ui, josa } from './ui.js?v=19';
+// 메인 — 3D 세상, HUD, 사용자·캐릭터, 학년·학기(과정) 선택, 퀴즈 진행, 단원 클리어/자동 이동
+import * as THREE from './vendor/three.module.js?v=20';
+import { getCourse, COURSES, COURSE_BY_KEY, nextCourseKey } from './problems/index.js?v=20';
+import { store, defaultLook } from './store.js?v=20';
+import { ui, josa } from './ui.js?v=20';
 import { sfx, setMuted, unlockAudio } from './audio.js?v=19';
-import { createCharacter } from './character.js?v=19';
-import { buildWorld } from './world.js?v=19';
-import { createPlayer } from './player.js?v=19';
+import { createCharacter } from './character.js?v=20';
+import { buildWorld } from './world.js?v=20';
+import { createPlayer } from './player.js?v=20';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
 ui.init();
+
+/* 지금 고른 학년·학기(과정) — 과정을 바꾸면 3D 세상을 다시 만듭니다 */
+let course = getCourse(store.hasProfile ? store.courseKey : '1-1');
+let UNITS = course.units;
+let PROBLEMS = course.problems;
+let PROBLEM_BY_ID = Object.fromEntries(PROBLEMS.map(p => [p.id, p]));
+let BY_UNIT = UNITS.reduce((acc, u) => { acc[u.id] = PROBLEMS.filter(p => p.unit === u.id); return acc; }, {});
+ui.courseLabel(course);
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -32,7 +40,7 @@ const rim = new THREE.DirectionalLight('#cfe7ff', 0.4);
 rim.position.set(-70, 40, -90);
 scene.add(rim);
 
-const world = buildWorld(UNITS);
+let world = buildWorld(UNITS);
 scene.add(world.root);
 
 const player = createPlayer(world.stages[0].start);
@@ -45,7 +53,19 @@ const shadow = new THREE.Mesh(
 shadow.rotation.x = -Math.PI / 2;
 scene.add(shadow);
 
-const allPlatforms = world.stages.flatMap(s => s.platforms);
+let allPlatforms = world.stages.flatMap(s => s.platforms);
+
+/* 지난 3D 세상을 GPU 메모리에서 깨끗이 지워요 */
+function disposeTree(obj) {
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    mats.forEach(m => {
+      ['map', 'alphaMap', 'emissiveMap', 'normalMap'].forEach(k => { if (m[k] && m[k].dispose) m[k].dispose(); });
+      if (m.dispose) m.dispose();
+    });
+  });
+}
 
 /* ---------------------------------------------------------------- 캐릭터 */
 let avatar = null;
@@ -80,10 +100,10 @@ let hintTimer = 14;
 
 const currentStage = () => world.stages[stageId - 1];
 const strip = (html) => String(html).replace(/<[^>]+>/g, '');
-const stageState = (id = stageId) => store.profile.stages[id];
+const stageState = (id = stageId) => (store.stages ? store.stages[id] : null);
 
 function anySheetOpen() {
-  return ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile', 'setup'].some(n => ui.isOpen(n));
+  return ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile', 'setup', 'course'].some(n => ui.isOpen(n));
 }
 
 function updateHud() {
@@ -116,7 +136,7 @@ function gotoStage(id, { quiet = false } = {}) {
   camYaw = 0;
   camPitch = 0.42;
   player.setFacing(Math.PI);
-  const gates = (store.profile ? stageState(clamped).gates : {}) || {};
+  const gates = (store.profile ? (stageState(clamped) || {}) : {}).gates || {};
   Object.keys(gates).forEach(k => world.setGateCleared(st, Number(k)));
   store.setLastStage(clamped);
   updateHud();
@@ -124,6 +144,48 @@ function gotoStage(id, { quiet = false } = {}) {
     ui.toast(`${UNITS[clamped - 1].emoji} ${clamped}단원 · ${UNITS[clamped - 1].name}`, 1700);
     sfx.warp();
   }
+}
+
+/* ---------------------------------------------------------------- 학년·학기(과정) 바꾸기 */
+function loadCourse(key, { unit = null, quiet = false } = {}) {
+  const next = getCourse(key);
+  if (next.key !== course.key) {
+    scene.remove(world.root);
+    disposeTree(world.root);
+    course = next;
+    UNITS = course.units;
+    PROBLEMS = course.problems;
+    PROBLEM_BY_ID = Object.fromEntries(PROBLEMS.map(p => [p.id, p]));
+    BY_UNIT = UNITS.reduce((acc, u) => { acc[u.id] = PROBLEMS.filter(p => p.unit === u.id); return acc; }, {});
+    world = buildWorld(UNITS);
+    scene.add(world.root);
+    allPlatforms = world.stages.flatMap(s => s.platforms);
+  }
+  store.setCourse(course.key);
+  ui.courseLabel(course);
+  const wanted = unit || (store.profile ? store.lastStage : 1) || 1;
+  gotoStage(Math.max(1, Math.min(UNITS.length, wanted)), { quiet: true });
+  ui.hud();
+  if (!quiet) {
+    ui.toast(`📚 ${course.title} · ${UNITS.length}개 단원`, 2000);
+    sfx.warp();
+  }
+}
+
+function openCoursePicker() {
+  if (!store.profile) { ui.openSetup('first'); return; }
+  const rows = COURSES.map(meta => ({
+    meta,
+    progress: store.courseProgress(meta.key),
+    current: meta.key === course.key,
+  }));
+  ui.renderCoursePicker(rows, (key) => {
+    ui.close('course');
+    sfx.click();
+    if (key === course.key) { ui.toast('지금 이 학년·학기예요!'); return; }
+    loadCourse(key);
+  });
+  ui.open('course');
 }
 
 /* ---------------------------------------------------------------- 입력 */
@@ -260,7 +322,8 @@ function openProfile() {
 
 ui.onSwitchUser = (p) => {
   applyAvatar();
-  const id = Math.min(Math.max(1, p.lastStage || 1), store.maxUnlocked());
+  loadCourse(p.courseKey || store.courseKey, { quiet: true });
+  const id = Math.min(Math.max(1, store.lastStage || 1), store.maxUnlocked());
   gotoStage(id, { quiet: true });
   updateHud();
   sfx.warp();
@@ -279,7 +342,9 @@ document.querySelectorAll('[data-act]').forEach(btn => {
     if (act !== 'sound') sfx.click();
     if (act === 'sound') return toggleSound();
     if (act === 'profile') return openProfile();
+    if (act === 'course') return openCoursePicker();
     if (act === 'warp') {
+      ui.courseLabel(course);
       ui.renderWarp(UNITS, stageId, (id) => {
         ui.close('warp');
         if (id === stageId) { ui.toast('이미 이 단원에 있어요!'); return; }
@@ -289,10 +354,11 @@ document.querySelectorAll('[data-act]').forEach(btn => {
     }
     if (act === 'shop') openShop();
     if (act === 'wrong') {
-      ui.renderWrong(store.profile.wrong, PROBLEMS, startWrongRetry);
+      ui.renderWrong(store.wrongFor(), PROBLEMS, startWrongRetry, course);
       ui.open('wrong');
     }
     if (act === 'practice') {
+      ui.courseLabel(course);
       ui.renderPractice(UNITS, (unitId) => {
         ui.close('practice');
         startPractice(unitId);
@@ -342,7 +408,8 @@ ui.el.deleteUserBtn.addEventListener('click', () => {
   applyAvatar();
   ui.renderUsers();
   ui.refreshLook();
-  gotoStage(Math.min(Math.max(1, store.profile.lastStage || 1), store.maxUnlocked()), { quiet: true });
+  loadCourse(store.courseKey, { quiet: true });
+  gotoStage(Math.min(Math.max(1, store.lastStage || 1), store.maxUnlocked()), { quiet: true });
   updateHud();
   sfx.bump();
   ui.toast(`'${p.name}' 사용자를 삭제했어요.`, 2000);
@@ -352,16 +419,17 @@ ui.el.setupStart.addEventListener('click', () => {
   const name = ui.setupNameValue();
   const look = { ...ui.setupLook };
   const isFirst = !store.hasProfile;
-  store.createProfile({ name, look });
+  const courseKey = ui.setupCourseKey();
+  store.createProfile({ name, look, courseKey });
   document.body.classList.remove('no-profile');
   ui.close('setup');
   ui.close('profile');
   applyAvatar();
-  gotoStage(1, { quiet: true });
+  loadCourse(courseKey, { unit: 1, quiet: true });
   updateHud();
   sfx.pop();
   if (isFirst) {
-    ui.toast(`🧱 ${josa(name, '이', '가')} 로블록스 수학 오비에 온 걸 환영해!`, 2600);
+    ui.toast(`🧱 ${josa(name, '이', '가')} 로블록스 수학 오비에 온 걸 환영해! (${course.title})`, 2600);
     setTimeout(() => {
       if (!ui.isOpen('quiz')) {
         ui.toast('🚪 반짝이는 <b>수학 문</b>에 닿아 문제를 풀고, 3개를 통과하면 다음 단원이 열려요!', 4600);
@@ -390,6 +458,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   store.resetProgress();
   applyAvatar();
   ui.close('help');
+  loadCourse(course.key, { unit: 1, quiet: true });
   gotoStage(1, { quiet: true });
   updateHud();
   ui.toast('기록을 초기화했어요. 다시 힘차게 시작해요!', 2100);
@@ -458,10 +527,11 @@ function startPractice(unitId) {
 }
 
 function startWrongRetry() {
-  const wrong = store.profile.wrong;
+  const wrong = store.wrongFor();
   if (!wrong.length) return;
   const open = wrong.filter(w => !w.fixed);
-  const pids = (open.length ? open : wrong).slice(-6).map(w => w.pid);
+  const pids = (open.length ? open : wrong).slice(-6).map(w => w.pid).filter(id => PROBLEM_BY_ID[id]);
+  if (!pids.length) { ui.toast('이 학년·학기에서 다시 풀 문제를 찾지 못했어요.', 1900); return; }
   ui.close('wrong');
   activeQuiz = { mode: 'practice', unitId: null, pids, i: 0, tries: 0, answered: false, problem: PROBLEM_BY_ID[pids[0]] };
   paused = true;
@@ -519,7 +589,7 @@ function answer(choiceIdx) {
     }
   } else {
     sfx.wrong();
-    store.addWrong(p.id, strip(p.choices[choiceIdx]));
+    store.addWrong(p, strip(p.choices[choiceIdx]));
     ui.quizFeedback(
       `<div class="big-ans">💡 아쉬워요! 정답은 <b>${p.choices[p.answer]}</b></div>${p.explain}`,
       false
@@ -582,9 +652,11 @@ ui.onClose = (name) => {
 };
 
 /* ---------------------------------------------------------------- 단원 클리어 */
+let pendingNextCourse = null;
+
 function checkStageClear() {
   const st = stageState();
-  if (st.cleared) return;
+  if (!st || st.cleared) return;
   if (Object.keys(st.gates).length < 3) return;
   st.cleared = true;
   store.addCoins(200);
@@ -594,9 +666,11 @@ function checkStageClear() {
   sfx.clear();
   const isLast = stageId === UNITS.length;
   const nextId = isLast ? null : stageId + 1;
+  const upNext = isLast ? nextCourseKey(course.key) : null;
+  pendingNextCourse = upNext;
   ui.celebrate({
     kicker: isLast ? 'GRAND CLEAR!' : 'STAGE CLEAR!',
-    title: isLast ? '초4-2 수학 완주!' : `${stageId}단원 클리어!`,
+    title: isLast ? `${course.title} 수학 완주!` : `${stageId}단원 클리어!`,
     emoji: isLast ? '🏆' : '🎉',
     stats: [
       { text: '+M$ 200', tone: 'gold' },
@@ -605,13 +679,17 @@ function checkStageClear() {
       { text: `푼 문제 ${st.solved.length}개` },
     ],
     unlock: isLast
-      ? '모든 단원을 클리어했어요! 이제 넌 수학 박사! 🎓'
+      ? (upNext
+        ? `${COURSE_BY_KEY[upNext].title}도 이어서 도전해 볼까요?`
+        : '초등 1~6학년 모든 과정을 클리어했어요! 이제 넌 수학 박사! 🎓')
       : `${nextId}단원 · ${UNITS[nextId - 1].name}이 열렸어요!`,
-    nextLabel: isLast ? '처음 단원 다시 보기' : '다음 단원으로! →',
+    nextLabel: isLast
+      ? (upNext ? `📚 ${COURSE_BY_KEY[upNext].label} 시작하기 →` : '이 과정 처음부터 보기')
+      : '다음 단원으로! →',
     auto: nextId ? 8 : 0,
   });
   closeQuiz();
-  beginAutoAdvance(nextId);
+  if (nextId) beginAutoAdvance(nextId);
   store.setLastStage(stageId);
 }
 
@@ -642,12 +720,23 @@ function advanceTo(nextId) {
 }
 
 ui.el.clearNext.addEventListener('click', () => {
+  sfx.click();
+  if (pendingNextCourse) {
+    const key = pendingNextCourse;
+    pendingNextCourse = null;
+    clearInterval(autoTimer);
+    autoTimer = null;
+    ui.hideCelebrate();
+    loadCourse(key, { unit: 1 });
+    return;
+  }
   const isLast = stageId === UNITS.length;
   advanceTo(isLast ? 1 : Math.min(UNITS.length, stageId + 1));
 });
 ui.el.clearStay.addEventListener('click', () => {
   clearInterval(autoTimer);
   autoTimer = null;
+  pendingNextCourse = null;
   ui.hideCelebrate();
   sfx.click();
 });
@@ -817,7 +906,7 @@ function startGame() {
   applyAvatar();
   ui.setSound(store.sound);
   setMuted(!store.sound);
-  const id = Math.min(Math.max(1, store.profile.lastStage || 1), store.maxUnlocked());
+  const id = Math.min(Math.max(1, store.lastStage || 1), store.maxUnlocked());
   gotoStage(id, { quiet: true });
   updateHud();
   camera.position.set(
@@ -859,8 +948,21 @@ function boot() {
 window.__obby = {
   get stageId() { return stageId; },
   get ready() { return !!avatar && !!store.profile; },
-  player, world, store, ui, UNITS, PROBLEMS,
+  get world() { return world; },
+  get UNITS() { return UNITS; },
+  get PROBLEMS() { return PROBLEMS; },
+  get course() { return course; },
+  player, store, ui, COURSES,
+  setCourse: (key, opts) => loadCourse(key, opts || {}),
+  courseRows: () => COURSES.map(meta => ({ key: meta.key, label: meta.label, title: meta.title, progress: store.courseProgress(meta.key) })),
   warp: (id) => gotoStage(id),
+  openCoursePicker,
+  verify: async () => {
+    const { verifyCourses } = await import('./verify.js?v=20');
+    const courses = COURSES.map(meta => getCourse(meta.key));
+    return verifyCourses(courses);
+  },
+  allCourses: () => COURSES.map(meta => getCourse(meta.key)),
   openGate: (i = 0) => startGateQuiz(currentStage().gates[i]),
   openPortal: () => startPortalQuiz(currentStage()),
   openProblem: (pid) => {
@@ -907,16 +1009,17 @@ window.__obby = {
   switchUser: (id) => {
     store.switchTo(id);
     applyAvatar();
-    gotoStage(Math.min(Math.max(1, store.profile.lastStage || 1), store.maxUnlocked()), { quiet: true });
+    loadCourse(store.courseKey, { quiet: true });
+    gotoStage(Math.min(Math.max(1, store.lastStage || 1), store.maxUnlocked()), { quiet: true });
     updateHud();
     ui.renderUsers();
     ui.refreshLook();
     return store.profile.name;
   },
-  addUser: (name) => {
-    const p = store.createProfile({ name, look: defaultLook('male') });
+  addUser: (name, courseKey) => {
+    const p = store.createProfile({ name, look: defaultLook('male'), courseKey: courseKey || '1-1' });
     applyAvatar();
-    gotoStage(1, { quiet: true });
+    loadCourse(p.courseKey, { unit: 1, quiet: true });
     updateHud();
     ui.renderUsers();
     ui.refreshLook();

@@ -1,4 +1,7 @@
 // 저장소 — 사용자(프로필)마다 이름·캐릭터·진행도·코인·오답노트를 따로 보관한다.
+// 진행도는 ‘학년·학기(과정)’마다 따로 쌓이고, 동전·레벨·캐릭터·상점은 그 사용자 안에서 함께 쓴다.
+import { COURSE_KEYS, DEFAULT_COURSE } from './curriculum.js';
+
 const KEY = 'kja.robloxmath4.v1';
 
 /* ---------------------------------------------------------------- 꾸미기 목록 */
@@ -56,19 +59,21 @@ const freshStages = () => {
   return stages;
 };
 
+const freshCourse = () => ({ stages: freshStages(), lastStage: 1 });
+
 const newId = () => 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 
-export const freshProfile = ({ name = DEFAULT_NAME, look = defaultLook('male') } = {}) => ({
+export const freshProfile = ({ name = DEFAULT_NAME, look = defaultLook('male'), courseKey = DEFAULT_COURSE } = {}) => ({
   id: newId(),
   name: String(name || DEFAULT_NAME).slice(0, 10),
   look: { ...defaultLook(look.gender), ...look },
   coins: 30,          // 첫 시작 선물
   xp: 0,
-  stages: freshStages(),
+  courseKey: COURSE_KEYS.includes(courseKey) ? courseKey : DEFAULT_COURSE,
+  courses: { [COURSE_KEYS.includes(courseKey) ? courseKey : DEFAULT_COURSE]: freshCourse() },
   wrong: [],
   owned: [],
   equip: { head: null, face: null, back: null, pet: null },
-  lastStage: 1,
   helpSeen: false,
   createdAt: Date.now(),
 });
@@ -101,6 +106,7 @@ export const store = {
   _normalize(p) {
     if (!p || typeof p !== 'object') return null;
     const base = freshProfile({ name: p.name, look: { ...defaultLook(p.look && p.look.gender === 'female' ? 'female' : 'male'), ...(p.look || {}) } });
+    const legacy = !p.courses && (!!p.stages || !!p.lastStage);
     const prof = {
       ...base, ...p,
       id: p.id || newId(),
@@ -108,16 +114,46 @@ export const store = {
       look: { ...base.look, ...(p.look || {}) },
       coins: Number.isFinite(p.coins) ? p.coins : base.coins,
       xp: Number.isFinite(p.xp) ? p.xp : 0,
-      stages: { ...freshStages(), ...(p.stages || {}) },
-      wrong: Array.isArray(p.wrong) ? p.wrong.slice(-40) : [],
+      wrong: Array.isArray(p.wrong) ? p.wrong.slice(-60).map(w => ({
+        pid: w.pid,
+        course: COURSE_KEYS.includes(w.course) ? w.course : '4-2',
+        unit: w.unit || null,
+        choice: w.choice,
+        ts: w.ts || Date.now(),
+        fixed: !!w.fixed,
+      })) : [],
       owned: Array.isArray(p.owned) ? p.owned : [],
       equip: { ...base.equip, ...(p.equip || {}) },
     };
-    for (let i = 1; i <= STAGE_COUNT; i++) {
-      const s = prof.stages[i] || {};
-      prof.stages[i] = { cleared: !!s.cleared, gates: s.gates || {}, solved: Array.isArray(s.solved) ? s.solved : [] };
+
+    // 과정별 진행도 — 예전 저장(단원 진행도만 있던 형식)은 4-2 로 옮겨 옵니다.
+    const courses = {};
+    if (p.courses && typeof p.courses === 'object') {
+      COURSE_KEYS.forEach(k => {
+        const c = p.courses[k];
+        if (c && typeof c === 'object') courses[k] = this._normalizeCourse(c);
+      });
     }
+    if (!Object.keys(courses).length) {
+      courses['4-2'] = this._normalizeCourse({ stages: p.stages, lastStage: p.lastStage });
+    }
+    prof.courses = courses;
+    if (p.courseKey && COURSE_KEYS.includes(p.courseKey)) prof.courseKey = p.courseKey;
+    else prof.courseKey = legacy ? '4-2' : DEFAULT_COURSE;
+    if (!prof.courses[prof.courseKey]) prof.courses[prof.courseKey] = freshCourse();
+    delete prof.stages;
+    delete prof.lastStage;
     return prof;
+  },
+
+  _normalizeCourse(c) {
+    const out = { stages: {}, lastStage: 1 };
+    for (let i = 1; i <= STAGE_COUNT; i++) {
+      const s = (c.stages && c.stages[i]) || {};
+      out.stages[i] = { cleared: !!s.cleared, gates: s.gates || {}, solved: Array.isArray(s.solved) ? s.solved : [] };
+    }
+    out.lastStage = Math.max(1, Math.min(STAGE_COUNT, Number(c.lastStage) || 1));
+    return out;
   },
 
   save() {
@@ -132,8 +168,50 @@ export const store = {
   get sound() { return this.data.sound !== false; },
   setSound(on) { this.data.sound = !!on; this.save(); },
 
-  createProfile({ name, look }) {
-    const p = freshProfile({ name, look });
+  /* -------------------------------------------------- 과정(학년·학기) */
+  get courseKey() {
+    const p = this.profile;
+    if (!p) return DEFAULT_COURSE;
+    return COURSE_KEYS.includes(p.courseKey) ? p.courseKey : DEFAULT_COURSE;
+  },
+  get courseState() {
+    const p = this.profile;
+    if (!p) return null;
+    const key = this.courseKey;
+    if (!p.courses[key]) p.courses[key] = freshCourse();
+    return p.courses[key];
+  },
+  get stages() { return this.courseState.stages; },
+  get lastStage() { return this.courseState ? this.courseState.lastStage : 1; },
+  setCourse(key) {
+    if (!COURSE_KEYS.includes(key)) return false;
+    const p = this.profile;
+    if (!p) return false;
+    p.courseKey = key;
+    if (!p.courses[key]) p.courses[key] = freshCourse();
+    this.save();
+    return true;
+  },
+  /** 고르기 화면에 보여 줄 과정별 진행도 */
+  courseProgress(key) {
+    const p = this.profile;
+    if (!p) return { cleared: 0, entered: 0, lastStage: 1, gates: 0, solved: 0 };
+    const c = p.courses[key];
+    if (!c) return { cleared: 0, entered: 0, lastStage: 1, gates: 0, solved: 0 };
+    let cleared = 0, entered = 0, gates = 0, solved = 0;
+    for (let i = 1; i <= STAGE_COUNT; i++) {
+      const s = c.stages[i];
+      if (!s) continue;
+      if (s.cleared) cleared += 1;
+      gates += Object.keys(s.gates || {}).length;
+      solved += (s.solved || []).length;
+      if (Object.keys(s.gates || {}).length || (s.solved || []).length) entered += 1;
+    }
+    return { cleared, entered, lastStage: c.lastStage || 1, gates, solved };
+  },
+
+  createProfile({ name, look, courseKey }) {
+    const p = freshProfile({ name, look, courseKey });
     this.data.profiles.push(p);
     this.data.activeId = p.id;
     this.save();
@@ -231,44 +309,45 @@ export const store = {
   },
 
   markSolved(unitId, pid) {
-    const s = this.profile && this.profile.stages[unitId];
+    const s = this.stages && this.stages[unitId];
     if (!s) return;
     if (!s.solved.includes(pid)) s.solved.push(pid);
     this.save();
   },
 
   markGate(unitId, idx) {
-    const s = this.profile && this.profile.stages[unitId];
+    const s = this.stages && this.stages[unitId];
     if (!s) return;
     s.gates[idx] = true;
     this.save();
   },
 
   gatesCleared(unitId) {
-    const s = this.profile && this.profile.stages[unitId];
+    const s = this.stages && this.stages[unitId];
     return s ? Object.keys(s.gates || {}).length : 0;
   },
 
   maxUnlocked() {
-    const p = this.profile;
-    if (!p) return 1;
+    const stages = this.stages;
+    if (!stages) return 1;
     let m = 1;
     for (let i = 1; i <= STAGE_COUNT; i++) {
-      if (p.stages[i] && p.stages[i].cleared) m = Math.min(STAGE_COUNT, i + 1);
+      if (stages[i] && stages[i].cleared) m = Math.min(STAGE_COUNT, i + 1);
     }
     return m;
   },
 
   setLastStage(id) {
-    if (this.profile) { this.profile.lastStage = id; this.save(); }
+    if (this.courseState) { this.courseState.lastStage = id; this.save(); }
   },
 
-  addWrong(pid, choice) {
+  addWrong(problem, choiceText) {
     const p = this.profile;
-    if (!p) return;
+    if (!p || !problem) return;
+    const pid = problem.id;
     const list = p.wrong.filter(w => w.pid !== pid);
-    list.push({ pid, choice, ts: Date.now(), fixed: false });
-    p.wrong = list.slice(-40);
+    list.push({ pid, course: this.courseKey, unit: problem.unit, choice: choiceText, ts: Date.now(), fixed: false });
+    p.wrong = list.slice(-60);
     this.save();
   },
 
@@ -279,14 +358,20 @@ export const store = {
     if (w) { w.fixed = true; w.ts = Date.now(); this.save(); }
   },
 
+  /** 지금 과정의 오답만 (다른 학년·학기 오답과 섞이지 않게) */
+  wrongFor(key = this.courseKey) {
+    const p = this.profile;
+    if (!p) return [];
+    return p.wrong.filter(w => w.course === key);
+  },
+
   resetProgress() {
     const p = this.profile;
     if (!p) return;
     p.coins = 30;
     p.xp = 0;
-    p.stages = freshStages();
+    p.courses = { [this.courseKey]: freshCourse() };
     p.wrong = [];
-    p.lastStage = 1;
     p.helpSeen = false;
     p.equip = { head: null, face: null, back: null, pet: null };
     this.save();

@@ -4,18 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0c1c33">
-<title>로블록스 수학 오비 · 초4-2 (사용자·캐릭터)</title>
-<meta name="description" content="초등학교 4학년 2학기 수학 6단원을 로블록스 스타일 3D 오비에서 배우는 게임. 사용자별 저장, 남자·여자 캐릭터 꾸미기, 이름 바꾸기 지원">
+<title>로블록스 수학 오비 · 초등 1~6학년 1·2학기</title>
+<meta name="description" content="초등학교 1학년부터 6학년까지 1·2학기 수학 6단원을 로블록스 스타일 3D 오비에서 배우는 게임. 학년·학기 선택, 사용자별 저장, 남자·여자 캐릭터 꾸미기 지원">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="수학 오비">
+<link rel="stylesheet" href="css/app.css?v=20">
 </head>
 <body>
 <div id="boot" class="boot">
   <div class="boot-card">
     <div class="boot-logo">🧱</div>
     <h1>로블록스 수학 오비</h1>
-    <p>초등학교 4학년 2학기 · 6개 단원</p>
+    <p>초등학교 1~6학년 · 1·2학기 수학</p>
     <div class="boot-bar"><i></i></div>
     <p class="boot-msg" id="bootMsg">3D 세상을 만드는 중…</p>
   </div>
@@ -37,7 +41,10 @@
   </div>
 
   <div class="hud-top">
-    <div class="stage-chip" id="stageChip">1단원 · 분수의 덧셈과 뺄셈</div>
+    <div class="top-line">
+      <button class="course-chip" id="courseChip" data-act="course" title="학년·학기 바꾸기">📚 초4-2</button>
+      <div class="stage-chip" id="stageChip">1단원 · 분수의 덧셈과 뺄셈</div>
+    </div>
     <div class="gate-chip" id="gateChip">수학 문 0 / 3</div>
   </div>
 
@@ -69,7 +76,7 @@
     <header class="setup-head">
       <div class="setup-logo">🧱</div>
       <h2>로블록스 수학 오비</h2>
-      <p>초등학교 4학년 2학기 · 6개 단원</p>
+      <p>초등학교 1~6학년 · 1·2학기 수학</p>
     </header>
     <div class="setup-body">
       <div class="preview setup-preview">
@@ -81,6 +88,22 @@
           <span>내 이름</span>
           <input id="setupName" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
         </label>
+        <div class="field">
+          <span>학년 · 학기</span>
+          <div class="grade-pick" id="setupGrade">
+            <button class="grade-chip" data-grade="1">1학년</button>
+            <button class="grade-chip" data-grade="2">2학년</button>
+            <button class="grade-chip" data-grade="3">3학년</button>
+            <button class="grade-chip" data-grade="4">4학년</button>
+            <button class="grade-chip" data-grade="5">5학년</button>
+            <button class="grade-chip" data-grade="6">6학년</button>
+          </div>
+          <div class="seg sem-pick" id="setupSemester">
+            <button class="seg-btn active" data-sem="1">1학기</button>
+            <button class="seg-btn" data-sem="2">2학기</button>
+          </div>
+          <small id="setupCourseNote">1학년 1학기부터 시작해요 · 나중에 언제든 바꿀 수 있어요</small>
+        </div>
         <div class="field">
           <span>성별 · 캐릭터</span>
           <div class="gender-pick">
@@ -183,6 +206,19 @@
   </div>
 </section>
 
+<!-- ================= 학년 · 학기 고르기 ================= -->
+<section class="sheet" id="courseSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="course"></div>
+  <div class="sheet-card wide">
+    <header class="sheet-head">
+      <h2>📚 학년·학기 고르기</h2>
+      <button class="xbtn" data-close="course" aria-label="닫기">✕</button>
+    </header>
+    <p class="tip">학년과 학기를 고르면 그 과정의 수학 오비가 열려요. <b>동전·레벨·캐릭터·상점</b>은 그대로 이어지고, 단원 진행도와 오답은 과정마다 따로 쌓여요.</p>
+    <div class="course-grid" id="courseGrid"></div>
+  </div>
+</section>
+
 <!-- ================= 단원 이동 ================= -->
 <section class="sheet" id="warpSheet" aria-hidden="true">
   <div class="sheet-bg" data-close="warp"></div>
@@ -191,6 +227,11 @@
       <h2>🗺️ 단원 이동</h2>
       <button class="xbtn" data-close="warp" aria-label="닫기">✕</button>
     </header>
+    <div class="warp-course">
+      <span class="wc-badge" id="warpCourse">초4-2</span>
+      <span class="wc-big" id="warpCourseName">4학년 2학기</span>
+      <button class="btn ghost small" data-act="course">📚 학년·학기 바꾸기</button>
+    </div>
     <div class="warp-grid" id="warpGrid"></div>
     <p class="tip">수학 문 3개를 통과하면 다음 단원이 열려요. 열린 단원은 언제든 다시 갈 수 있어요.</p>
   </div>
@@ -234,6 +275,11 @@
       <button class="xbtn" data-close="practice" aria-label="닫기">✕</button>
     </header>
     <p class="tip">어느 단원이든 골라서 문제만 풀 수 있어요. 동전도 받을 수 있어요!</p>
+    <div class="warp-course">
+      <span class="wc-badge" id="practiceCourse">초4-2</span>
+      <span class="wc-big" id="practiceCourseName">4학년 2학기</span>
+      <button class="btn ghost small" data-act="course">📚 학년·학기 바꾸기</button>
+    </div>
     <div class="practice-grid" id="practiceGrid"></div>
   </div>
 </section>
@@ -254,6 +300,7 @@
       <li><b>단원 클리어</b> — 수학 문 3개를 모두 통과하면 다음 단원이 열려요</li>
       <li><b>떨어지면</b> — 마지막 체크포인트로 돌아와요. 괜찮아요!</li>
       <li><b>사용자</b> — <b>👤 사용자</b> 버튼에서 이름·남자/여자 캐릭터를 바꾸고, 사용자를 여러 명 만들어요</li>
+      <li><b>학년·학기</b> — 화면 위 <b>📚 초4-2</b> 버튼에서 1학년 1학기부터 6학년 2학기까지 자유롭게 바꿔요. 동전·레벨은 그대로 이어져요</li>
       <li><b>동전 M$</b> — 상점에서 왕관·고양이 귀·망토·날개·펫을 살 수 있어요</li>
     </ul>
     <div class="help-actions">
@@ -272,6 +319,14 @@
     window.__errs.push('promise: ' + String((e.reason && e.reason.message) || e.reason));
   });
 </script>
-<script type="module" src="js/main.js?v=19"></script>
+<script>
+  /* 홈 화면에 추가 / 앱 설치 — 캐시 없이 그대로 내려받는 최소 서비스 워커 */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+<script type="module" src="js/main.js?v=20"></script>
 </body>
 </html>

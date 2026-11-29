@@ -1,0 +1,21 @@
+{
+  "name": "모찌&코코 커플 언어학습",
+  "short_name": "커플 언어",
+  "description": "모찌·코코와 함께하는 무료 커플 언어 학습. 매일의 커플 미션을 완료하면 오목·체스 스페셜 스테이지가 열려요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/kja/",
+  "scope": "/kja/",
+  "id": "/kja/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FFF7F0",
+  "theme_color": "#FFF7F0",
+  "categories": ["education", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

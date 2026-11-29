@@ -1,9 +1,10 @@
-// 화면 그리기 — HUD, 사용자·캐릭터 설정, 퀴즈, 상점, 오답노트, 단원 이동, 축하
-import { CharacterStudio } from './character.js?v=19';
+// 화면 그리기 — HUD, 사용자·캐릭터 설정, 퀴즈, 상점, 오답노트, 단원 이동, 학년·학기 고르기, 축하
+import { CharacterStudio } from './character.js?v=20';
 import {
   store, ITEMS, SLOT_LABEL, defaultLook, SKIN_TONES, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS,
   MALE_HAIR, FEMALE_HAIR, FACES, PATTERNS, HAIR_NAMES, FACE_NAMES, PATTERN_NAMES,
-} from './store.js?v=19';
+} from './store.js?v=20';
+import { COURSES, COURSE_BY_KEY } from './curriculum.js?v=20';
 
 const $ = (s) => document.querySelector(s);
 const strip = (html) => String(html).replace(/<[^>]+>/g, '');
@@ -26,6 +27,8 @@ export const ui = {
   studios: { setup: null, look: null },
   setupLook: defaultLook('male'),
   setupMode: 'first',
+  setupGrade: 1,
+  setupSem: 1,
   onClose: null,
   onLookChange: null,
   onSwitchUser: null,
@@ -34,15 +37,16 @@ export const ui = {
   init() {
     const ids = [
       'boot', 'bootMsg', 'playerName', 'avatarIco', 'lvText', 'xpFill', 'coinCount', 'coinCard',
-      'stageChip', 'gateChip', 'soundIco', 'hint', 'toast', 'flash',
-      'setupSheet', 'setupCanvas', 'setupName', 'setupStart',
+      'stageChip', 'gateChip', 'soundIco', 'hint', 'toast', 'flash', 'courseChip',
+      'setupSheet', 'setupCanvas', 'setupName', 'setupStart', 'setupGrade', 'setupSemester', 'setupCourseNote',
       'profileSheet', 'userList', 'nameInput', 'addUserBtn', 'deleteUserBtn', 'lookCanvas', 'lookControls',
       'quizSheet', 'quizUnit', 'quizCount', 'quizTag', 'quizText', 'quizFigure', 'quizChoices',
       'quizFeedback', 'quizRetry', 'quizNext',
       'clearOverlay', 'clearKicker', 'clearTitle', 'clearEmoji', 'clearStats', 'clearUnlock',
       'clearNext', 'clearStay', 'autoNote', 'confetti',
-      'warpSheet', 'warpGrid', 'shopSheet', 'shopGrid', 'shopCoins',
-      'wrongSheet', 'wrongList', 'retryWrong', 'practiceSheet', 'practiceGrid', 'helpSheet',
+      'warpSheet', 'warpGrid', 'warpCourse', 'warpCourseName', 'shopSheet', 'shopGrid', 'shopCoins',
+      'wrongSheet', 'wrongList', 'retryWrong', 'practiceSheet', 'practiceGrid', 'practiceCourse', 'practiceCourseName',
+      'courseSheet', 'courseGrid', 'helpSheet',
     ];
     ids.forEach(id => { this.el[id] = document.getElementById(id); });
 
@@ -53,8 +57,26 @@ export const ui = {
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       // 설정 창은 이름을 입력 중일 때 실수로 닫히지 않게 한 번 더 확인하지 않고 그냥 닫아요.
-      ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile'].forEach(n => this.close(n));
+      ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile', 'course'].forEach(n => this.close(n));
     });
+
+    // 학년·학기 고르기 (첫 설정 화면)
+    if (this.el.setupGrade) {
+      this.el.setupGrade.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-grade]');
+        if (!btn) return;
+        this.setupGrade = Number(btn.getAttribute('data-grade')) || 1;
+        this._markSetupCourse();
+      });
+    }
+    if (this.el.setupSemester) {
+      this.el.setupSemester.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sem]');
+        if (!btn) return;
+        this.setupSem = Number(btn.getAttribute('data-sem')) || 1;
+        this._markSetupCourse();
+      });
+    }
 
     // 탭
     document.querySelectorAll('.tab').forEach(tab => {
@@ -133,7 +155,7 @@ export const ui = {
     return !!(el && el.classList.contains('open'));
   },
 
-  closeAll() { ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile'].forEach(n => this.close(n)); },
+  closeAll() { ['quiz', 'warp', 'shop', 'wrong', 'practice', 'help', 'profile', 'course'].forEach(n => this.close(n)); },
 
   bootDone() { this.el.boot.classList.add('hide'); },
   bootMsg(msg) { this.el.bootMsg.textContent = msg; },
@@ -177,6 +199,67 @@ export const ui = {
     this.el.gateChip.style.borderColor = cleared ? '#86efac' : '#ffd54a';
   },
 
+  /** 지금 고른 학년·학기로 화면 곳곳의 이름표를 바꿔요 */
+  courseLabel(meta) {
+    if (!meta) return;
+    this.el.courseChip.textContent = `📚 ${meta.label}`;
+    document.title = `로블록스 수학 오비 · ${meta.title}`;
+    if (this.el.warpCourse) this.el.warpCourse.textContent = meta.label;
+    if (this.el.warpCourseName) this.el.warpCourseName.textContent = meta.title;
+    if (this.el.practiceCourse) this.el.practiceCourse.textContent = meta.label;
+    if (this.el.practiceCourseName) this.el.practiceCourseName.textContent = meta.title;
+  },
+
+  /** 학년·학기 고르기 카드 */
+  renderCoursePicker(rows, onPick) {
+    const g = this.el.courseGrid;
+    if (!g) return;
+    g.innerHTML = '';
+    rows.forEach(({ meta, progress, current }) => {
+      const card = document.createElement('button');
+      const done = progress.cleared >= 6;
+      card.className = 'course-card' + (current ? ' current' : '') + (done ? ' done' : '');
+      const pct = Math.round((progress.cleared / 6) * 100);
+      card.innerHTML = `
+        <div class="cc-top">
+          <span class="cc-emoji">${meta.emoji}</span>
+          <span class="cc-label">${meta.label}</span>
+          ${current ? '<span class="cc-now">지금</span>' : ''}
+          ${done ? '<span class="cc-done">완주</span>' : ''}
+        </div>
+        <div class="cc-title">${meta.title}</div>
+        <div class="cc-meta">단원 ${progress.cleared}/6 완료 · 푼 문제 ${progress.solved}개</div>
+        <div class="bar"><i style="width:${pct}%"></i></div>`;
+      card.addEventListener('click', () => onPick(meta.key));
+      g.appendChild(card);
+    });
+  },
+
+  _markSetupCourse() {
+    if (this.el.setupGrade) {
+      this.el.setupGrade.querySelectorAll('[data-grade]').forEach(b => {
+        b.classList.toggle('active', Number(b.getAttribute('data-grade')) === this.setupGrade);
+      });
+    }
+    if (this.el.setupSemester) {
+      this.el.setupSemester.querySelectorAll('[data-sem]').forEach(b => {
+        b.classList.toggle('active', Number(b.getAttribute('data-sem')) === this.setupSem);
+      });
+    }
+    if (this.el.setupCourseNote) {
+      const key = `${this.setupGrade}-${this.setupSem}`;
+      const meta = COURSE_BY_KEY[key];
+      this.el.setupCourseNote.textContent = meta
+        ? `${meta.title}부터 시작해요 · 나중에 언제든 바꿀 수 있어요`
+        : '나중에 언제든 바꿀 수 있어요';
+    }
+  },
+
+  setupCourseKey() {
+    const key = `${this.setupGrade}-${this.setupSem}`;
+    return COURSE_BY_KEY[key] ? key : '1-1';
+  },
+
   setSound(on) { this.el.soundIco.textContent = on ? '🔊' : '🔇'; },
 
   /* ---------------------------------------------------- 첫 설정 */
@@ -185,6 +268,13 @@ export const ui = {
     if (this.isOpen('profile')) this.close('profile');
     const p = store.profile;
     this.setupLook = { ...defaultLook('male') };
+    this.setupGrade = 1;
+    this.setupSem = 1;
+    if (mode === 'new' && p) {
+      const cur = COURSE_BY_KEY[store.courseKey];
+      if (cur) { this.setupGrade = cur.grade; this.setupSem = cur.semester; }
+    }
+    this._markSetupCourse();
     this.el.setupName.value = '';
     this.el.setupName.placeholder = mode === 'new' ? '새 사용자 이름' : '이름을 입력하세요';
     const cancel = document.getElementById('setupCancel');
@@ -378,7 +468,7 @@ export const ui = {
     const g = this.el.warpGrid;
     g.innerHTML = '';
     units.forEach(u => {
-      const st = store.profile.stages[u.id];
+      const st = store.stages[u.id];
       const unlocked = u.id <= maxUnlocked;
       const gates = Object.keys(st.gates || {}).length;
       const card = document.createElement('button');
@@ -430,11 +520,11 @@ export const ui = {
   },
 
   /* ---------------------------------------------------- 오답노트 */
-  renderWrong(list, problems, onRetryAll) {
+  renderWrong(list, problems, onRetryAll, meta = null) {
     const g = this.el.wrongList;
     g.innerHTML = '';
     if (!list.length) {
-      g.innerHTML = '<div class="empty">아직 틀린 문제가 없어요! 🎉<br>수학 문에 닿아 문제를 풀어 보세요.</div>';
+      g.innerHTML = `<div class="empty">아직 틀린 문제가 없어요! 🎉<br>${meta ? meta.title + ' ' : ''}수학 문에 닿아 문제를 풀어 보세요.</div>`;
       this.el.retryWrong.hidden = true;
       return;
     }
@@ -445,6 +535,7 @@ export const ui = {
       const div = document.createElement('div');
       div.className = 'wrong-item' + (w.fixed ? ' fixed' : '');
       div.innerHTML = `
+        <div class="wtag">${meta ? meta.label : ''} · ${p.unit}단원</div>
         ${w.fixed ? '<span class="wbadge">✔ 해결</span>' : ''}
         <div class="wt">${p.q}</div>
         <div class="wm">내 답: ${w.choice}</div>
@@ -460,7 +551,7 @@ export const ui = {
     const g = this.el.practiceGrid;
     g.innerHTML = '';
     units.forEach(u => {
-      const st = store.profile.stages[u.id];
+      const st = store.stages[u.id];
       const card = document.createElement('button');
       card.className = 'warp-card';
       card.innerHTML = `

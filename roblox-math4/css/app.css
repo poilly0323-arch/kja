@@ -562,3 +562,63 @@ body.no-profile .hud, body.no-profile .touch { opacity: 0; visibility: hidden; }
 @media (min-width: 761px) {
   .touch { display: none !important; }
 }
+
+/* ==================================================== 학년 · 학기 */
+.hud-top .top-line { display: flex; align-items: center; gap: 6px; }
+.course-chip {
+  pointer-events: auto;
+  border: 3px solid #fff; border-radius: 99px;
+  background: linear-gradient(180deg, #ffd93b, #ffb703);
+  color: #5b3a00; font-weight: 900; font-size: 12px; padding: 7px 12px;
+  box-shadow: 0 6px 16px rgba(160,110,0,.28);
+  white-space: nowrap;
+}
+.course-chip:active { transform: scale(.96); }
+
+.course-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 18px 18px; }
+.course-card {
+  text-align: left; border: 3px solid #e2eaf6; background: #f9fcff; border-radius: 18px;
+  padding: 12px 14px; color: var(--ink); position: relative;
+}
+.course-card .cc-top { display: flex; align-items: center; gap: 6px; }
+.course-card .cc-emoji { font-size: 20px; }
+.course-card .cc-label { font-weight: 900; font-size: 14px; color: #1d4fd0; }
+.course-card .cc-now { margin-left: auto; background: #2f6fed; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; }
+.course-card .cc-done { margin-left: auto; background: #22c55e; color: #053b1f; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; }
+.course-card .cc-title { font-size: 12px; font-weight: 800; color: #3a4a63; margin-top: 2px; }
+.course-card .cc-meta { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.course-card .bar { height: 8px; border-radius: 99px; background: #e6eef9; margin-top: 8px; overflow: hidden; }
+.course-card .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd93b, #ff9f43); border-radius: 99px; }
+.course-card.current { border-color: #2f6fed; background: #eef6ff; }
+.course-card.done { border-color: #86efac; }
+
+.grade-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grade-chip {
+  border: 2px solid #e2eaf6; background: #f9fcff; color: #3a4a63;
+  border-radius: 11px; padding: 8px 4px; font-weight: 900; font-size: 12px;
+}
+.grade-chip.active { border-color: #2f6fed; background: #eaf2ff; color: #1d4fd0; }
+.sem-pick { margin-top: 8px; }
+
+.warp-course { display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; flex-wrap: wrap; }
+.wc-badge { background: #e8f1ff; color: #1d4fd0; font-weight: 900; font-size: 12px; padding: 5px 10px; border-radius: 99px; }
+.wc-big { font-weight: 900; font-size: 13px; color: #33415c; flex: 1; }
+.wtag { display: inline-block; font-size: 10.5px; font-weight: 900; color: #1d4fd0; background: #eaf2ff; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
+
+/* 문제 그림에 쓰는 글자들 */
+.fig .ficon { font-size: 26px; }
+.fig .fnum { font-family: var(--font); font-size: 11px; font-weight: 800; fill: #33415c; text-anchor: middle; }
+.fig .fs { font-family: var(--font); font-size: 13px; font-weight: 900; fill: #16233a; text-anchor: middle; }
+.fig .fsx { font-family: var(--font); font-size: 12px; font-weight: 900; fill: #47556e; text-anchor: middle; }
+.fig .fun2 { font-family: var(--font); font-size: 11px; font-weight: 800; fill: #7b8ca6; }
+
+@media (max-width: 640px) {
+  .course-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* 좁은 화면에서는 학년·학기 칩이 사용자 카드와 겹치지 않게 아래로 내려요 */
+@media (max-width: 700px) {
+  .hud-top { top: calc(max(14px, env(safe-area-inset-top)) + 66px); }
+  .course-chip { font-size: 11px; padding: 6px 10px; }
+  .stage-chip { font-size: 12px; padding: 6px 11px; }
+}

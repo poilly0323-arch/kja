@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js?v=6';
+import * as THREE from './vendor/three.module.js?v=7';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -170,6 +170,7 @@ export function buildWorld(UNITS) {
   );
   plate.rotation.x = -Math.PI / 2;
   plate.position.y = -150;
+  plate.visible = false;   // 하늘 위 오비 — 잔디판은 쓰지 않아요
   root.add(plate);
 
   /* --- 구름 --- */
@@ -194,20 +195,28 @@ export function buildWorld(UNITS) {
   }
 
   /* --- 구름 바다 (코스 아래를 덮어 하늘 위 오비처럼) --- */
-  const seaMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#e8f4ff' });
+  const seaMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#eaf5ff' });
   const rndSea = mulberry32(4242);
-  for (let i = 0; i < 95; i++) {
+  const addCloudCluster = (cx, cy, cz, scale = 1) => {
     const cl = new THREE.Group();
     const n = 3 + Math.floor(rndSea() * 3);
     for (let j = 0; j < n; j++) {
-      const sc = 6 + rndSea() * 9;
+      const sc = (5 + rndSea() * 8) * scale;
       const m = new THREE.Mesh(cloudGeo, seaMat);
-      m.scale.set(sc * 1.5, sc * 0.68, sc);
-      m.position.set((rndSea() - 0.5) * 17, (rndSea() - 0.5) * 4, (rndSea() - 0.5) * 13);
+      m.scale.set(sc * 1.5, sc * 0.66, sc);
+      m.position.set((rndSea() - 0.5) * 16 * scale, (rndSea() - 0.5) * 3.5, (rndSea() - 0.5) * 12 * scale);
       cl.add(m);
     }
-    cl.position.set((rndSea() - 0.5) * 720, -32 - rndSea() * 20, -rndSea() * 950 + 80);
+    cl.position.set(cx, cy, cz);
     root.add(cl);
+  };
+  // 코스 바로 아래 (가까이)
+  for (let i = 0; i < 90; i++) {
+    addCloudCluster((rndSea() - 0.5) * 190, -9 - rndSea() * 26, 90 - rndSea() * 320, 1);
+  }
+  // 멀리 펼쳐진 구름 바다
+  for (let i = 0; i < 60; i++) {
+    addCloudCluster((rndSea() - 0.5) * 900, -18 - rndSea() * 46, -rndSea() * 950, 2.2 + rndSea());
   }
 
   /* --- 단원별 코스 --- */

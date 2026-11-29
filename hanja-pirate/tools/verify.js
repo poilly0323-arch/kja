@@ -1828,7 +1828,7 @@
     var html = hp.voyageHTML();
     assert(html.indexOf('class="sea-equip') > 0, '배 위 착용 바 없음');
     assert(html.indexOf('🎒 배 위 착용') > 0, '바 제목 없음');
-    assert(html.indexOf('>4/5<') > 0, '착용 부위 수 표시 없음');
+    assert(html.indexOf('>4종<') > 0, '착용 부위 수 표시 없음');
     var iSea = html.indexOf('class="sea"');
     var iBar = html.indexOf('class="sea-equip');
     var iPanel = html.indexOf('voyage-panel');
@@ -1843,7 +1843,7 @@
     assert(html.indexOf('✓ 착용') > 0, '착용 표시 없음');
     assert(html.indexOf('data-act="tab" data-tab="shop"') > 0, '바에서 상점으로 가는 버튼 없음');
     mustBeValid('<div>' + html + '</div>', '항해 홈 + 배 위 착용 바');
-    return '칩 5개 · 착용 4/5';
+    return '칩 5개 · 착용 4종';
   });
 
   check('항해 홈 — 칩 탭하면 배 위 캐릭터가 바로 입고 벗음', function () {
@@ -1952,19 +1952,168 @@
     ['pet_lizard', 'weapon_twin', 'haki_haoshoku', 'outfit_crown'].forEach(function (id) {
       assert(svg.indexOf('data-item="' + id + '"') > 0, id + ' 가 배 위에 없음');
     });
-    // 펫은 발밑에 그려져 선체에 가려지므로 난간 앞(선체 다음)에 따로·한 번만 그립니다
+    // 펫은 발밑에 그려져 선체에 가려지므로 난간 앞(선체 다음)에 따로 그립니다
     var iRail = svg.indexOf('<rect x="62" y="140"');
     var iPet = svg.indexOf('data-ship-pet="pet_lizard"');
     assert(iRail > 0 && iPet > iRail, '펫이 선체에 가려짐');
     eq((svg.match(/data-item="pet_lizard"/g) || []).length, 1, '펫 중복 렌더');
-    // 펫 발끝이 갑판 선(y=146)에 닿도록 y 를 올렸는지
-    var pm = svg.match(/data-ship-pet="pet_lizard" transform="translate\([-0-9.]+,([-0-9.]+)\) scale\(([0-9.]+)\)/);
-    assert(pm, '펫 변환식 없음');
-    var petFeet = parseFloat(pm[1]) + 238 * parseFloat(pm[2]);
-    assert(petFeet > 140 && petFeet < 152, '펫 발끝이 갑판 위가 아님 (' + petFeet + ')');
+    // 펫 발끝이 갑판 선에 닿는지 — 배치표가 남긴 data-pet-foot 로 확인
+    var pm = svg.match(/data-ship-pet="pet_lizard" data-pet-x="([-0-9.]+)" data-pet-foot="([-0-9.]+)" data-pet-scale="([0-9.]+)"/);
+    assert(pm, '펫 배치 정보 없음');
+    var petFeet = parseFloat(pm[2]);
+    assert(petFeet > 146 && petFeet < 162, '펫 발끝이 갑판 위가 아님 (' + petFeet + ')');
+    assert(parseFloat(pm[3]) > 0.4, '펫 배율 ' + pm[3]);
     mustBeValid(svg, '배 위 캐릭터');
     assert(!H.__errs || H.__errs.length === 0, 'JS 오류: ' + JSON.stringify(H.__errs));
     return 'scale ' + sc + ' · 정수리 y=' + ty + ' · 발끝 y=' + feet.toFixed(1);
+  });
+
+  /* ---------- 25. 🐾 동물 동료 여러 마리 ---------- */
+  var MANY_PETS = ['pet_lizard', 'pet_dog', 'pet_cat', 'pet_parrot'];
+  function petPlacements(svg) {
+    var out = [];
+    var re = /data-ship-pet="([a-z_]+)" data-pet-x="([-0-9.]+)" data-pet-foot="([-0-9.]+)" data-pet-scale="([0-9.]+)"/g;
+    var m;
+    while ((m = re.exec(svg))) out.push({ id: m[1], x: parseFloat(m[2]), foot: parseFloat(m[3]), s: parseFloat(m[4]) });
+    return out;
+  }
+
+  check('🐾 동료 여러 마리 — 사면 모두 함께 타고 대표 동료도 맞춰짐', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.coins = 2000;
+    MANY_PETS.forEach(function (id) {
+      var r = hp.buyItem(id);
+      assert(r.ok, id + ' 구매 실패: ' + r.msg);
+    });
+    eq(hp.state.equip.pets.length, 4, '함께 타는 동료 수');
+    eq(hp.state.equip.pets.join(','), MANY_PETS.join(','), '동료 순서');
+    eq(hp.state.equip.pet, 'pet_lizard', '대표 동료(equip.pet)');
+    eq(hp.state.coins, 1600, '동전 차감 (90+80+120+110)');
+    var dup = H.shopEquip(hp.state, 'pet_dog');
+    assert(!dup.ok, '같은 동료가 두 번 착용됨');
+    eq(hp.state.equip.pets.length, 4, '중복 후 개수');
+    return hp.state.equip.pets.length + '마리 · ' + hp.state.equip.pets.join(',');
+  });
+
+  check('🐾 배 위 — 동료들이 갑판에 나란히 그려짐', function () {
+    var svg = H.shipSVG({ id: 'luffy', equip: hp.state.equip });
+    mustBeValid(svg, '동료 4마리 배 위');
+    eq((svg.match(/data-ship-pet=/g) || []).length, 4, '배 위 동료 수');
+    MANY_PETS.forEach(function (id) {
+      eq((svg.match(new RegExp('data-item="' + id + '"', 'g')) || []).length, 1, id + ' 중복·누락');
+      assert(svg.indexOf('data-ship-pet="' + id + '"') > 0, id + ' 배 위에 없음');
+    });
+    var boxes = petPlacements(svg);
+    eq(boxes.length, 4, '배치 정보 수');
+    for (var i = 1; i < boxes.length; i++) assert(boxes[i].x - boxes[i - 1].x > 25, '동료끼리 너무 붙음');
+    boxes.forEach(function (b) {
+      assert(b.x > 56 && b.x < 300, b.id + ' 갑판 밖 x=' + b.x);
+      assert(b.x - 34 * b.s > 0 && b.x + 34 * b.s < 340, b.id + ' 그림 밖으로 나감');
+      assert(b.foot > 146 && b.foot < 162, b.id + ' 발끝이 갑판 위가 아님 (' + b.foot + ')');
+      assert(b.s >= 0.4, b.id + ' 너무 작음 (' + b.s + ')');
+    });
+    var iRail = svg.indexOf('<rect x="62" y="140"');
+    assert(iRail > 0 && svg.indexOf('data-ship-pet="pet_lizard"') > iRail, '동료가 선체에 가려짐');
+    assert(!H.__errs || H.__errs.length === 0, 'JS 오류: ' + JSON.stringify(H.__errs));
+    return boxes.map(function (b) { return b.id.replace('pet_', '') + '@' + b.x; }).join(' ');
+  });
+
+  check('🐾 동료 초상화 — 캐릭터 발치에도 모두 나란히', function () {
+    var many = H.characterSVG({ id: 'luffy', equip: hp.state.equip });
+    mustBeValid(many, '동료 4마리 초상화');
+    eq((many.match(/data-item="pet_/g) || []).length, 4, '초상화 동료 수');
+    var none = H.characterSVG({ id: 'luffy', equip: hp.state.equip, noPets: true });
+    eq((none.match(/data-item="pet_/g) || []).length, 0, 'noPets 인데 동료가 그려짐');
+    var one = H.characterSVG({ id: 'luffy', equip: { pet: 'pet_dog' } });
+    mustBeValid(one, '예전 방식(한 마리) 초상화');
+    eq((one.match(/data-item="pet_/g) || []).length, 1, '예전 방식 한 마리');
+    return '4마리 · noPets · 예전 방식';
+  });
+
+  check('🐾 항해 홈 — 동료 칩을 하나씩 껐다 켜도 나머지는 그대로', function () {
+    hp.setTab('voyage');
+    var html = hp.voyageHTML();
+    eq((html.match(/class="se-chip on"/g) || []).length, 4, '착용 중 칩 수');
+    assert(html.indexOf('>4종<') > 0, '착용 수 배지');
+    mustBeValid('<div>' + html + '</div>', '동료 4마리 항해 홈');
+    var r = hp.shipEquipToggle('pet_cat');
+    assert(r.ok, '고양이 해제 실패: ' + r.msg);
+    eq(hp.state.equip.pets.join(','), 'pet_lizard,pet_dog,pet_parrot', '고양이만 해제');
+    eq(hp.state.equip.pet, 'pet_lizard', '대표 동료 유지');
+    var svg2 = H.shipSVG({ id: hp.state.charId, equip: hp.state.equip });
+    eq((svg2.match(/data-ship-pet=/g) || []).length, 3, '해제 후 배 위 동료 수');
+    eq(svg2.indexOf('data-item="pet_cat"'), -1, '해제한 동료가 배 위에 남음');
+    var r2 = hp.shipEquipToggle('pet_cat');
+    assert(r2.ok, '다시 태우기 실패: ' + r2.msg);
+    eq(hp.state.equip.pets.length, 4, '다시 태운 뒤');
+    var saved = JSON.parse(H.localStorage.getItem(hp.PROFILE_KEY));
+    var st = saved && saved.profiles && saved.profiles[0] && saved.profiles[0].state;
+    assert(st, '저장본 없음');
+    eq(st.equip.pets.length, 4, '저장된 동료 수');
+    eq(st.equip.pet, 'pet_lizard', '저장된 대표 동료');
+    var back = hp.voyageHTML();
+    assert((back.match(/class="se-chip on"/g) || []).length === 4, '다시 태운 뒤 칩');
+    return '4 → 3 → 4 · 저장 유지';
+  });
+
+  check('🐾 상점·선원 화면 — 동료마다 따로 해제', function () {
+    hp.setTab('shop');
+    var shop = H.__els.view.innerHTML;
+    assert((shop.match(/data-slot="pet" data-id="pet_/g) || []).length >= 4, '상점 동료 해제 버튼');
+    mustBeValid('<div>' + shop + '</div>', '동료 4마리 상점');
+    hp.setTab('crew');
+    var crew = H.__els.view.innerHTML;
+    assert((crew.match(/data-slot="pet" data-id="pet_/g) || []).length >= 4, '선원 목록 동료 해제 버튼');
+    assert(crew.indexOf('동물 동료') > 0, '선원 목록 동료 줄');
+    mustBeValid('<div>' + crew + '</div>', '동료 4마리 선원 화면');
+    var r = H.shopUnequip(hp.state, 'pet', 'pet_parrot');
+    assert(r.ok, '앵무새만 해제 실패');
+    eq(hp.state.equip.pets.join(','), 'pet_lizard,pet_dog,pet_cat', '한 마리만 해제');
+    var all = H.shopUnequip(hp.state, 'pet');
+    assert(all.ok, '동료 모두 해제 실패');
+    eq(hp.state.equip.pets.length, 0, '모두 해제');
+    eq(hp.state.equip.pet, null, '대표 동료도 비움');
+    return '넷 중 하나 → 모두 해제';
+  });
+
+  check('🐾 일곱 마리 모두 배 위에 — 그림 밖으로 나가지 않음', function () {
+    var all = ITEMS.filter(function (i) { return i.cat === 'pet'; }).map(function (i) { return i.id; });
+    eq(all.length, 7, '동물 동료 종류');
+    hp.state = hp.defaultState();
+    hp.state.equip.pets = all.slice();
+    hp.state.equip.pet = all[0];
+    var svg = H.shipSVG({ id: 'shanks', equip: hp.state.equip });
+    mustBeValid(svg, '동료 7마리 배 위');
+    eq((svg.match(/data-ship-pet=/g) || []).length, 7, '배 위 동료 수');
+    var boxes = petPlacements(svg);
+    eq(boxes.length, 7, '배치 정보 수');
+    boxes.forEach(function (b) {
+      assert(b.x - 34 * b.s > 0 && b.x + 34 * b.s < 340, b.id + ' 그림 밖');
+      assert(b.foot > 146 && b.foot < 162, b.id + ' 발끝 ' + b.foot);
+    });
+    var portrait = H.characterSVG({ id: 'shanks', equip: hp.state.equip });
+    mustBeValid(portrait, '동료 7마리 초상화');
+    eq((portrait.match(/data-item="pet_/g) || []).length, 7, '초상화 동료 수');
+    return '7마리 · ' + boxes[0].x.toFixed(0) + '~' + boxes[6].x.toFixed(0);
+  });
+
+  check('🐾 예전 저장본 — 한 마리(equip.pet)를 배열로 옮겨 담음', function () {
+    hp.state = hp.defaultState();
+    hp.state.owned = { pet_dog: 1, weapon_sword: 1 };
+    hp.state.equip = { pet: 'pet_dog', weapon: 'weapon_sword', haki: null, outfit: null, ship: null };
+    hp.save();
+    hp.state = null;
+    hp.load();
+    eq(hp.state.equip.pets.join(','), 'pet_dog', '동료 배열로 이전');
+    eq(hp.state.equip.pet, 'pet_dog', '대표 동료 유지');
+    eq(hp.state.equip.weapon, 'weapon_sword', '무기 유지');
+    hp.save();
+    var saved = JSON.parse(H.localStorage.getItem(hp.PROFILE_KEY));
+    var st = saved.profiles[0].state;
+    eq(st.equip.pets.join(','), 'pet_dog', '저장본에 배열로 기록');
+    hp.state = hp.defaultState();
+    return 'pet → [pet]';
   });
 
   /* ---------- 마무리 ---------- */

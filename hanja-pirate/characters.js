@@ -973,9 +973,62 @@
   }
 
   /* ---------------- 조립 ---------------- */
+  // 동료 배치표 — 160x240 좌표계에서 각 동료의 가운데(cx)와 발끝(foot).
+  // 어디에 세우든 이 두 점만 맞추면 갑판·발치에 자연스럽게 섭니다.
+  var PET_ANCHOR = {
+    pet_lizard: { cx: 30.7, foot: 253.0 },
+    pet_chicken: { cx: 33.4, foot: 255.6 },
+    pet_dog: { cx: 32.7, foot: 254.3 },
+    pet_parrot: { cx: 32.7, foot: 252.9 },
+    pet_turtle: { cx: 31.1, foot: 251.9 },
+    pet_cat: { cx: 28.9, foot: 254.3 },
+    pet_panda: { cx: 30.7, foot: 249.8 }
+  };
+
+  // 착용한 동료 전부 — equip.pets 배열이 기준, 예전 저장본(equip.pet 하나)도 읽습니다
+  function petIds(equip) {
+    var out = [];
+    if (!equip) return out;
+    var arr = equip.pets;
+    var i;
+    if (Object.prototype.toString.call(arr) === '[object Array]') {
+      for (i = 0; i < arr.length; i++) {
+        var id = arr[i];
+        if (typeof id === 'string' && LAYERS[id] && LAYERS[id].cat === 'pet' && out.indexOf(id) < 0) out.push(id);
+      }
+    }
+    if (!out.length && typeof equip.pet === 'string' && LAYERS[equip.pet] && LAYERS[equip.pet].cat === 'pet') out.push(equip.pet);
+    return out;
+  }
+
+  // 동료 한 마리를 (x, footY)에 발끝을 맞춰 세웁니다
+  function petAt(id, x, footY, scale) {
+    var a = PET_ANCHOR[id] || { cx: 32, foot: 250 };
+    var tx = x - a.cx * scale;
+    var ty = footY - a.foot * scale;
+    return '<g class="ship-pet" data-ship-pet="' + id + '" data-pet-x="' + x.toFixed(1) + '" ' +
+      'data-pet-foot="' + footY.toFixed(1) + '" data-pet-scale="' + scale.toFixed(2) + '" ' +
+      'transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' +
+      drawLayer(id, 'p', 'front') + '</g>';
+  }
+
+  // 캐릭터 초상화 — 발치에 동료를 나란히 세웁니다 (한 마리면 예전 그대로 발옆에)
+  function petRowInner(equip) {
+    var ids = petIds(equip);
+    if (!ids.length) return '';
+    if (ids.length === 1) return '<g class="pet-row" data-pet-count="1">' + drawLayer(ids[0], 'p', 'front') + '</g>';
+    var x0 = 26, x1 = 134, ground = 234;
+    var gap = (x1 - x0) / (ids.length - 1);
+    var scale = Math.min(0.72, gap / 66);
+    var out = '';
+    for (var i = 0; i < ids.length; i++) out += petAt(ids[i], x0 + gap * i, ground, scale);
+    return '<g class="pet-row" data-pet-count="' + ids.length + '">' + out + '</g>';
+  }
+
   function equipList(equip) {
     if (!equip) return [];
-    return ['pet', 'weapon', 'haki', 'outfit'].map(function (k) { return equip[k]; }).filter(Boolean);
+    // 동료는 수가 가변이라 petRowInner 가 따로 그리고, 나머지 부위는 하나씩입니다
+    return [equip.weapon, equip.haki, equip.outfit].filter(Boolean);
   }
 
   function characterInner(opts) {
@@ -998,7 +1051,9 @@
     s += hairFront(c);
     s += extraSVG(c);
     s += hatSVG(c, { skipHat: wearHat });
-    // 펫 · 무기 · 의상 앞면
+    // 동료 — 발치에 (여러 마리면 나란히)
+    if (!opts.noPets) s += petRowInner(equip);
+    // 무기 · 의상 앞면
     for (i = 0; i < items.length; i++) {
       var L = LAYERS[items[i]];
       if (L && L.z === 'front' && L.cat !== 'haki') s += drawLayer(items[i], uid, 'front');
@@ -1112,6 +1167,23 @@
     return s ? '<g data-ship="' + up + '">' + s + '</g>' : '';
   }
 
+  /* 갑판 위 동료 자리 — 2마리부터는 난간을 따라 고르게 폭을 나눠 섭니다.
+     마릿수가 늘면 조금씩 작아져 340x210 그림 밖으로 나가지 않습니다. */
+  function petDeckPlan(n) {
+    var plan = [];
+    if (n <= 0) return plan;
+    var DECK_Y = 155;
+    if (n === 1) return [{ x: 214, y: DECK_Y, s: 0.62 }];
+    var s = Math.min(0.62, 222 / (n * 70));
+    var gap = 66 * s * 1.06;
+    var mid = 176;
+    for (var i = 0; i < n; i++) {
+      // 짝수 번째는 살짝 뒤(위)로 — 한 줄로 붙어 서도 답답하지 않게
+      plan.push({ x: mid + (i - (n - 1) / 2) * gap, y: DECK_Y - (i % 2 ? 3 : 0), s: s });
+    }
+    return plan;
+  }
+
   function shipInner(opts) {
     opts = opts || {};
     var equip = opts.equip || (window.HP_STATE && window.HP_STATE.equip) || {};
@@ -1139,7 +1211,7 @@
     // 캐릭터 (갑판 위) — 발끝(y=232)이 갑판(y=150)에 닿도록
     // 0.62배: 배 위에서도 무기·펫·모자·패기가 한눈에 보이는 크기 (정수리 y≈8 → viewBox 안)
     var crewXf = '';
-    var petId = equip.pet || null;
+    var deckPets = opts.noCrew ? [] : petIds(equip);
     if (!opts.noCrew) {
       var scale = 0.62;
       var tx = 245 - 80 * scale;
@@ -1148,7 +1220,7 @@
       // 펫은 발밑(캐릭터 좌표 y≈195~240)에 그려져 선체에 가려집니다.
       // 배 위에서는 펫만 따로 떼어 선체 난간 앞에 그려 갑판 위 모습이 보이게 합니다.
       s += '<g class="ship-crew" data-crew="' + scale + '" transform="' + crewXf + '">' +
-        characterInner({ id: opts.id, equip: { pet: null, weapon: equip.weapon || null, haki: equip.haki || null, outfit: equip.outfit || null } }) +
+        characterInner({ id: opts.id, equip: { pets: [], pet: null, weapon: equip.weapon || null, haki: equip.haki || null, outfit: equip.outfit || null }, noPets: true }) +
         '</g>';
     }
 
@@ -1164,10 +1236,12 @@
     // 난간
     s += '<rect x="62" y="140" width="232" height="6" rx="3" fill="' + st.trim + '"/>';
 
-    // 갑판 위 펫 — 난간 앞에 서서 같이 항해합니다 (발끝을 갑판 선 y=146 에 맞춤)
-    if (petId && crewXf) {
-      var petXf = 'translate(' + (245 - 80 * 0.62).toFixed(1) + ',' + (152 - 232 * 0.62 - 10).toFixed(1) + ') scale(0.62)';
-      s += '<g class="ship-pet" data-ship-pet="' + petId + '" transform="' + petXf + '">' + drawLayer(petId, uid, 'front') + '</g>';
+    // 갑판 위 동료 — 난간 앞에 선체를 가리며 서서 같이 항해합니다 (발끝을 갑판 선 아래로)
+    if (deckPets.length) {
+      var plan = petDeckPlan(deckPets.length);
+      for (var dp = 0; dp < deckPets.length; dp++) {
+        s += petAt(deckPets[dp], plan[dp].x, plan[dp].y, plan[dp].s);
+      }
     }
 
     s += shipUpgrade(up, uid, 'front');

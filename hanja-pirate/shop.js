@@ -58,11 +58,44 @@
     return null;
   }
 
+  function isArr(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
+
   function owns(state, id) { return !!(state.owned && state.owned[id]); }
+
+  /* 🐾 동료는 여러 마리 함께 태웁니다 — equip.pets 배열이 진짜 목록이고,
+     equip.pet 은 예전 저장본·예전 코드가 읽는 대표 한 마리(pets[0])입니다. */
+  function petIds(equip) {
+    var out = [];
+    if (!equip) return out;
+    var arr = equip.pets;
+    var i;
+    if (isArr(arr)) {
+      for (i = 0; i < arr.length; i++) {
+        var id = arr[i];
+        var it = typeof id === 'string' ? item(id) : null;
+        if (it && it.cat === 'pet' && out.indexOf(id) < 0) out.push(id);
+      }
+    }
+    if (!out.length && typeof equip.pet === 'string') {
+      var one = item(equip.pet);
+      if (one && one.cat === 'pet') out.push(equip.pet);
+    }
+    return out;
+  }
+
+  function setPets(state, list) {
+    if (!state.equip) state.equip = {};
+    state.equip.pets = list;
+    state.equip.pet = list[0] || null;
+    return list;
+  }
+
+  function petsOf(state) { return petIds(state && state.equip); }
 
   function equippedSlot(state, id) {
     var it = item(id);
     if (!it) return null;
+    if (it.cat === 'pet') return petsOf(state).indexOf(id) >= 0 ? 'pet' : null;
     var slot = SLOT_OF[it.cat];
     return state.equip && state.equip[slot] === id ? slot : null;
   }
@@ -82,13 +115,37 @@
     var it = item(id);
     if (!it) return { ok: false, msg: '없는 아이템이에요.' };
     if (!owns(state, id)) return { ok: false, msg: '먼저 상점에서 사야 해요.' };
+    if (it.cat === 'pet') {
+      // 같은 동료를 또 태우지 않고, 앞서 산 동료는 그대로 둔 채 한 마리를 더합니다
+      var list = petsOf(state).slice();
+      if (list.indexOf(id) >= 0) return { ok: false, msg: it.name + '은(는) 이미 함께 타고 있어요.' };
+      list.push(id);
+      setPets(state, list);
+      return { ok: true, msg: it.name + ' 착용! 동료 ' + list.length + '마리', slot: 'pet', item: it, count: list.length };
+    }
     var slot = SLOT_OF[it.cat];
     state.equip[slot] = id;
     return { ok: true, msg: it.name + ' 착용!', slot: slot, item: it };
   }
 
-  function unequip(state, slot) {
-    if (!state.equip || !state.equip[slot]) return { ok: false, msg: '착용 중인 게 없어요.' };
+  // slot 만 주면 그 부위를 비우고, 동료(pet)는 id 를 주면 그 한 마리만 내립니다
+  function unequip(state, slot, id) {
+    if (!state.equip) return { ok: false, msg: '착용 중인 게 없어요.' };
+    if (slot === 'pet') {
+      var list = petsOf(state);
+      if (id) {
+        var i = list.indexOf(id);
+        if (i < 0) return { ok: false, msg: '함께 타고 있지 않은 동료예요.' };
+        list.splice(i, 1);
+        setPets(state, list);
+        var one = item(id);
+        return { ok: true, msg: (one ? one.name : '동료') + ' 해제했어요.', slot: 'pet', left: list.length };
+      }
+      if (!list.length) return { ok: false, msg: '착용 중인 게 없어요.' };
+      setPets(state, []);
+      return { ok: true, msg: '동료 ' + list.length + '마리를 모두 내렸어요.', slot: 'pet', left: 0 };
+    }
+    if (!state.equip[slot]) return { ok: false, msg: '착용 중인 게 없어요.' };
     var it = item(state.equip[slot]);
     state.equip[slot] = null;
     return { ok: true, msg: (it ? it.name : '아이템') + ' 해제했어요.' };
@@ -96,13 +153,16 @@
 
   function toggle(state, id) {
     var slot = equippedSlot(state, id);
-    if (slot) return unequip(state, slot);
+    if (slot) return unequip(state, slot, slot === 'pet' ? id : undefined);
     return equip(state, id);
   }
 
   window.SHOP_ITEMS = ITEMS;
   window.SHOP_CATS = CATS;
   window.shopItem = item;
+  window.shopPetIds = petIds;
+  window.shopPets = petsOf;
+  window.shopIsPet = function (id) { var it = item(id); return !!(it && it.cat === 'pet'); };
   window.shopOwns = owns;
   window.shopEquippedSlot = equippedSlot;
   window.shopBuy = buy;

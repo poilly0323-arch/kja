@@ -51,6 +51,32 @@
     return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
   }
   function comma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 🐾 함께 타고 있는 동료 목록 — equip.pets 가 기준, 예전 저장본(equip.pet 하나)도 읽습니다
+  function isPetId(id) {
+    if (typeof id !== 'string') return false;
+    if (!window.shopItem) return id.indexOf('pet_') === 0;
+    var it = window.shopItem(id);
+    return !!(it && it.cat === 'pet');
+  }
+  function equippedPets() {
+    var eq = state && state.equip;
+    var out = [];
+    if (!eq) return out;
+    if (Object.prototype.toString.call(eq.pets) === '[object Array]') {
+      for (var i = 0; i < eq.pets.length; i++) {
+        var id = eq.pets[i];
+        if (typeof id === 'string' && isPetId(id) && out.indexOf(id) < 0) out.push(id);
+      }
+    }
+    if (!out.length && typeof eq.pet === 'string' && isPetId(eq.pet)) out.push(eq.pet);
+    return out;
+  }
+  function petNames(list) {
+    return list.map(function (id) {
+      var it = window.shopItem(id);
+      return it ? it.name : id;
+    });
+  }
   function bountyOf(st) {
     var cleared = 0;
     for (var k in st.grades) if (st.grades[k] && st.grades[k].clears) cleared += 1;
@@ -86,7 +112,7 @@
       charId: 'luffy',
       coins: STARTER_COINS,
       owned: {},
-      equip: { pet: null, weapon: null, haki: null, outfit: null, ship: null },
+      equip: { pets: [], pet: null, weapon: null, haki: null, outfit: null, ship: null },
       learned: {},
       grades: {},
       island: 'g8',
@@ -108,8 +134,20 @@
     var out = d;
     for (var k in d) if (st[k] === undefined) st[k] = d[k];
     out = st;
-    out.equip = out.equip || { pet: null, weapon: null, haki: null, outfit: null, ship: null };
-    ['pet', 'weapon', 'haki', 'outfit', 'ship'].forEach(function (s) { if (out.equip[s] === undefined) out.equip[s] = null; });
+    out.equip = out.equip || { pets: [], pet: null, weapon: null, haki: null, outfit: null, ship: null };
+    // 🐾 동료는 여러 마리 — 예전 저장본의 equip.pet(한 마리)을 equip.pets 배열로 옮겨 담습니다
+    var eq = out.equip;
+    var pets = [];
+    if (Object.prototype.toString.call(eq.pets) === '[object Array]') {
+      for (var pi = 0; pi < eq.pets.length; pi++) {
+        var pid = eq.pets[pi];
+        if (typeof pid === 'string' && isPetId(pid) && pets.indexOf(pid) < 0) pets.push(pid);
+      }
+    }
+    if (!pets.length && typeof eq.pet === 'string' && isPetId(eq.pet)) pets.push(eq.pet);
+    eq.pets = pets;
+    eq.pet = pets[0] || null;      // 예전 코드가 읽는 대표 한 마리
+    ['weapon', 'haki', 'outfit', 'ship'].forEach(function (s) { if (eq[s] === undefined) eq[s] = null; });
     if (typeof out.testVoyage !== 'boolean') out.testVoyage = false;
     // ⚔️ 스페셜 대결 단계 — 예전 저장본에는 없으므로 0(1단계부터)으로 옮겨 담습니다
     var ds = out.duelStage;
@@ -1332,7 +1370,8 @@
     var d = DUEL_BASE_DMG;
     if (state.equip.weapon) d += 8;
     if (state.equip.haki) d += 6;
-    if (state.equip.pet) d += 2;
+    var pets = equippedPets().length;
+    if (pets) d += Math.min(6, pets * 2);   // 동료 한 마리 +2, 여러 마리면 최대 +6
     if (state.equip.outfit) d += 1;
     return d;
   }
@@ -1341,9 +1380,9 @@
     if (state.equip.haki && HAKI_VERB[state.equip.haki]) bits.push(HAKI_VERB[state.equip.haki]);
     if (state.equip.weapon && WEAPON_VERB[state.equip.weapon]) bits.push(WEAPON_VERB[state.equip.weapon]);
     if (!bits.length) bits.push('맨주먹을 쥐고');
-    var pet = state.equip.pet ? window.shopItem(state.equip.pet) : null;
+    var pets = petNames(equippedPets());
     return '⚔️ ' + bits.join(' ') + ' ' + josa(duel.rivalName, '을', '를') + ' 덮쳤어요! ' + dmg + ' 피해' +
-      (pet ? ' · ' + pet.name + '도 함께 달려들었어요.' : '');
+      (pets.length ? ' · ' + pets.join(', ') + '도 함께 달려들었어요.' : '');
   }
   function duelPushLog(line) {
     if (!duel) return;
@@ -1552,7 +1591,7 @@
     var badge = claimableCount();
     return '<header class="hud">' +
       '<button class="hud-me" data-act="tab" data-tab="crew" aria-label="선원 정보">' +
-      '<span class="hud-ava">' + window.characterSVG({ id: state.charId, equip: state.equip, size: 40 }) + '</span>' +
+      '<span class="hud-ava">' + window.characterSVG({ id: state.charId, equip: state.equip, size: 40, noPets: true }) + '</span>' +
       '<span class="hud-id"><b>' + esc(state.name) + '</b><i>' + c.name + ' · ' + c.role + '</i></span>' +
       '</button>' +
       '<div class="hud-right">' +
@@ -1671,14 +1710,17 @@
 
   function shipWornCount() {
     var n = 0;
-    SHIP_SLOTS.forEach(function (s) { if (state.equip && state.equip[s]) n += 1; });
+    SHIP_SLOTS.forEach(function (s) {
+      if (s === 'pet') n += equippedPets().length;
+      else if (state.equip && state.equip[s]) n += 1;
+    });
     return n;
   }
 
   function shipEquipBarHTML() {
     var head = '<div class="se-head">' +
       '<span class="se-title">🎒 배 위 착용</span>' +
-      '<span class="se-count">' + shipWornCount() + '/5</span>' +
+      '<span class="se-count">' + shipWornCount() + '종</span>' +
       '<button class="se-shop" data-act="tab" data-tab="shop">🛍️ 상점</button>' +
       '</div>';
     var groups = SHIP_SLOTS.map(function (slot) {
@@ -1694,7 +1736,7 @@
     var chips = groups.map(function (gr) {
       return '<span class="se-slot">' + SLOT_HEAD[gr.slot] + '</span>' +
         gr.list.map(function (it) {
-          var on = state.equip && state.equip[gr.slot] === it.id;
+          var on = !!window.shopEquippedSlot(state, it.id);
           return '<button class="se-chip' + (on ? ' on' : '') + '" data-act="ship-equip" data-id="' + it.id + '" ' +
             'aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(it.name) + ' ' + (on ? '해제' : '착용') + '">' +
             '<span class="se-emo">' + it.emoji + '</span>' +
@@ -1706,7 +1748,7 @@
 
     return '<div class="sea-equip">' + head +
       '<div class="se-scroll">' + chips + '</div>' +
-      '<p class="se-hint">아이템을 탭하면 배 위 캐릭터가 바로 입고 벗어요</p></div>';
+      '<p class="se-hint">탭하면 바로 입고 벗어요 · 동료는 여러 마리 함께 태울 수 있어요</p></div>';
   }
 
   function voyageHTML() {
@@ -2007,13 +2049,27 @@
 
   /* --- 상점 --- */
   function shopHTML() {
-    var eq = state.equip;
-    var eqChips = ['pet', 'weapon', 'haki', 'outfit', 'ship'].map(function (s) {
-      var id = eq[s];
-      var it = id ? window.shopItem(id) : null;
-      return it ? '<button class="eqchip on" data-act="unequip" data-slot="' + s + '">' + it.emoji + ' ' + it.name + ' ✕</button>'
-        : '<span class="eqchip">' + ({ pet: '🐾 동료', weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상', ship: '🚢 해적선' }[s]) + ' 없음</span>';
-    }).join('');
+    var eqChips = (function () {
+      var out = [];
+      var pets = equippedPets();
+      if (pets.length) {
+        pets.forEach(function (id) {
+          var it = window.shopItem(id);
+          out.push('<button class="eqchip on" data-act="unequip" data-slot="pet" data-id="' + id + '">' +
+            (it ? it.emoji + ' ' + esc(it.name) : id) + ' ✕</button>');
+        });
+      } else {
+        out.push('<span class="eqchip">🐾 동료 없음</span>');
+      }
+      ['weapon', 'haki', 'outfit', 'ship'].forEach(function (s) {
+        var id = state.equip && state.equip[s];
+        var it = id ? window.shopItem(id) : null;
+        out.push(it
+          ? '<button class="eqchip on" data-act="unequip" data-slot="' + s + '">' + it.emoji + ' ' + it.name + ' ✕</button>'
+          : '<span class="eqchip">' + ({ weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상', ship: '🚢 해적선' }[s]) + ' 없음</span>');
+      });
+      return out.join('');
+    })();
 
     var cats = window.SHOP_CATS.map(function (c) {
       return '<button class="cat' + (ui.shopCat === c.key ? ' on' : '') + '" data-act="cat" data-key="' + c.key + '">' +
@@ -2037,7 +2093,7 @@
         btn = '<button class="btn btn-buy' + (afford ? '' : ' poor') + '" data-act="buy" data-id="' + it.id + '"' +
           (afford ? '' : ' disabled') + '>🪙 ' + it.price + ' 구매</button>';
       } else if (worn) {
-        btn = '<button class="btn btn-worn" data-act="unequip" data-slot="' + worn + '">착용 중 · 해제</button>';
+        btn = '<button class="btn btn-worn" data-act="unequip" data-slot="' + worn + '" data-id="' + it.id + '">착용 중 · 해제</button>';
       } else {
         btn = '<button class="btn btn-equip" data-act="equip" data-id="' + it.id + '">착용하기</button>';
       }
@@ -2110,13 +2166,28 @@
         window.characterSVG({ id: ch.id, equip: null, size: 76 }) +
         '<span class="cp-name">' + ch.name + '</span></button>';
     }).join('');
-    var eqRows = ['pet', 'weapon', 'haki', 'outfit', 'ship'].map(function (s) {
-      var id = state.equip[s];
-      var it = id ? window.shopItem(id) : null;
-      return '<li><span>' + ({ pet: '동물 동료', weapon: '무기', haki: '패기', outfit: '의상', ship: '해적선' }[s]) + '</span>' +
-        '<b>' + (it ? it.emoji + ' ' + it.name : '—') + '</b>' +
-        (it ? '<button class="mini" data-act="unequip" data-slot="' + s + '">해제</button>' : '') + '</li>';
-    }).join('');
+    var eqRows = (function () {
+      var out = [];
+      var pets = equippedPets();
+      if (pets.length) {
+        pets.forEach(function (id) {
+          var it = window.shopItem(id);
+          out.push('<li><span>동물 동료' + (pets.length > 1 ? ' ' + (pets.indexOf(id) + 1) : '') + '</span>' +
+            '<b>' + (it ? it.emoji + ' ' + esc(it.name) : id) + '</b>' +
+            '<button class="mini" data-act="unequip" data-slot="pet" data-id="' + id + '">해제</button></li>');
+        });
+      } else {
+        out.push('<li><span>동물 동료</span><b>—</b></li>');
+      }
+      ['weapon', 'haki', 'outfit', 'ship'].forEach(function (s) {
+        var id = state.equip && state.equip[s];
+        var it = id ? window.shopItem(id) : null;
+        out.push('<li><span>' + ({ weapon: '무기', haki: '패기', outfit: '의상', ship: '해적선' }[s]) + '</span>' +
+          '<b>' + (it ? it.emoji + ' ' + it.name : '—') + '</b>' +
+          (it ? '<button class="mini" data-act="unequip" data-slot="' + s + '">해제</button>' : '') + '</li>');
+      });
+      return out.join('');
+    })();
     var stat = function (label, val) { return '<div class="stat"><span>' + label + '</span><b>' + val + '</b></div>'; };
     return '<section class="view view-crew">' +
       '<div class="crew-hero"><div class="crew-figure">' + window.characterSVG({ id: state.charId, equip: state.equip, size: 220 }) + '</div>' +
@@ -2339,7 +2410,11 @@
     state.daily.buys += 1;
     window.shopEquip(state, id);
     save();
-    r.msg = r.item.name + ' 구매 완료! −' + r.item.price + '🪙 · 배 위에 바로 착용했어요';
+    var many = equippedPets().length;
+    var tail = r.item.cat === 'pet' && many > 1
+      ? ' · 배 위에 동료 ' + many + '마리가 함께 타요'
+      : ' · 배 위에 바로 착용했어요';
+    r.msg = r.item.name + ' 구매 완료! −' + r.item.price + '🪙' + tail;
     return r;
   }
 
@@ -2349,8 +2424,13 @@
     if (!r.ok) return r;
     save();
     var it = window.shopItem(id);
-    var on = !!(it && state.equip && state.equip[window.SHOP_SLOT[it.cat]] === id);
-    r.msg = it ? it.name + (on ? ' 착용! 배 위에서 바로 보여요' : ' 해제했어요') : r.msg;
+    var on = !!window.shopEquippedSlot(state, id);
+    var many = equippedPets().length;
+    r.msg = it
+      ? it.name + (on
+        ? (it.cat === 'pet' && many > 1 ? ' 착용! 배 위에서 동료 ' + many + '마리가 함께 항해해요' : ' 착용! 배 위에서 바로 보여요')
+        : ' 해제했어요')
+      : r.msg;
     return r;
   }
 
@@ -2574,7 +2654,7 @@
       toast(r2.msg);
       render();
     } else if (act === 'unequip') {
-      var r3 = window.shopUnequip(state, slot);
+      var r3 = window.shopUnequip(state, slot, id);
       save();
       toast(r3.msg);
       render();

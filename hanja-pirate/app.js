@@ -1800,7 +1800,7 @@
           (r.passCount >= r.stageTotal
             ? ' 🏆 6단계 상대를 모두 PASS했어요!'
             : (r.lockedNow
-              ? ' 🔒 다음 상대 ' + josa(r.nextName, '은', '는') + ' ' + (r.needGrade || '다음 급수') + '를 완료하면 다시 열려요.'
+              ? ' 🔒 다음 상대 ' + josa(r.nextName, '은', '는') + ' ' + josa(r.needGrade || '다음 급수', '을', '를') + ' 완료하면 다시 열려요.'
               : ' ⚔️ 다음 상대 ' + josa(r.nextName, '은', '는') + (state.testVoyage ? ' 테스트 항해라 바로 도전할 수 있어요.' : ' 바로 도전할 수 있어요.')));
       } else if (r.victory) {
         stageNote = '⚔️ 승리! 이미 PASS한 상대와 다시 겨뤄 동전을 벌었어요.';

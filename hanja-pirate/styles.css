@@ -122,7 +122,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .panel-title { font-size: 14px; margin-bottom: 10px; color: var(--ink); }
 .muted { color: var(--ink2); font-size: 12.5px; line-height: 1.5; }
 .muted.small { font-size: 11px; }
-.view .muted { color: rgba(244, 236, 221, .72); }
 
 .chip {
   display: inline-block; padding: 3px 9px; border-radius: 999px;
@@ -241,6 +240,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   transition: left 1.7s cubic-bezier(.45, .05, .35, 1), top 1.7s cubic-bezier(.45, .05, .35, 1);
   z-index: 4; pointer-events: none;
 }
+.ship-label {
+  position: absolute; top: 2px; left: 50%; transform: translate(-50%, -100%);
+  padding: 2px 9px; border-radius: 999px;
+  background: rgba(248, 234, 201, .96); color: #0c2132;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  border: 1px solid var(--gold); box-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+}
 .ship-bob { animation: bob 3.6s ease-in-out infinite; }
 .ship-svg, .ship svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .35)); }
 @keyframes bob {
@@ -342,7 +348,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .shop-card.owned { border-color: var(--gold); }
 .shop-thumb {
-  height: 104px; display: grid; place-items: center;
+  height: 106px; display: grid; place-items: center; padding-top: 4px;
   background: radial-gradient(circle at 50% 45%, #2a6f96 0%, #0e2c42 75%);
   position: relative;
 }
@@ -443,6 +449,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .stage-ship { position: absolute; left: 50%; bottom: -26px; width: 78%; transform: translateX(-50%); }
 .stage-ship svg { width: 100%; height: auto; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .4)); }
+.stage-boss {
+  position: absolute; top: 12px; right: 11%; font-size: 54px; line-height: 1;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45));
+  animation: bossFloat 3s ease-in-out infinite;
+}
 .stage-combo {
   position: absolute; top: 10px; right: 12px;
   font-size: 13px; font-weight: 700; color: var(--gold2);

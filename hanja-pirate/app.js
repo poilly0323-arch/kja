@@ -224,7 +224,7 @@
   }
 
   function explainFor(item, type) {
-    if (type === 'vocab' || item.w) return '「' + item.w + '」 ' + item.r + ' — ' + item.m;
+    if (type === 'vocab') return '「' + item.w + '」 ' + item.r + ' — ' + item.m;
     return item.c + ' = ' + item.h + ' · ' + item.st + '획';
   }
 
@@ -380,6 +380,8 @@
     var bonus = 0;
     if (quiz.victory) {
       bonus = COIN_BOSS;
+      var first = !(gs.clears || 0);
+      if (first) bonus += 60;
       gs.clears = (gs.clears || 0) + 1;
       state.stats.bosses += 1;
     }
@@ -446,7 +448,9 @@
       var st = gradeState(gr.key);
       var unlocked = isUnlocked(gr.key);
       var p = ISLAND_POS[gr.key];
-      return '<button class="island' + (gr.key === g.key ? ' here' : '') + (unlocked ? '' : ' locked') + '" ' +
+      // 지금 타고 있는 섬은 배가 그 자리에 있으므로 표시를 배에 맡깁니다
+      if (unlocked && gr.key === g.key) return '';
+      return '<button class="island' + (unlocked ? '' : ' locked') + '" ' +
         'style="left:' + p.x + '%;top:' + p.y + '%" data-act="sail" data-key="' + gr.key + '" ' +
         (unlocked ? '' : 'data-locked="1"') + '>' +
         '<span class="isle-emoji">' + (unlocked ? gr.emoji : '🔒') + '</span>' +
@@ -456,6 +460,7 @@
     }).join('');
 
     var ship = '<div class="ship" style="left:' + pos.x + '%;top:' + pos.y + '%">' +
+      '<span class="ship-label">' + g.label + ' · ' + g.name + '</span>' +
       '<div class="ship-bob">' + window.shipSVG({ id: state.charId, equip: state.equip }) + '</div>' +
       '</div>';
 
@@ -690,6 +695,7 @@
       '<button class="mini" data-act="quit-quiz">그만두기</button></div>' +
       '</div>' +
       '<div class="stage">' +
+      '<div class="stage-boss">' + quiz.bossEmoji + '</div>' +
       '<div class="stage-ship">' + window.shipSVG({ id: state.charId, equip: state.equip }) + '</div>' +
       '<div class="stage-combo">' + (quiz.combo > 1 ? quiz.combo + ' 연속!' : '') + '</div>' +
       '</div>' +

@@ -380,7 +380,7 @@
 
   /* ---------------- 상점 아이템 레이어 ---------------- */
   function petLizard() {
-    return '<g transform="translate(4,104)">' +
+    return '<g transform="translate(-4,94) scale(1.2)">' +
       '<path d="M6,34 Q-2,36 2,28 Q6,32 12,32 Z" fill="#5aa64a"/>' +
       '<ellipse cx="24" cy="30" rx="15" ry="8.4" fill="#6dbf5b"/>' +
       '<path d="M12,26 Q24,32 36,26" stroke="#4f9a42" stroke-width="1.4" fill="none"/>' +
@@ -393,7 +393,7 @@
       '</g>';
   }
   function petChicken() {
-    return '<g transform="translate(6,104)">' +
+    return '<g transform="translate(-2,94) scale(1.2)">' +
       '<ellipse cx="22" cy="31" rx="13" ry="10" fill="#fbf7ee"/>' +
       '<path d="M10,34 Q4,30 6,24 Q10,30 16,30 Z" fill="#efe7d8"/>' +
       '<circle cx="31" cy="19" r="8.6" fill="#fbf7ee"/>' +
@@ -406,7 +406,7 @@
       '</g>';
   }
   function petDog() {
-    return '<g transform="translate(6,104)">' +
+    return '<g transform="translate(-2,94) scale(1.2)">' +
       '<path d="M8,32 Q0,28 4,22 Q8,28 14,28 Z" fill="#c98a52"/>' +
       '<ellipse cx="24" cy="30" rx="14" ry="9" fill="#d99a62"/>' +
       '<circle cx="33" cy="18" r="10" fill="#d99a62"/>' +
@@ -420,7 +420,7 @@
       '</g>';
   }
   function petParrot() {
-    return '<g transform="translate(6,100)">' +
+    return '<g transform="translate(-2,90) scale(1.2)">' +
       '<path d="M12,40 Q4,34 8,26 Q12,34 18,34 Z" fill="#2f8f8f"/>' +
       '<ellipse cx="24" cy="30" rx="12" ry="13" fill="#38b0a8"/>' +
       '<path d="M16,22 Q24,30 18,40 Q26,34 26,22 Z" fill="#e8415f"/>' +
@@ -432,7 +432,7 @@
       '</g>';
   }
   function petTurtle() {
-    return '<g transform="translate(6,108)">' +
+    return '<g transform="translate(-2,98) scale(1.2)">' +
       '<ellipse cx="20" cy="28" rx="15" ry="11" fill="#4f8f4a"/>' +
       '<path d="M8,28 Q20,10 32,28 Z" fill="#7cc47f"/>' +
       '<path d="M20,16 L20,28 M12,22 L28,22" stroke="#4f8f4a" stroke-width="1.6"/>' +
@@ -444,7 +444,7 @@
       '</g>';
   }
   function petCat() {
-    return '<g transform="translate(6,104)">' +
+    return '<g transform="translate(-2,94) scale(1.2)">' +
       '<path d="M10,34 Q0,30 3,20 Q6,28 13,28 Z" fill="#2b2b33"/>' +
       '<ellipse cx="24" cy="30" rx="13" ry="9" fill="#33333d"/>' +
       '<circle cx="32" cy="18" r="9.6" fill="#33333d"/>' +
@@ -456,7 +456,7 @@
       '</g>';
   }
   function petPanda() {
-    return '<g transform="translate(4,102)">' +
+    return '<g transform="translate(-4,92) scale(1.2)">' +
       '<ellipse cx="24" cy="31" rx="15" ry="11" fill="#f7f4ee"/>' +
       '<circle cx="24" cy="18" r="11" fill="#f7f4ee"/>' +
       '<circle cx="15" cy="9" r="4.6" fill="#2b2b2b"/><circle cx="33" cy="9" r="4.6" fill="#2b2b2b"/>' +
@@ -469,7 +469,7 @@
   }
 
   function weaponSword() {
-    return '<g transform="translate(110,126) rotate(16)">' +
+    return '<g transform="translate(115,131) rotate(16)">' +
       '<rect x="-3" y="-6" width="6" height="20" rx="3" fill="#6b4a2f"/>' +
       '<rect x="-2" y="12" width="4" height="4" rx="2" fill="#f2c14e"/>' +
       '<rect x="-11" y="-10" width="22" height="6" rx="3" fill="#e8c66a"/>' +
@@ -479,7 +479,7 @@
       '</g>';
   }
   function weaponTwin() {
-    return '<g transform="translate(110,126) rotate(16)">' +
+    return '<g transform="translate(115,131) rotate(16)">' +
       '<g transform="rotate(-24)">' +
       '<rect x="-2.6" y="-4" width="5.2" height="16" rx="2.6" fill="#2f3f6b"/>' +
       '<rect x="-9" y="-8" width="18" height="5" rx="2.5" fill="#c9d6e8"/>' +
@@ -491,7 +491,7 @@
       '</g>';
   }
   function weaponPistol() {
-    return '<g transform="translate(106,124) rotate(-6)">' +
+    return '<g transform="translate(106,128) rotate(-16)">' +
       '<rect x="-2" y="0" width="10" height="22" rx="4" fill="#5a3f28"/>' +
       '<rect x="-6" y="-10" width="40" height="11" rx="4" fill="#6b7280"/>' +
       '<rect x="20" y="-8" width="22" height="7" rx="3" fill="#8b94a3"/>' +
@@ -501,7 +501,7 @@
       '</g>';
   }
   function weaponRifle() {
-    return '<g transform="translate(108,126) rotate(20)">' +
+    return '<g transform="translate(114,131) rotate(20)">' +
       '<rect x="-3" y="-10" width="7" height="26" rx="3" fill="#4a3a28"/>' +
       '<rect x="-5" y="-46" width="12" height="38" rx="3" fill="#6b7280"/>' +
       '<rect x="-2" y="-84" width="6" height="42" rx="3" fill="#8b94a3"/>' +
@@ -511,7 +511,7 @@
       '</g>';
   }
   function weaponTrident() {
-    return '<g transform="translate(108,126) rotate(14)">' +
+    return '<g transform="translate(114,131) rotate(14)">' +
       '<rect x="-2.4" y="-64" width="4.8" height="76" rx="2.4" fill="#c9a24f"/>' +
       '<path d="M-12,-64 L0,-88 L12,-64 L7,-64 L0,-78 L-7,-64 Z" fill="#f2c14e" stroke="#b8892f" stroke-width="1.2"/>' +
       '<path d="M-20,-58 L-20,-86 L-14,-86 L-14,-58 Z" fill="#f2c14e" stroke="#b8892f" stroke-width="1.2"/>' +
@@ -520,7 +520,7 @@
       '</g>';
   }
   function weaponAxe() {
-    return '<g transform="translate(108,126) rotate(14)">' +
+    return '<g transform="translate(114,131) rotate(14)">' +
       '<rect x="-2.6" y="-56" width="5.2" height="66" rx="2.6" fill="#6b4a2f"/>' +
       '<path d="M-2,-52 C-22,-48 -26,-30 -20,-18 C-12,-24 -6,-32 -2,-40 Z" fill="#c9d6e8" stroke="#8b9ab0" stroke-width="1.4"/>' +
       '<path d="M2,-52 C22,-48 26,-30 20,-18 C12,-24 6,-32 2,-40 Z" fill="#c9d6e8" stroke="#8b9ab0" stroke-width="1.4"/>' +

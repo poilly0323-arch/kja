@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=18';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=18';
-import { store, defaultLook } from './store.js?v=18';
-import { ui, josa } from './ui.js?v=18';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=18';
-import { createCharacter } from './character.js?v=18';
-import { buildWorld } from './world.js?v=18';
-import { createPlayer } from './player.js?v=18';
+import * as THREE from './vendor/three.module.js?v=19';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=19';
+import { store, defaultLook } from './store.js?v=19';
+import { ui, josa } from './ui.js?v=19';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=19';
+import { createCharacter } from './character.js?v=19';
+import { buildWorld } from './world.js?v=19';
+import { createPlayer } from './player.js?v=19';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -353,6 +353,7 @@ ui.el.setupStart.addEventListener('click', () => {
   const look = { ...ui.setupLook };
   const isFirst = !store.hasProfile;
   store.createProfile({ name, look });
+  document.body.classList.remove('no-profile');
   ui.close('setup');
   ui.close('profile');
   applyAvatar();
@@ -838,6 +839,7 @@ function startGame() {
 }
 
 function boot() {
+  document.body.classList.toggle('no-profile', !store.hasProfile);
   applyAvatar();
   ui.hud();
   ui.setSound(store.sound);

@@ -265,6 +265,8 @@ body.touch-mode .touch { display: block; }
 /* ==================================================== 첫 설정 */
 .setup-card { width: min(880px, 100%); padding: 0 0 8px; }
 #setupSheet { z-index: 70; }
+#setupSheet .setup-bg { background: rgba(9,18,32,.34); }
+body.no-profile .hud, body.no-profile .touch { opacity: 0; visibility: hidden; }
 .setup-head { text-align: center; padding: 22px 20px 6px; }
 .setup-logo { font-size: 46px; }
 .setup-head h2 { margin: 6px 0 2px; font-size: 24px; letter-spacing: -.6px; }

@@ -18,6 +18,11 @@
     }
   }
   function assert(cond, msg) { if (!cond) throw new Error(msg || '단언 실패'); }
+  function studyGrade(key, n) {
+    var g = H.HANJA_GRADES.filter(function (x) { return x.key === key; })[0];
+    for (var i = 0; i < n; i++) hp.state.learned[key + ':' + g.hanja[i].c] = 1;
+    return g;
+  }
   function eq(a, b, msg) { if (a !== b) throw new Error((msg || '값이 다름') + ' (' + a + ' ≠ ' + b + ')'); }
 
   /* ---------- 아주 작은 XML 짜임새 검사 ---------- */
@@ -77,10 +82,10 @@
   var hp = H.__hp;
 
   /* ---------- 1. 캐릭터 ---------- */
-  check('캐릭터 13명 정의', function () {
-    eq(CHARS.length, 13, '캐릭터 수');
+  check('캐릭터 14명 정의', function () {
+    eq(CHARS.length, 14, '캐릭터 수');
     var names = CHARS.map(function (c) { return c.name; }).join(',');
-    var must = ['루피', '조로', '상디', '나미', '우솝', '초파', '징베', '니코 로빈', '우타', '비비', '보니', '카이도', '빅맘'];
+    var must = ['루피', '조로', '상디', '나미', '우솝', '초파', '징베', '니코 로빈', '우타', '비비', '보니', '카이도', '빅맘', '샹크스'];
     must.forEach(function (n) { assert(names.indexOf(n) >= 0, '빠진 캐릭터: ' + n); });
     var ids = {};
     CHARS.forEach(function (c) {
@@ -88,17 +93,23 @@
       assert(c.skin && c.hair && c.hair.color && c.outfit && c.outfit.main, c.name + ' 팔레트 누락');
       assert(c.jaw && c.brow && c.eye && c.eye.style, c.name + ' 만화풍 표정 설정 누락');
     });
-    return '13명';
+    var shanks = H.characterById('shanks');
+    eq(shanks.name, '샹크스', '샹크스 이름');
+    eq(shanks.role, '사황', '샹크스 직함');
+    assert(shanks.extra.indexOf('scar') >= 0, '샹크스 흉터');
+    assert(shanks.cloak, '샹크스 선장 망토');
+    assert(shanks.hair.color.charAt(1) === 'a', '샹크스 빨간 머리');
+    return '14명';
   });
 
-  check('캐릭터 13명 SVG 렌더 + 서로 다름', function () {
+  check('캐릭터 14명 SVG 렌더 + 서로 다름 (실사화 비율)', function () {
     var sigs = {};
     CHARS.forEach(function (c) {
       var svg = H.characterSVG({ id: c.id, equip: null });
       mustBeValid(svg, c.name);
-      assert(svg.indexOf('viewBox="0 0 160 160"') > 0, c.name + ' viewBox');
+      assert(svg.indexOf('viewBox="0 0 160 240"') > 0, c.name + ' viewBox (실사화 세로 비율)');
       assert(svg.length > 3000, c.name + ' SVG가 너무 짧음 (' + svg.length + ')');
-      assert(svg.indexOf('stroke-linecap') > 0, c.name + ' 만화풍 선화 없음');
+      assert(svg.indexOf('stroke-linecap') > 0, c.name + ' 선화 없음');
       var sig = svg.replace(/\s+/g, ' ');
       assert(!sigs[sig], c.name + ' 가 다른 캐릭터와 완전히 같음');
       sigs[sig] = c.name;
@@ -123,16 +134,20 @@
     return Object.keys(styles).join(',') + ' / ' + Object.keys(eyes).join(',');
   });
 
-  check('카이도 · 빅맘 전용 장식', function () {
+  check('카이도 · 빅맘 · 샹크스 전용 장식', function () {
     var kaido = H.characterSVG({ id: 'kaido', equip: null });
     mustBeValid(kaido, '카이도');
-    assert(kaido.indexOf('M56,26 C44,18 36,4 40,-2') > 0, '카이도 뿔이 없음');
+    assert(kaido.indexOf('M66,22 C58,15 50,4 53,-2') > 0, '카이도 뿔이 없음');
     assert(kaido.indexOf('mustache') < 0, '카이도 수염 마커가 남음');
     var bigmom = H.characterSVG({ id: 'bigmom', equip: null });
     mustBeValid(bigmom, '빅맘');
     assert(bigmom.indexOf('7c1f38') > 0, '빅맘 모자가 없음');
     assert(bigmom.indexOf('jewel') < 0, '빅맘 장신구 마커가 남음');
-    return '뿔 · 이각모';
+    var shanks = H.characterSVG({ id: 'shanks', equip: null });
+    mustBeValid(shanks, '샹크스');
+    assert(shanks.indexOf('b4584a') > 0, '샹크스 세 줄 흉터가 없음');
+    assert(shanks.indexOf('1c1f26') > 0, '샹크스 망토가 없음');
+    return '뿔 · 이각모 · 흉터';
   });
 
   /* ---------- 2. 한자 데이터 ---------- */
@@ -291,7 +306,7 @@
     pets.forEach(function (it) {
       var svg = H.petOnlySVG(it.id);
       mustBeValid(svg, it.name + ' 썸네일');
-      assert(svg.indexOf('viewBox="0 86 60 68"') > 0, it.name + ' 썸네일 viewBox');
+      assert(svg.indexOf('viewBox="0 192 70 46"') > 0, it.name + ' 썸네일 viewBox');
       assert(!seen[svg], it.name + ' 썸네일이 다른 펫과 같음');
       seen[svg] = 1;
     });
@@ -307,7 +322,7 @@
     });
     var solo = H.characterSVG({ id: 'luffy', equip: null });
     var full = H.characterSVG({ id: 'luffy', equip: equip });
-    assert(full.length > solo.length * 1.3, '레이어가 충분히 얹히지 않음');
+    assert(full.length > solo.length * 1.12, '레이어가 충분히 얹히지 않음');
     return '4부위 × 11명';
   });
 
@@ -382,6 +397,7 @@
   /* ---------- 7. 배틀 ---------- */
   check('배틀: 전부 정답 → 보스 격파 · 동전 획득', function () {
     hp.state = hp.defaultState();
+    studyGrade('g8', 10);
     var before = hp.state.coins;
     var q = hp.startQuiz('g8');
     assert(q && q.questions.length === 10, '퀴즈 시작 실패');
@@ -407,6 +423,7 @@
 
   check('배틀: 오답 3번 → 하트 소진으로 종료', function () {
     hp.state = hp.defaultState();
+    studyGrade('g8', 10);
     var q = hp.startQuiz('g8');
     for (var i = 0; i < 3; i++) {
       var cur = q.questions[q.idx];
@@ -425,6 +442,7 @@
 
   check('배틀: 연속 정답 콤보 · 데미지', function () {
     hp.state = hp.defaultState();
+    studyGrade('g8', 10);
     var q = hp.startQuiz('g8');
     var hpBefore = q.bossHp;
     for (var i = 0; i < 5; i++) {
@@ -441,6 +459,7 @@
   check('배틀: 잠긴 섬은 시작 불가', function () {
     hp.state = hp.defaultState();
     hp.clearQuiz();
+    studyGrade('g6', 10);
     var q = hp.startQuiz('g6');
     assert(q === null, '잠긴 섬 퀴즈가 시작됨');
     return '차단';
@@ -462,10 +481,10 @@
     return '+' + m.reward + '🪙';
   });
 
-  check('업적 미션 5종 조건', function () {
+  check('업적 미션 6종 조건', function () {
     hp.state = hp.defaultState();
     var ids = hp.ACH_MISSIONS.map(function (m) { return m.id; });
-    eq(ids.length, 5, '업적 수');
+    eq(ids.length, 6, '업적 수');
     hp.state.stats.bosses = 1;
     assert(hp.missionReady(hp.ACH_MISSIONS[0], false), '보스 업적');
     hp.state.stats.correct = 100;
@@ -473,7 +492,10 @@
     hp.state.owned = {};
     for (var i = 0; i < 10; i++) hp.state.owned['pet_' + i] = 1;
     assert(hp.missionReady(hp.ACH_MISSIONS[2], false), '보유 업적');
-    return '5종';
+    hp.state.stats.duelWins = 1;
+    assert(hp.missionReady(hp.ACH_MISSIONS[4], false), '대결 업적');
+    eq(hp.ACH_MISSIONS[4].metric, 'duelWins', '대결 업적 기준');
+    return '6종';
   });
 
   check('미션 수령 가능 개수 표시', function () {
@@ -538,8 +560,9 @@
     hp.state.owned = { pet_lizard: 1, weapon_sword: 1, haki_haoshoku: 1, outfit_cape: 1 };
     hp.state.equip = { pet: 'pet_lizard', weapon: 'weapon_sword', haki: 'haki_haoshoku', outfit: 'outfit_cape' };
     hp.state.coins = 420;
+    studyGrade('g8', 10);
     var views = {
-      voyage: ['출항', '보스'],
+      voyage: ['STEP 1', 'STEP 2', '보스'],
       study: ['대표 한자어', '학습'],
       shop: ['동물 동료', '구매'],
       missions: ['오늘의 미션', '업적'],
@@ -582,6 +605,7 @@
 
   check('배틀 화면 · 결과 화면 렌더', function () {
     hp.state = hp.defaultState();
+    studyGrade('g8', 10);
     hp.startQuiz('g8');
     hp.setTab('voyage');
     var html = H.__els.view.innerHTML;
@@ -831,6 +855,461 @@
       assert(html.indexOf(it.name) > 0, '상점에 ' + it.name + ' 없음');
     });
     return ships.length + '장';
+  });
+
+  /* ---------- 16. 하루 30분 사용 제한 ---------- */
+  check('30분 제한 — 배지 30:00부터 1초씩 · 5분 이하 경고', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    eq(hp.DAILY_LIMIT_SEC, 1800, '하루 한도');
+    eq(hp.usageRemaining(), 1800, '처음 남은 시간');
+    eq(hp.usageClock(1800), '30:00', 'MM:SS 표기');
+    eq(hp.usageClock(59), '00:59', '한 자리 내림');
+    var badge = hp.usageBadgeHTML();
+    assert(badge.indexOf('⏱️') >= 0 && badge.indexOf('30:00') >= 0, 'HUD 배지 없음');
+    assert(badge.indexOf('timer-pill') >= 0, '배지 클래스');
+    assert(badge.indexOf('warn') < 0, '처음부터 경고색');
+    eq(hp.usageTick(), 1, '1초 카운트');
+    eq(hp.usageRemaining(), 1799, '남은 시간 1초 감소');
+    hp.usageTickBy(299);
+    eq(hp.state.dailyUsedSec, 300, '누적 300초');
+    eq(hp.usageClock(hp.usageRemaining()), '25:00', '25분 남음');
+    assert(hp.usageBadgeHTML().indexOf('warn') < 0, '25분 남았는데 경고색');
+    assert(!hp.usageLocked(), '25분 남았는데 잠김');
+    hp.usageTickBy(1200);
+    eq(hp.usageRemaining(), 300, '5분 남음');
+    eq(hp.usageClock(hp.usageRemaining()), '05:00', '05:00 표기');
+    assert(hp.usageBadgeHTML().indexOf('warn') > 0, '5분 이하인데 경고색 없음');
+    assert(!hp.usageLocked(), '아직 잠기면 안 됨');
+    var raw = H.localStorage.getItem('hanjapirate_v1');
+    assert(raw && raw.indexOf('dailyUsedSec') >= 0, '저장에 사용 시간 없음');
+    assert(raw.indexOf('"dailyUsedSec":1500') > 0, '5초마다 저장 안 됨');
+    hp.usageTickBy(3);
+    raw = H.localStorage.getItem('hanjapirate_v1');
+    assert(raw.indexOf('"dailyUsedSec":1500') > 0, '중간에는 저장하지 않아야 함');
+    eq(hp.state.dailyUsedSec, 1503, '누적 1503초');
+    assert(H.__els['hud-slot'].innerHTML.indexOf('04:5') > 0, 'HUD 배지가 갱신되지 않음');
+    return '30:00 → 04:57';
+  });
+
+  check('30분 제한 — 1800초에서 잠금 · 우회 경로 없음', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.clearQuiz();
+    hp.quitDuel();
+    hp.state.dailyUsedSec = 1799;
+    hp.usageTick();
+    eq(hp.state.dailyUsedSec, 1800, '1800초 도달');
+    assert(hp.usageLocked(), '잠기지 않음');
+    eq(hp.usageRemaining(), 0, '남은 시간 0');
+    eq(hp.usageClock(0), '00:00', '00:00 표기');
+    var modal = H.__els.limit.innerHTML;
+    assert(modal.indexOf('오늘의 30분 항해를 모두 마쳤어요') > 0, '한도 모달 없음');
+    assert(modal.indexOf('내일 00:00') > 0, '내일 안내 없음');
+    assert(modal.indexOf('data-act="limit-close"') > 0, '닫기 버튼 없음');
+    assert(modal.indexOf('data-act="start-quiz"') < 0, '모달에 우회 버튼 있음');
+    mustBeValid('<div>' + modal + '</div>', '한도 모달');
+    hp.usageTick();
+    eq(hp.state.dailyUsedSec, 1800, '한도 초과 카운트');
+    // 새 퀴즈 · 깜빡이 · 스페셜 대결 모두 막힘
+    assert(hp.startQuiz('g8') === null, '한도인데 퀴즈 시작됨');
+    hp.blinkReset();
+    eq(hp.blinkToggle(), false, '한도인데 깜빡이 재생됨');
+    eq(hp.blink.playing, false, '깜빡이 재생 상태');
+    hp.setTestVoyage(true);
+    assert(hp.startDuel('zoro') === null, '한도인데 대결 시작됨');
+    hp.setTestVoyage(false);
+    return '1800초 잠금';
+  });
+
+  check('30분 제한 — 진행 중인 배틀·대결도 즉시 멈춤', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTestVoyage(true);
+    hp.startQuiz('g8');
+    hp.state.dailyUsedSec = 1799;
+    hp.usageTick();
+    assert(hp.quiz === null, '한도 도달 시 퀴즈가 닫히지 않음');
+    hp.state.dailyUsedSec = 1799;
+    hp.startDuel('zoro');
+    assert(hp.duel, '대결 시작');
+    hp.state.dailyUsedSec = 1799;
+    hp.usageTick();
+    assert(hp.duel === null, '한도 도달 시 대결이 닫히지 않음');
+    hp.setTestVoyage(false);
+    return '즉시 종료';
+  });
+
+  check('30분 제한 — 날짜가 바뀌면 다시 30분', function () {
+    hp.state = hp.defaultState();
+    hp.state.dailyUsedSec = 1750;
+    hp.state.dailyUsedDate = '2020-01-01';
+    hp.state.daily = { date: '2020-01-01', quiz: 3, comboBest: 2, learn: 1, correct: 5, buys: 0, claimed: {} };
+    hp.save();
+    hp.load();
+    eq(hp.state.dailyUsedSec, 0, '날짜가 바뀌면 사용 시간 초기화');
+    eq(hp.state.dailyUsedDate, hp.todayKey(), '오늘 날짜로');
+    assert(!hp.usageLocked(), '새 날은 열려 있어야 함');
+    return '00:00으로 초기화';
+  });
+
+  check('처음부터 다시 시작해도 오늘 쓴 시간은 유지', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.dailyUsedSec = 640;
+    hp.state.coins = 900;
+    hp.resetAll();
+    eq(hp.state.coins, 150, '동전은 처음 값');
+    eq(hp.state.onboarded, false, '온보딩 다시');
+    eq(hp.state.dailyUsedSec, 640, '오늘 쓴 시간 유지');
+    eq(hp.state.dailyUsedDate, hp.todayKey(), '날짜 유지');
+    assert(!hp.usageLocked(), '아직 여유 있음');
+    hp.state.dailyUsedSec = 1800;
+    hp.resetAll();
+    eq(hp.state.dailyUsedSec, 1800, '한도도 유지');
+    assert(hp.usageLocked(), '리셋으로 한도가 풀림');
+    hp.state = hp.defaultState();
+    return '640초 유지';
+  });
+
+  /* ---------- 17. ⚔️ 스페셜 대결 ---------- */
+  check('스페셜 대결 — 3단계 전에는 잠김 (0/3)', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.clearQuiz();
+    hp.quitDuel();
+    assert(!hp.duelUnlocked(), '아직 잠겨 있어야 함');
+    eq(hp.duelProgress(), 0, '진행 0/3');
+    assert(hp.startDuel('zoro') === null, '잠겼는데 대결이 시작됨');
+    var card = hp.duelCardHTML();
+    assert(card.indexOf('0/3') > 0, '진행 표시 없음');
+    assert(card.indexOf('disabled') > 0, '잠긴 버튼이 아님');
+    assert(card.indexOf('해금됨') < 0, '잠겼는데 해금 표시');
+    mustBeValid('<div>' + card + '</div>', '대결 카드');
+    hp.setDuelPick(true);
+    var pick = H.__els.view.innerHTML;
+    assert(pick.indexOf('봉인이 풀리지 않았어요') > 0, '잠금 안내 없음');
+    assert(pick.indexOf('data-act="duel-start"') < 0, '잠겼는데 도전 버튼');
+    mustBeValid('<div>' + pick + '</div>', '잠긴 도전장');
+    hp.setDuelPick(false);
+    return '0/3 잠금';
+  });
+
+  check('스페셜 대결 — 8급·7급·6급 격파하면 해금 (3/3)', function () {
+    hp.state = hp.defaultState();
+    hp.gradeState('g8').clears = 1;
+    hp.gradeState('g7').clears = 1;
+    eq(hp.duelUnlocked(), false, '2단계에서는 아직 잠김');
+    hp.gradeState('g6').clears = 1;
+    eq(hp.clearedCount(), 3, '격파 단계');
+    assert(hp.duelUnlocked(), '3단계 후에도 잠김');
+    eq(hp.duelProgress(), 3, '진행 3/3');
+    var card = hp.duelCardHTML();
+    assert(card.indexOf('해금됨!') > 0, '해금 표시 없음');
+    assert(card.indexOf('도전장 펼치기') > 0, '도전 버튼 없음');
+    var d = hp.startDuel('kaido');
+    assert(d && d.rivalId === 'kaido', '카이도 대결 시작 실패');
+    eq(d.rivalName, '카이도', '상대 이름');
+    eq(d.tierLabel, '사황급', '사황급 표시');
+    hp.quitDuel();
+    hp.state = hp.defaultState();
+    return '3/3 해금';
+  });
+
+  check('스페셜 대결 — 테스트 항해로 미리보기', function () {
+    hp.state = hp.defaultState();
+    hp.setTestVoyage(true);
+    assert(hp.duelUnlocked(), '테스트 항해인데 잠김');
+    var pick = hp.duelPickHTML();
+    assert(pick.indexOf('🧪 테스트 미리보기') > 0, '미리보기 표시 없음');
+    assert(pick.indexOf('data-act="duel-start"') > 0, '도전 버튼 없음');
+    mustBeValid('<div>' + pick + '</div>', '도전장');
+    var d = hp.startDuel('zoro');
+    assert(d, '미리보기 대결 시작 실패');
+    hp.quitDuel();
+    hp.setTestVoyage(false);
+    assert(!hp.duelUnlocked(), '끄면 다시 잠김');
+    return '미리보기 시작';
+  });
+
+  check('스페셜 대결 — 라이벌 12명 · 내 캐릭터 제외 · 3단계 보상', function () {
+    hp.state = hp.defaultState();
+    hp.state.charId = 'luffy';
+    eq(hp.duelRivals().length, 12, '라이벌 수');
+    var names = hp.duelRivals().map(function (r) { return H.characterById(r.id).name; }).join(',');
+    ['조로', '나미', '상디', '카이도', '빅맘', '우타'].forEach(function (n) {
+      assert(names.indexOf(n) >= 0, n + ' 없음');
+    });
+    hp.state.charId = 'kaido';
+    var ids = hp.duelRivals().map(function (r) { return r.id; });
+    eq(ids.length, 11, '내 캐릭터 제외');
+    assert(ids.indexOf('kaido') < 0, '내 캐릭터가 라이벌에 있음');
+    var tiers = { mate: 0, warlord: 0, yonko: 0 };
+    hp.DUEL_RIVALS.forEach(function (r) { tiers[r.tier] += 1; });
+    eq(tiers.mate + tiers.warlord + tiers.yonko, 12, '티어 합');
+    assert(tiers.mate >= 4 && tiers.warlord >= 3 && tiers.yonko >= 2, '티어 분포');
+    eq(hp.duelTierOf('mate').reward, 80, '동료 해적 보상');
+    eq(hp.duelTierOf('warlord').reward, 120, '칠무해급 보상');
+    eq(hp.duelTierOf('yonko').reward, 180, '사황급 보상');
+    hp.state = hp.defaultState();
+    return '12명 · 80/120/180🪙';
+  });
+
+  check('스페셜 대결 — 1:1 승리 · 동전 · duelWins · 현상금', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTestVoyage(true);
+    hp.state.equip = { pet: 'pet_lizard', weapon: 'weapon_sword', haki: 'haki_haoshoku', outfit: 'outfit_captain', ship: null };
+    var beforeCoins = hp.state.coins;
+    var beforeBounty = hp.bountyOf(hp.state);
+    var d = hp.startDuel('zoro');
+    assert(d, '대결 시작 실패');
+    eq(d.myHp, 100, '내 HP'); eq(d.rivalHp, 100, '상대 HP');
+    eq(d.questions.length, hp.DUEL_LEN, '문제 수');
+    eq(d.timer, hp.DUEL_TIME, '제한 시간');
+    assert(hp.duelPlayerDamage() > 22, '장비 보정이 없음');
+    var guard = 0;
+    while (!d.finished && guard < 20) {
+      guard += 1;
+      hp.answerDuel(d.questions[d.idx].answer);
+      if (d.finished) break;
+      hp.nextDuelQuestion();
+    }
+    var res = hp.finishDuel();
+    assert(res.victory, '전부 정답인데 승리하지 못함');
+    assert(d.rivalHp <= 0 || res.myHp > res.rivalHp, '상대 HP');
+    eq(hp.state.stats.duelWins, 1, 'duelWins');
+    eq(hp.state.stats.duels, 1, 'duels');
+    eq(hp.state.coins, beforeCoins + res.coins, '동전 합계');
+    assert(res.coins >= 80, '동전 보상 ' + res.coins);
+    assert(hp.bountyOf(hp.state) > beforeBounty, '현상금이 오르지 않음');
+    assert(res.correct >= 3, '명중 ' + res.correct);
+    hp.quitDuel();
+    hp.setTestVoyage(false);
+    return res.correct + '명중 · +' + res.coins + '🪙';
+  });
+
+  check('스페셜 대결 — 오답·시간 초과 반격 · 패배', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTestVoyage(true);
+    hp.state.equip = { pet: null, weapon: null, haki: null, outfit: null, ship: null };
+    var d = hp.startDuel('bigmom');
+    var tier = hp.duelTierOf('yonko');
+    var myBefore = d.myHp;
+    hp.answerDuel((d.questions[d.idx].answer + 1) % 4);
+    eq(d.myHp, myBefore - tier.rivalDmg, '오답 반격 피해');
+    hp.nextDuelQuestion();
+    var my2 = d.myHp;
+    eq(d.timer, hp.DUEL_TIME, '새 문제 타이머');
+    for (var i = 0; i < hp.DUEL_TIME; i++) hp.duelTick();
+    assert(d.answered, '시간 초과가 처리되지 않음');
+    eq(d.myHp, my2 - tier.rivalDmg, '시간 초과 피해');
+    var guard = 0;
+    while (!d.finished && guard < 20) {
+      guard += 1;
+      if (!d.answered) hp.answerDuel((d.questions[d.idx].answer + 1) % 4);
+      else hp.nextDuelQuestion();
+    }
+    var res = hp.finishDuel();
+    assert(!res.victory, '오답만으로 승리함');
+    eq(res.bonus, 0, '패배 보너스');
+    eq(hp.state.stats.duelWins, 0, 'duelWins 0');
+    eq(res.myHp, 0, '내 HP 0');
+    hp.quitDuel();
+    hp.setTestVoyage(false);
+    return '반격 · 패배';
+  });
+
+  check('스페셜 대결 화면 — 1:1 무대 · HP 바 · 타이머', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTestVoyage(true);
+    hp.state.charId = 'luffy';
+    hp.state.equip = { pet: null, weapon: 'weapon_sword', haki: null, outfit: null, ship: null };
+    hp.startDuel('kaido');
+    hp.setTab('voyage');
+    var html = H.__els.view.innerHTML;
+    assert(html.indexOf('duel-arena') > 0, '1:1 무대 없음');
+    assert((html.match(/duel-side/g) || []).length >= 2, '양쪽 진영 없음');
+    assert(html.indexOf('duel-vs') > 0, 'VS 없음');
+    eq((html.match(/hpbar duel-hp/g) || []).length, 2, 'HP 바 2개');
+    assert(html.indexOf('100/100') > 0, 'HP 수치 없음');
+    assert(html.indexOf('duelTimer') > 0, '타이머 없음');
+    assert(html.indexOf('10초') > 0, '제한 시간 표시 없음');
+    assert(html.indexOf('choices') > 0, '보기 없음');
+    assert(html.indexOf('viewBox="0 0 160 240"') > 0, '캐릭터 그림 없음');
+    mustBeValid('<div>' + html + '</div>', '대결 화면');
+    hp.answerDuel(hp.duel.questions[0].answer);
+    hp.render();
+    var after = H.__els.view.innerHTML;
+    assert(after.indexOf('해적 명검') > 0, '무기 공격 문구가 없음');
+    assert(after.indexOf('피해') > 0, '피해 표시 없음');
+    mustBeValid('<div>' + after + '</div>', '대결 정답 화면');
+    var q = hp.duel;
+    var guard = 0;
+    while (!q.finished && guard < 20) {
+      guard += 1;
+      if (!q.answered) hp.answerDuel(q.questions[q.idx].answer);
+      else hp.nextDuelQuestion();
+    }
+    hp.finishDuel();
+    hp.render();
+    var res = H.__els.view.innerHTML;
+    assert(res.indexOf('획득 동전') > 0, '동전 결과 없음');
+    assert(res.indexOf('대결 승리') > 0, '대결 승리 수 없음');
+    mustBeValid('<div>' + res + '</div>', '대결 결과');
+    hp.quitDuel();
+    hp.setTestVoyage(false);
+    hp.state = hp.defaultState();
+    return '무대 + 결과';
+  });
+
+  check('항해 화면에 스페셜 대결 카드', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTab('voyage');
+    var html = H.__els.view.innerHTML;
+    assert(html.indexOf('스페셜 대결') > 0, '대결 카드 없음');
+    assert(html.indexOf('duel-card') > 0, '카드 클래스 없음');
+    mustBeValid('<div>' + html + '</div>', '항해 화면');
+    return '카드 표시';
+  });
+
+
+  /* ---------- 18. STEP 1 공부 → STEP 2 시험 ---------- */
+  check('STEP 1 — 공부 10자를 채워야 STEP 2 시험이 열림', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.clearQuiz();
+    eq(hp.STUDY_NEED, 10, '공부 목표');
+    eq(hp.step1Count('g8'), 0, '처음 공부');
+    assert(!hp.step1Done('g8'), '처음부터 STEP 1 완료');
+    assert(!hp.examReady('g8'), '처음부터 시험 가능');
+    assert(hp.startQuiz('g8') === null, '공부 없이 시험 시작됨');
+    studyGrade('g8', 9);
+    eq(hp.step1Count('g8'), 9, '9자');
+    assert(!hp.examReady('g8'), '9자인데 시험 가능');
+    assert(hp.startQuiz('g8') === null, '9자인데 시험 시작됨');
+    studyGrade('g8', 10);
+    assert(hp.step1Done('g8'), '10자인데 STEP 1 미완료');
+    assert(hp.examReady('g8'), '10자인데 시험 불가');
+    var q = hp.startQuiz('g8');
+    assert(q, '10자 후 시험 시작 실패');
+    hp.clearQuiz();
+    hp.state = hp.defaultState();
+    return '9자 잠금 → 10자 해금';
+  });
+
+  check('STEP — 테스트 항해는 공부를 건너뛰고 시험', function () {
+    hp.state = hp.defaultState();
+    hp.clearQuiz();
+    hp.setTestVoyage(true);
+    assert(hp.examReady('g6'), '테스트 항해인데 시험 불가');
+    var q = hp.startQuiz('g6');
+    assert(q && q.grade === 'g6', '테스트 항해 출항 실패');
+    hp.clearQuiz();
+    hp.setTestVoyage(false);
+    assert(hp.startQuiz('g6') === null, '테스트 껐는데 시험 가능');
+    hp.state = hp.defaultState();
+    return '잠금 무시';
+  });
+
+  check('STEP 화면 — 진행 카드와 1탭 공부 버튼', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    studyGrade('g8', 4);
+    hp.setTab('voyage');
+    var html = H.__els.view.innerHTML;
+    assert(html.indexOf('STEP 1') > 0 && html.indexOf('STEP 2') > 0, 'STEP 표시 없음');
+    assert(html.indexOf('4/10') > 0, '공부 진행 표시 없음');
+    assert(html.indexOf('공부 4/10 완료 후 시험 가능') > 0, '잠금 안내 없음');
+    assert(html.indexOf('data-act="study-go"') > 0, '1탭 공부 버튼 없음');
+    assert(html.indexOf('data-act="start-quiz"') < 0, '공부 전인데 시험 버튼');
+    mustBeValid('<div>' + html + '</div>', 'STEP 화면');
+    studyGrade('g8', 10);
+    hp.render();
+    var html2 = H.__els.view.innerHTML;
+    assert(html2.indexOf('시험 보기') > 0, 'STEP 2 버튼 없음');
+    assert(html2.indexOf('data-act="start-quiz"') > 0, '시험 버튼 없음');
+    mustBeValid('<div>' + html2 + '</div>', 'STEP 2 화면');
+    hp.setTab('study');
+    var st = H.__els.view.innerHTML;
+    assert(st.indexOf('STEP 1 · 공부') > 0, '공부 화면 배너 없음');
+    assert(st.indexOf('시험 볼 준비 완료') > 0, '준비 완료 안내 없음');
+    mustBeValid('<div>' + st + '</div>', '공부 화면');
+    hp.state = hp.defaultState();
+    return '4/10 → 10/10';
+  });
+
+  /* ---------- 19. 전체화면 뇌새김 ---------- */
+  check('뇌새김 — 화면을 꽉 채우는 전체화면 암기장', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setStudyGrade('g8');
+    hp.blinkReset();
+    var r = hp.openNeukim('g8');
+    assert(r && r.open, '뇌새김 열기 실패');
+    var html = H.__els.neukim.innerHTML;
+    assert(html.indexOf('nk-card') > 0, '카드 없음');
+    assert(html.indexOf('nk-pic') > 0, '상형 그림 없음');
+    assert(html.indexOf('viewBox="0 0 100 100"') > 0, '상형 SVG 없음');
+    assert(html.indexOf('nk-hanja') > 0, '한자 없음');
+    assert(html.indexOf('날 일') > 0, '훈음 없음');
+    assert(html.indexOf('둥근 해의 모양') > 0, '유래 설명 없음');
+    assert(html.indexOf('日本') > 0, '대표 단어 없음');
+    assert(html.indexOf('1 / 20') > 0, '진행 표시 없음');
+    assert(html.indexOf('data-act="nk-close"') > 0, '닫기 버튼 없음');
+    assert(html.indexOf('data-act="nk-learn"') > 0, '외웠어요 버튼 없음');
+    assert(html.indexOf('data-act="nk-speed"') > 0, '속도 조절 없음');
+    assert(html.indexOf('data-act="nk-prev"') > 0 && html.indexOf('data-act="nk-next"') > 0, '이전/다음 없음');
+    assert(html.indexOf('data-act="nk-play"') > 0, '재생 버튼 없음');
+    mustBeValid('<div>' + html + '</div>', '뇌새김 화면');
+    return '1/20 · 그림·한자·훈음';
+  });
+
+  check('뇌새김 — 자동 깜빡이 · 이동 · 외웠어요', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setStudyGrade('g8');
+    hp.blinkReset();
+    hp.openNeukim('g8');
+    eq(hp.blinkToggle(), true, '자동 시작');
+    eq(hp.blinkStep(), 1, '그림→한자');
+    assert(H.__els.neukim.innerHTML.indexOf('nk-hanja-wrap on') > 0, '한자 단계 강조 없음');
+    eq(hp.blinkStep(), 2, '한자→훈음');
+    assert(H.__els.neukim.innerHTML.indexOf('nk-hun-wrap on') > 0, '훈음 단계 강조 없음');
+    hp.blinkToggle();
+    eq(hp.blink.playing, false, '일시정지');
+    hp.blinkGo(1);
+    hp.neukimRefresh();
+    assert(H.__els.neukim.innerHTML.indexOf('2 / 20') > 0, '다음 글자로 안 넘어감');
+    hp.neukimSwipe(-70);
+    assert(H.__els.neukim.innerHTML.indexOf('3 / 20') > 0, '스와이프로 다음 글자 실패');
+    hp.neukimSwipe(70);
+    assert(H.__els.neukim.innerHTML.indexOf('2 / 20') > 0, '스와이프로 이전 글자 실패');
+    var before = hp.state.coins;
+    var r = hp.blinkLearnAndNext();
+    assert(r.ok && r.fresh, '외웠어요 실패');
+    eq(hp.state.coins, before + 3, '학습 보상');
+    hp.neukimRefresh();
+    assert(H.__els.neukim.innerHTML.indexOf('3 / 20') > 0, '외웠어요 후 다음 글자');
+    hp.closeNeukim();
+    assert(!hp.neukim.open, '닫기 실패');
+    eq(H.__els.neukim.innerHTML, '', '오버레이 비우기');
+    hp.state = hp.defaultState();
+    return '그림→한자→훈음 · 이동 · +3🪙';
+  });
+
+  check('뇌새김 — 오늘 30분을 다 쓰면 열리지 않음', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.dailyUsedSec = 1800;
+    var r = hp.openNeukim('g8');
+    assert(r === null, '한도인데 뇌새김 열림');
+    assert(!hp.neukim.open, '열림 상태');
+    hp.state = hp.defaultState();
+    return '차단';
   });
 
   /* ---------- 마무리 ---------- */

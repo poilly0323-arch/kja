@@ -10,10 +10,21 @@
   var HIT = 12;
   var COIN_PER_CORRECT = 3;
   var COIN_BOSS = 40;
+  var DAILY_LIMIT_SEC = 1800;   // 하루 30분 = 1,800초
+  var DUEL_UNLOCK = 3;          // 3단계(8급·7급·6급) 격파 시 스페셜 대결 해금
+  var DUEL_HP = 100;
+  var DUEL_BASE_DMG = 22;
+  var DUEL_TIME = 10;           // 문제당 10초
+  var DUEL_LEN = 8;             // 한 판 8문제
+  var DUEL_HIT_COINS = 5;       // 명중 1회당 동전
+  var STUDY_NEED = 10;          // STEP 1 — 급수당 10자를 외워야 시험(보스 배틀)이 열립니다
 
   var state = null;
   var quiz = null;          // 진행 중인 배틀
-  var ui = { tab: 'voyage', studyGrade: 'g8', shopCat: 'all', pickChar: null, studyMode: 'cards' };
+  var duel = null;          // 진행 중인 스페셜 1:1 대결
+  var usage = { timer: null };  // 하루 30분 사용 시간 재는 시계
+  var neukim = { open: false };  // 전체화면 뇌새김 암기
+  var ui = { tab: 'voyage', studyGrade: 'g8', shopCat: 'all', pickChar: null, studyMode: 'cards', duelPick: false };
 
   /* ---------------- 깜빡이 공부 ---------------- */
   var PHASES = ['pic', 'hanja', 'hun'];
@@ -36,7 +47,7 @@
     var cleared = 0;
     for (var k in st.grades) if (st.grades[k] && st.grades[k].clears) cleared += 1;
     return 1000000 + (st.stats.learnedTotal || 0) * 250000 + (st.stats.bosses || 0) * 1500000 +
-      (st.stats.correct || 0) * 15000 + cleared * 800000;
+      (st.stats.correct || 0) * 15000 + cleared * 800000 + (st.stats.duelWins || 0) * 3000000;
   }
   function mulberry32(a) {
     return function () {
@@ -73,8 +84,10 @@
       island: 'g8',
       testVoyage: false,
       blinkSpeed: 1500,
-      stats: { correct: 0, wrong: 0, quizzes: 0, bestCombo: 0, bosses: 0, purchases: 0, learnedTotal: 0 },
+      stats: { correct: 0, wrong: 0, quizzes: 0, bestCombo: 0, bosses: 0, purchases: 0, learnedTotal: 0, duels: 0, duelWins: 0 },
       daily: { date: todayKey(), quiz: 0, comboBest: 0, learn: 0, correct: 0, buys: 0, claimed: {} },
+      dailyUsedSec: 0,
+      dailyUsedDate: todayKey(),
       claimedAch: {},
       sound: true
     };
@@ -100,6 +113,10 @@
       out.daily = { date: todayKey(), quiz: 0, comboBest: 0, learn: 0, correct: 0, buys: 0, claimed: {} };
     }
     out.daily.claimed = out.daily.claimed || {};
+    // 하루 30분 사용 시간 — 날짜가 바뀌면 0부터 다시 잽니다
+    if (typeof out.dailyUsedSec !== 'number' || !isFinite(out.dailyUsedSec) || out.dailyUsedSec < 0) out.dailyUsedSec = 0;
+    out.dailyUsedSec = Math.min(DAILY_LIMIT_SEC, Math.round(out.dailyUsedSec));
+    if (out.dailyUsedDate !== todayKey()) { out.dailyUsedSec = 0; out.dailyUsedDate = todayKey(); }
     return out;
   }
 
@@ -149,10 +166,117 @@
     for (var k in state.grades) if (state.grades[k] && state.grades[k].clears) n += 1;
     return n;
   }
+  function step1Count(key) { return learnedIn(key); }
+  function step1Done(key) { return learnedIn(key) >= STUDY_NEED; }
+  function examReady(key) {
+    if (!isUnlocked(key)) return false;
+    return !!state.testVoyage || step1Done(key);
+  }
   function ownedCount() {
     var n = 0;
     for (var k in state.owned) if (state.owned[k]) n += 1;
     return n;
+  }
+  function josa(word, withBatchim, withoutBatchim) {
+    var s = String(word);
+    if (!s.length) return s + withoutBatchim;
+    var code = s.charCodeAt(s.length - 1);
+    var hasBatchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+    return s + (hasBatchim ? withBatchim : withoutBatchim);
+  }
+
+  /* ---------------- 하루 30분 사용 제한 ---------------- */
+  function usageUsed() { return state && state.dailyUsedSec ? state.dailyUsedSec : 0; }
+  function usageRemaining() { return Math.max(0, DAILY_LIMIT_SEC - usageUsed()); }
+  function usageLocked() { return usageUsed() >= DAILY_LIMIT_SEC; }
+  function usageClock(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    return pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+  }
+  function usageBadgeHTML() {
+    var left = usageRemaining();
+    return '<span class="timer-pill' + (left <= 300 ? ' warn' : '') + '" title="오늘 남은 시간">⏱️ <b>' + usageClock(left) + '</b></span>';
+  }
+  function usageRefresh() {
+    if (typeof document === 'undefined') { return; }
+    var hud = document.getElementById('hud-slot');
+    if (hud) hud.innerHTML = hudHTML();
+  }
+  function usageTick() {
+    if (!state || !state.onboarded) return null;
+    if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return null;
+    if (usageLocked()) { usageStop(); return null; }
+    state.dailyUsedSec = usageUsed() + 1;
+    if (state.dailyUsedSec % 5 === 0) save();
+    if (usageLocked()) { save(); onUsageLimit(); }
+    else usageRefresh();
+    return state.dailyUsedSec;
+  }
+  function usageTickBy(n) {
+    var left = n || 1;
+    var last = null;
+    while (left > 0) {
+      var v = usageTick();
+      if (v === null) break;
+      last = v;
+      left -= 1;
+    }
+    return last;
+  }
+  function usageStart() {
+    usageStop();
+    if (typeof setInterval !== 'function') return null;
+    usage.timer = setInterval(usageTick, 1000);
+    return usage.timer;
+  }
+  function usageStop() {
+    if (usage.timer !== null && typeof clearInterval === 'function') clearInterval(usage.timer);
+    usage.timer = null;
+  }
+  function limitModalHTML() {
+    return '<div class="limit-card">' +
+      '<div class="limit-ico">⏱️</div>' +
+      '<h2>오늘의 30분 항해를 모두 마쳤어요!</h2>' +
+      '<p>눈을 쉬게 해 주고 내일 00:00에 다시 출항해요 🌙</p>' +
+      '<div class="limit-bar"><i style="width:100%"></i></div>' +
+      '<p class="limit-sub">오늘 쓴 시간 <b>30:00</b> / 30:00 · 자정에 30분이 다시 채워져요</p>' +
+      '<button class="btn btn-gold btn-big" data-act="limit-close">🫧 알겠어요</button>' +
+      '</div>';
+  }
+  function openLimitModal() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('limit');
+    if (!el) return;
+    el.innerHTML = limitModalHTML();
+    el.classList.add('open');
+  }
+  function closeLimitModal() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('limit');
+    if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+  }
+  function onUsageLimit() {
+    usageStop();
+    if (blink.playing) { blink.playing = false; blinkTimerStop(); }
+    quiz = null;
+    if (duel) { duelTimerStop(); duel = null; }
+    closeLimitModal();
+    render();
+    openLimitModal();
+  }
+  function resetAll() {
+    var used = usageUsed();
+    var day = state && state.dailyUsedDate ? state.dailyUsedDate : todayKey();
+    state = defaultState();
+    state.onboarded = false;
+    state.dailyUsedSec = day === todayKey() ? used : 0;
+    state.dailyUsedDate = todayKey();
+    quiz = null;
+    if (duel) { duelTimerStop(); }
+    duel = null;
+    ui.duelPick = false;
+    save();
+    return state;
   }
 
   /* ---------------- 퀴즈 만들기 ---------------- */
@@ -281,6 +405,7 @@
     { id: 'a_learn50', name: '한자 수집가', desc: '한자 50자 학습', reward: 150, metric: 'learnedTotal', target: 50 },
     { id: 'a_own10', name: '꾸미기 달인', desc: '상점 아이템 10개 보유', reward: 200, metric: 'owned', target: 10 },
     { id: 'a_correct100', name: '백발백중', desc: '누적 정답 100개', reward: 250, metric: 'correct', target: 100 },
+    { id: 'a_duel1', name: '해적 대결 승리', desc: '스페셜 대결에서 1승', reward: 200, metric: 'duelWins', target: 1 },
     { id: 'a_islands', name: '대항해시대', desc: '6개 섬 모두 정복', reward: 300, metric: 'islands', target: 6 }
   ];
 
@@ -295,6 +420,7 @@
       case 'learnedTotal': return state.stats.learnedTotal;
       case 'owned': return ownedCount();
       case 'correct': return state.stats.correct;
+      case 'duelWins': return state.stats.duelWins || 0;
       case 'islands': return clearedCount();
       default: return 0;
     }
@@ -427,11 +553,14 @@
     if (stage) stage.innerHTML = blinkStageHTML();
     var ph = typeof document !== 'undefined' ? document.querySelector('.blink-phases') : null;
     if (ph) ph.innerHTML = blinkPhaseDotsHTML();
+    if (typeof neukimRefresh === 'function') neukimRefresh();
     return blink.phase;
   }
   function blinkToggle() {
+    if (!blink.playing && usageLocked()) { openLimitModal(); return false; }
     blink.playing = !blink.playing;
     if (blink.playing) blinkTimerStart(); else blinkTimerStop();
+    neukimRefresh();
     return blink.playing;
   }
   function blinkGo(delta) {
@@ -439,6 +568,13 @@
     blink.idx = (blink.idx + delta + n) % n;
     blink.phase = 0;
     return blink.idx;
+  }
+  function blinkLearnAndNext() {
+    var r = blinkLearn();
+    var n = blinkList().length;
+    if (blink.idx < n - 1) blink.idx += 1;
+    blink.phase = 0;
+    return r;
   }
   function blinkSetSpeed(ms) {
     var ok = false;
@@ -462,9 +598,88 @@
     return { ok: true, fresh: false, msg: '이미 도감에 있는 글자예요.' };
   }
 
+  /* ---------------- 전체화면 뇌새김 암기 ---------------- */
+  function neukimHTML() {
+    var g = blinkGrade();
+    var h = blinkItem();
+    var n = blinkList().length;
+    var act = PHASES[blink.phase];
+    var learned = !!state.learned[g.key + ':' + h.c];
+    var speeds = BLINK_SPEEDS.map(function (sp) {
+      return '<button class="nk-speed' + (blink.speed === sp.ms ? ' on' : '') + '" data-act="nk-speed" data-ms="' + sp.ms + '">' + sp.label + '</button>';
+    }).join('');
+    return '<div class="nk-card">' +
+      '<div class="nk-head">' +
+      '<span class="nk-grade" style="--g:' + g.color + '">' + g.label + ' · 뇌새김</span>' +
+      '<span class="nk-count">' + (blink.idx + 1) + ' / ' + n + '</span>' +
+      '<button class="nk-x" data-act="nk-close" aria-label="닫기">✕ 닫기</button>' +
+      '</div>' +
+      '<div class="nk-prog"><i style="width:' + Math.round((blink.idx + 1) / n * 100) + '%"></i></div>' +
+      '<div class="nk-stage">' +
+      '<div class="nk-block nk-pic' + (act === 'pic' ? ' on' : '') + '">' + h.pic + '</div>' +
+      '<div class="nk-block nk-hanja-wrap' + (act === 'hanja' ? ' on' : '') + '">' +
+      '<span class="nk-hanja">' + h.c + '</span></div>' +
+      '<div class="nk-block nk-hun-wrap' + (act === 'hun' ? ' on' : '') + '">' +
+      '<b class="nk-hun">' + esc(h.h) + '</b><span class="nk-st">' + h.st + '획</span></div>' +
+      '<p class="nk-origin">📜 ' + esc(h.origin || '') + '</p>' +
+      '<div class="nk-words">' + h.w.map(function (w) {
+        return '<span><b>' + w[0] + '</b><i>' + w[1] + '</i></span>';
+      }).join('') + '</div>' +
+      '</div>' +
+      '<div class="nk-phases">' + PHASES.map(function (ph, i) {
+        return '<span class="nk-phase' + (i === blink.phase ? ' on' : '') + '">' + PHASE_LABEL[ph] + '</span>';
+      }).join('<span class="nk-sep">→</span>') + '</div>' +
+      '<div class="nk-ctrl">' +
+      '<button class="nk-nav" data-act="nk-prev" aria-label="이전 글자">◀</button>' +
+      '<button class="nk-play" data-act="nk-play">' + (blink.playing ? '⏸ 일시정지' : '▶ 자동 깜빡이') + '</button>' +
+      '<button class="nk-nav" data-act="nk-next" aria-label="다음 글자">▶</button>' +
+      '</div>' +
+      '<div class="nk-foot">' +
+      '<div class="nk-speeds">' + speeds + '</div>' +
+      '<button class="nk-learn' + (learned ? ' done' : '') + '" data-act="nk-learn">' + (learned ? '✓ 외운 글자' : '⭕ 외웠어요!') + '</button>' +
+      '</div>' +
+      '</div>';
+  }
+  function neukimRefresh() {
+    if (typeof document === 'undefined' || !neukim.open) return;
+    var el = document.getElementById('neukim');
+    if (el) el.innerHTML = neukimHTML();
+  }
+  function openNeukim(key) {
+    if (key) ui.studyGrade = key;
+    if (!isUnlocked(ui.studyGrade)) return null;
+    if (usageLocked()) { openLimitModal(); return null; }
+    neukim.open = true;
+    blink.phase = 0;
+    if (typeof document === 'undefined') return neukim;
+    var el = document.getElementById('neukim');
+    if (el) { el.innerHTML = neukimHTML(); el.classList.add('open'); }
+    document.body.classList.add('nk-lock');
+    return neukim;
+  }
+  function closeNeukim() {
+    neukim.open = false;
+    blink.playing = false;
+    blinkTimerStop();
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('neukim');
+    if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+    document.body.classList.remove('nk-lock');
+    render();
+  }
+  function neukimSwipe(dx) {
+    if (!neukim.open) return null;
+    if (Math.abs(dx) < 40) return null;
+    blinkGo(dx < 0 ? 1 : -1);
+    neukimRefresh();
+    return blink.idx;
+  }
+
   /* ---------------- 퀴즈 진행 ---------------- */
   function startQuiz(gradeKey) {
     if (!isUnlocked(gradeKey)) return null;
+    if (!examReady(gradeKey)) return null;
+    if (usageLocked()) { openLimitModal(); return null; }
     var g = gradeOf(gradeKey);
     quiz = {
       grade: gradeKey,
@@ -542,6 +757,241 @@
     return quiz.result;
   }
 
+  /* ---------------- ⚔️ 스페셜 스테이지: 다른 해적과 1:1 대결 ---------------- */
+  var DUEL_TIERS = {
+    mate: { key: 'mate', label: '동료 해적', reward: 80, rivalDmg: 14, color: '#3f9a5a' },
+    warlord: { key: 'warlord', label: '칠무해급', reward: 120, rivalDmg: 20, color: '#2d6b96' },
+    yonko: { key: 'yonko', label: '사황급', reward: 180, rivalDmg: 26, color: '#c0392b' }
+  };
+
+  var DUEL_RIVALS = [
+    { id: 'zoro', tier: 'mate', taunt: '삼도류로 승부다!' },
+    { id: 'nami', tier: 'mate', taunt: '항해술로 이겨 줄게.' },
+    { id: 'usopp', tier: 'mate', taunt: '용감한 저격수답게 한 방에!' },
+    { id: 'chopper', tier: 'mate', taunt: '의사로서 널 치료해 줄게!' },
+    { id: 'vivi', tier: 'mate', taunt: '사막의 왕녀를 얕보지 마!' },
+    { id: 'bonney', tier: 'mate', taunt: '배가 부르면 힘도 세져!' },
+    { id: 'sanji', tier: 'warlord', taunt: '발차기 한 방이면 충분해.' },
+    { id: 'robin', tier: 'warlord', taunt: '고고학자의 지식을 보여 줄게.' },
+    { id: 'jinbe', tier: 'warlord', taunt: '바다를 아는 자가 이긴다.' },
+    { id: 'uta', tier: 'warlord', taunt: '노래로 널 잠재워 줄게!' },
+    { id: 'kaido', tier: 'yonko', taunt: '하늘을 나는 사황 앞에 무릎 꿇어라.' },
+    { id: 'bigmom', tier: 'yonko', taunt: '혼혼 열매의 여왕이 직접 상대해 주마.' }
+  ];
+
+  var WEAPON_VERB = {
+    weapon_sword: '해적 명검으로 바람을 가르며',
+    weapon_twin: '쌍검을 회전시켜',
+    weapon_pistol: '권총을 뽑아 겨누고',
+    weapon_rifle: '저격총을 조준해',
+    weapon_trident: '황금 삼지창을 휘둘러',
+    weapon_axe: '해적 도끼를 내리치고'
+  };
+  var HAKI_VERB = {
+    haki_buso: '팔에 무장색을 두르고',
+    haki_kenbun: '견문색으로 기척을 읽고',
+    haki_haoshoku: '패왕색 번개를 터뜨리며'
+  };
+
+  function duelTierOf(key) { return DUEL_TIERS[key] || DUEL_TIERS.mate; }
+  function duelRivalInfo(id) {
+    for (var i = 0; i < DUEL_RIVALS.length; i++) if (DUEL_RIVALS[i].id === id) return DUEL_RIVALS[i];
+    return null;
+  }
+  function duelUnlocked() { return !!state.testVoyage || clearedCount() >= DUEL_UNLOCK; }
+  function duelProgress() { return Math.min(DUEL_UNLOCK, clearedCount()); }
+  function duelRivals() {
+    return DUEL_RIVALS.filter(function (r) { return r.id !== state.charId; });
+  }
+  function duelPool() {
+    var keys = ['g8', 'g7', 'g6'].filter(function (k) { return isUnlocked(k); });
+    return keys.length ? keys : ['g8'];
+  }
+  function makeDuelQuestions(n, rnd) {
+    var pool = duelPool();
+    var types = ['hun', 'hanja', 'sound', 'hun', 'hanja', 'sound', 'hun', 'hanja'];
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var gk = pool[Math.floor(rnd() * pool.length)];
+      var g = gradeOf(gk);
+      var item = g.hanja[Math.floor(rnd() * g.hanja.length)];
+      out.push(makeQuestion(gk, item, types[i % types.length], rnd));
+    }
+    return out;
+  }
+  function duelPlayerDamage() {
+    var d = DUEL_BASE_DMG;
+    if (state.equip.weapon) d += 8;
+    if (state.equip.haki) d += 6;
+    if (state.equip.pet) d += 2;
+    if (state.equip.outfit) d += 1;
+    return d;
+  }
+  function duelAttackLine(dmg) {
+    var bits = [];
+    if (state.equip.haki && HAKI_VERB[state.equip.haki]) bits.push(HAKI_VERB[state.equip.haki]);
+    if (state.equip.weapon && WEAPON_VERB[state.equip.weapon]) bits.push(WEAPON_VERB[state.equip.weapon]);
+    if (!bits.length) bits.push('맨주먹을 쥐고');
+    var pet = state.equip.pet ? window.shopItem(state.equip.pet) : null;
+    return '⚔️ ' + bits.join(' ') + ' ' + josa(duel.rivalName, '을', '를') + ' 덮쳤어요! ' + dmg + ' 피해' +
+      (pet ? ' · ' + pet.name + '도 함께 달려들었어요.' : '');
+  }
+  function duelPushLog(line) {
+    if (!duel) return;
+    duel.log.push(line);
+    if (duel.log.length > 2) duel.log.shift();
+  }
+
+  function startDuel(rivalId) {
+    if (!duelUnlocked()) return null;
+    if (usageLocked()) { openLimitModal(); return null; }
+    var info = duelRivalInfo(rivalId);
+    if (!info) return null;
+    if (rivalId === state.charId) return null;
+    var c = window.characterById(rivalId);
+    var tier = duelTierOf(info.tier);
+    var rnd = mulberry32(Date.now() % 2147483647);
+    duel = {
+      rivalId: rivalId, rivalName: c.name, rivalRole: c.role, tier: tier.key, tierLabel: tier.label,
+      rivalHp: DUEL_HP, myHp: DUEL_HP, idx: 0, answered: false, finished: false, victory: false,
+      correct: 0, wrong: 0, combo: 0, bestCombo: 0, coins: 0, timer: DUEL_TIME,
+      lastOk: null, log: [], result: null, interval: null,
+      questions: makeDuelQuestions(DUEL_LEN, rnd)
+    };
+    ui.tab = 'voyage';
+    ui.duelPick = false;
+    duelTimerStart();
+    return duel;
+  }
+
+  function duelTimerStart() {
+    duelTimerStop();
+    if (!duel || duel.finished || duel.answered) return null;
+    if (typeof setInterval !== 'function') return null;
+    duel.interval = setInterval(function () { duelTick(); }, 1000);
+    return duel.interval;
+  }
+  function duelTimerStop() {
+    if (duel && duel.interval !== null && typeof clearInterval === 'function') clearInterval(duel.interval);
+    if (duel) duel.interval = null;
+  }
+  function updateDuelTimer() {
+    if (typeof document === 'undefined' || !duel) return;
+    var el = document.getElementById('duelTimer');
+    if (!el) return;
+    el.textContent = '⏱️ ' + duel.timer + '초';
+    if (duel.timer <= 3) el.classList.add('warn'); else el.classList.remove('warn');
+  }
+  function duelTick() {
+    if (!duel || duel.finished || duel.answered) return null;
+    if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return duel.timer;
+    duel.timer -= 1;
+    if (duel.timer <= 0) {
+      duel.timer = 0;
+      duelTimeUp();
+    }
+    updateDuelTimer();
+    return duel.timer;
+  }
+  function duelTimeUp() {
+    if (!duel || duel.finished || duel.answered) return null;
+    var tier = duelTierOf(duel.tier);
+    duel.answered = true;
+    duel.lastOk = false;
+    duel.wrong += 1;
+    duel.combo = 0;
+    duel.myHp = Math.max(0, duel.myHp - tier.rivalDmg);
+    duelPushLog('⌛ 시간 초과! ' + duel.rivalName + '의 반격에 ' + tier.rivalDmg + ' 피해를 입었어요.');
+    duelRoundEnd();
+    return duel.myHp;
+  }
+  function duelRoundEnd() {
+    if (!duel) return null;
+    duelTimerStop();
+    if (duel.rivalHp <= 0) { duel.finished = true; duel.victory = true; }
+    else if (duel.myHp <= 0) { duel.finished = true; duel.victory = false; }
+    else if (duel.idx >= duel.questions.length - 1) {
+      duel.finished = true;
+      duel.victory = duel.myHp > duel.rivalHp;
+    }
+    save();
+    return { finished: duel.finished, victory: duel.victory };
+  }
+
+  function answerDuel(index) {
+    if (!duel || duel.finished || duel.answered) return null;
+    var q = duel.questions[duel.idx];
+    var ok = index === q.answer;
+    var tier = duelTierOf(duel.tier);
+    duel.answered = true;
+    duelTimerStop();
+    var dmg = 0;
+    if (ok) {
+      dmg = duelPlayerDamage();
+      duel.correct += 1;
+      duel.combo += 1;
+      if (duel.combo > duel.bestCombo) duel.bestCombo = duel.combo;
+      duel.rivalHp = Math.max(0, duel.rivalHp - dmg);
+      duel.coins += DUEL_HIT_COINS;
+      state.coins += DUEL_HIT_COINS;
+      state.stats.correct += 1;
+      state.daily.correct += 1;
+      if (duel.bestCombo > state.stats.bestCombo) state.stats.bestCombo = duel.bestCombo;
+      if (duel.bestCombo > state.daily.comboBest) state.daily.comboBest = duel.bestCombo;
+      duelPushLog(duelAttackLine(dmg));
+    } else {
+      duel.wrong += 1;
+      duel.combo = 0;
+      duel.myHp = Math.max(0, duel.myHp - tier.rivalDmg);
+      state.stats.wrong += 1;
+      duelPushLog('❌ 아쉬워요! ' + duel.rivalName + '의 반격에 ' + tier.rivalDmg + ' 피해!');
+    }
+    duel.lastOk = ok;
+    var end = duelRoundEnd();
+    return { ok: ok, dmg: dmg, explain: q.explain, finished: end.finished };
+  }
+
+  function nextDuelQuestion() {
+    if (!duel) return null;
+    if (duel.finished) return finishDuel();
+    duel.idx += 1;
+    duel.answered = false;
+    duel.lastOk = null;
+    duel.timer = DUEL_TIME;
+    duelTimerStart();
+    return duel;
+  }
+
+  function finishDuel() {
+    if (!duel) return null;
+    if (duel.result) return duel.result;
+    var tier = duelTierOf(duel.tier);
+    var bonus = 0;
+    if (duel.victory) {
+      bonus = tier.reward;
+      if (duel.myHp === DUEL_HP) bonus += 40;
+    }
+    state.coins += bonus;
+    state.stats.duels = (state.stats.duels || 0) + 1;
+    if (duel.victory) state.stats.duelWins = (state.stats.duelWins || 0) + 1;
+    duel.result = {
+      victory: duel.victory, coins: duel.coins + bonus, bonus: bonus,
+      correct: duel.correct, total: duel.questions.length,
+      myHp: duel.myHp, rivalHp: duel.rivalHp, bestCombo: duel.bestCombo,
+      duelWins: state.stats.duelWins || 0
+    };
+    duel.finished = true;
+    duelTimerStop();
+    save();
+    return duel.result;
+  }
+
+  function quitDuel() {
+    duelTimerStop();
+    duel = null;
+    return null;
+  }
+
   /* ---------------- 화면 ---------------- */
   function charName(id) { return window.characterById(id).name; }
 
@@ -554,6 +1004,7 @@
       '<span class="hud-id"><b>' + esc(state.name) + '</b><i>' + c.name + ' · ' + c.role + '</i></span>' +
       '</button>' +
       '<div class="hud-right">' +
+      usageBadgeHTML() +
       '<span class="coin-pill" title="동전">🪙 <b>' + comma(state.coins) + '</b></span>' +
       (badge ? '<span class="badge-dot" title="받을 미션 ' + badge + '개">' + badge + '</span>' : '') +
       '</div></header>';
@@ -611,6 +1062,48 @@
       '<span class="sw' + (on ? ' on' : '') + '"></span></button>';
   }
 
+  function stepsHTML(g, locked) {
+    var studied = step1Count(g.key);
+    var s1 = step1Done(g.key);
+    var exam = !locked && examReady(g.key);
+    var pct = Math.min(100, Math.round(Math.min(studied, STUDY_NEED) / STUDY_NEED * 100));
+    return '<div class="steps">' +
+      '<div class="step' + (s1 ? ' done' : ' on') + '">' +
+      '<span class="step-tag">STEP 1</span>' +
+      '<div class="step-body"><b>한자 공부</b>' +
+      '<span class="step-desc">' + (s1 ? '목표 10자를 채웠어요. 이제 시험을 볼 수 있어요!' : '이 급수 한자 ' + STUDY_NEED + '자를 외우면 STEP 2 시험이 열려요') + '</span>' +
+      '<div class="step-bar"><span class="bar"><i style="width:' + pct + '%"></i></span><em>' + Math.min(studied, STUDY_NEED) + '/' + STUDY_NEED + '자</em></div>' +
+      '</div>' +
+      '<button class="btn btn-mint step-btn" data-act="study-go" data-key="' + g.key + '">공부하기</button>' +
+      '</div>' +
+      '<div class="step step-exam' + (exam ? ' ready' : ' locked') + '">' +
+      '<span class="step-tag">STEP 2</span>' +
+      '<div class="step-body"><b>급수 시험 · ' + g.boss + ' 격파</b>' +
+      '<span class="step-desc">' + (locked
+        ? '앞 섬 보스를 먼저 격파해야 이 섬 시험을 볼 수 있어요'
+        : (exam ? '지금 바로 시험을 볼 수 있어요. 보스를 격파하면 다음 섬이 열려요!' : '공부 ' + studied + '/' + STUDY_NEED + ' 완료 후 시험 가능')) + '</span>' +
+      '</div>' +
+      (exam
+        ? '<button class="btn btn-gold step-btn" data-act="start-quiz" data-key="' + g.key + '">시험 보기</button>'
+        : '<button class="btn btn-locked step-btn" data-act="study-go" data-key="' + g.key + '">' + (locked ? '🔒 잠김' : '🔒 공부 먼저') + '</button>') +
+      '</div>' +
+      '<div class="step-tools">' +
+      '<button class="btn btn-ghost" data-act="study-go" data-key="' + g.key + '">📖 도감 보기</button>' +
+      '<button class="btn btn-mint" data-act="blink-go" data-key="' + g.key + '">✨ 뇌새김 암기</button>' +
+      '</div>' +
+      (state.testVoyage ? '<p class="muted small">🧪 테스트 항해 중 — 공부·섬 잠금을 건너뛰고 모든 시험을 볼 수 있어요.</p>' : '') +
+      '</div>';
+  }
+
+  function studyExamCTA(key) {
+    var rdy = examReady(key);
+    return '<div class="cta-row">' +
+      (rdy
+        ? '<button class="btn btn-gold" data-act="start-quiz" data-key="' + key + '">⚔️ STEP 2 · 급수 시험 보기</button>'
+        : '<button class="btn btn-locked" data-act="study-need" data-key="' + key + '">🔒 STEP 2 시험 — 공부 ' + step1Count(key) + '/' + STUDY_NEED + '</button>') +
+      '</div>';
+  }
+
   function voyageHTML() {
     var g = gradeOf(state.island) || window.HANJA_GRADES[0];
     var gs = gradeState(g.key);
@@ -649,6 +1142,7 @@
       '<div class="map-tools">' + testToggleHTML() + '</div>' +
       (test ? '<span class="test-badge">🧪 테스트 항해 중</span>' : '') +
       '</div></div>' +
+      duelCardHTML() +
       '<div class="panel voyage-panel">' +
       '<div class="panel-head">' +
       '<div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
@@ -661,16 +1155,131 @@
       '<div class="boss-row"><span class="boss-face">' + g.bossEmoji + '</span>' +
       '<span class="boss-name">보스 · ' + g.boss + '</span>' +
       '<span class="boss-clear">' + (gs.clears ? '격파 ' + gs.clears + '회' : '미격파') + '</span></div>' +
-      '<div class="cta-row">' +
-      (locked
-        ? '<p class="lock-note">🔒 앞 섬의 보스를 먼저 격파하면 이 섬에 닿을 수 있어요.<span class="lock-tip">🧪 테스트 항해를 켜면 바로 갈 수 있어요.</span></p>'
-        : '<button class="btn btn-gold btn-big" data-act="start-quiz" data-key="' + g.key + '">⚓ 출항! 퀴즈 배틀 시작</button>') +
+      stepsHTML(g, locked) +
       '</div>' +
-      '<div class="cta-row">' +
-      '<button class="btn btn-ghost" data-act="study-go" data-key="' + g.key + '">📖 도감 보기</button>' +
-      '<button class="btn btn-mint" data-act="blink-go" data-key="' + g.key + '">✨ 상형·깜빡이 공부</button>' +
-      '</div></div>' +
       '</section>';
+  }
+
+  /* --- ⚔️ 스페셜 대결 카드 · 도전장 · 1:1 무대 --- */
+  function duelCardHTML() {
+    var un = duelUnlocked();
+    var prog = duelProgress();
+    var test = !!state.testVoyage;
+    var note = un
+      ? (test && clearedCount() < DUEL_UNLOCK
+        ? '🧪 테스트 미리보기로 열려 있어요. 8급~6급 한자로 진짜 승부!'
+        : '3단계를 깨고 열린 대결장이에요. 이기면 동전과 현상금이 올라요!')
+      : '8급 · 7급 · 6급 보스를 모두 격파하면 열려요. (' + prog + '/' + DUEL_UNLOCK + ' 단계 완료)';
+    return '<div class="duel-card' + (un ? ' on' : '') + '">' +
+      '<div class="dc-top"><span class="dc-ico">⚔️</span>' +
+      '<div class="dc-txt"><b>스페셜 대결</b><i>다른 해적과 1:1 승부</i></div>' +
+      '<span class="dc-prog' + (un ? ' on' : '') + '">' + (un ? '해금됨!' : prog + '/' + DUEL_UNLOCK) + '</span></div>' +
+      '<p class="dc-note">' + note + '</p>' +
+      '<div class="dc-bar"><span class="bar"><i style="width:' + Math.round(prog / DUEL_UNLOCK * 100) + '%;"></i></span>' +
+      '<span class="dc-bar-label">' + prog + '/' + DUEL_UNLOCK + ' 단계</span></div>' +
+      '<button class="btn ' + (un ? 'btn-gold' : 'btn-locked') + '" data-act="duel-open"' + (un ? '' : ' disabled') + '>' +
+      (un ? '도전장 펼치기 →' : '🔒 3단계를 먼저 완료') + '</button>' +
+      '</div>';
+  }
+
+  function duelPickHTML() {
+    var un = duelUnlocked();
+    var prog = duelProgress();
+    var head = '<div class="panel duel-pick-head">' +
+      '<div class="panel-head"><div><span class="chip chip-duel">⚔️ 스페셜</span><h2>도전할 해적을 고르세요</h2></div>' +
+      '<button class="mini" data-act="duel-close">✕ 닫기</button></div>' +
+      '<p class="muted">1:1 승부 · 문제당 ' + DUEL_TIME + '초 · 정답이면 내 공격, 틀리거나 시간이 지나면 상대의 반격!</p>' +
+      '<div class="bar-row"><span class="bar"><i style="width:' + Math.round(prog / DUEL_UNLOCK * 100) + '%"></i></span>' +
+      '<span class="bar-label">' + (un ? '해금 완료' : prog + '/' + DUEL_UNLOCK + ' 단계') + '</span></div>' +
+      (state.testVoyage ? '<span class="test-badge inline">🧪 테스트 미리보기</span>' : '') +
+      '</div>';
+    if (!un) {
+      return '<section class="view view-duel">' + head +
+        '<div class="panel duel-locked"><div class="dl-ico">🔒</div><h3>아직 봉인이 풀리지 않았어요</h3>' +
+        '<p class="muted">8급 · 7급 · 6급 보스를 모두 격파하면 스페셜 대결이 열려요.</p>' +
+        '<p class="muted">지금 ' + prog + '/' + DUEL_UNLOCK + ' 단계 완료 · 🧪 테스트 항해를 켜면 미리 볼 수 있어요.</p>' +
+        '<button class="btn btn-ghost" data-act="duel-close">항해로 돌아가기</button></div></section>';
+    }
+    var cards = duelRivals().map(function (rv) {
+      var c = window.characterById(rv.id);
+      var t = duelTierOf(rv.tier);
+      return '<article class="rival-card" style="--t:' + t.color + '">' +
+        '<div class="rc-ava">' + window.characterSVG({ id: rv.id, equip: null, size: 84 }) + '</div>' +
+        '<div class="rc-body"><b>' + c.name + '</b><i>' + c.role + '</i>' +
+        '<span class="tier-chip">' + t.label + '</span>' +
+        '<span class="rc-taunt">“' + esc(rv.taunt) + '”</span>' +
+        '<span class="rc-reward">승리 +' + t.reward + '🪙</span></div>' +
+        '<button class="btn btn-gold rc-btn" data-act="duel-start" data-id="' + rv.id + '">⚔️</button>' +
+        '</article>';
+    }).join('');
+    return '<section class="view view-duel">' + head + '<div class="rival-grid">' + cards + '</div></section>';
+  }
+
+  function duelSideHTML(kind) {
+    var isMe = kind === 'me';
+    var c = window.characterById(isMe ? state.charId : duel.rivalId);
+    var hpv = isMe ? duel.myHp : duel.rivalHp;
+    var pct = Math.round(hpv / DUEL_HP * 100);
+    var name = isMe ? esc(state.name) : c.name;
+    return '<div class="duel-side ' + kind + '">' +
+      '<div class="ds-head"><b>' + name + '</b><i>' + c.name + '</i></div>' +
+      '<div class="hpbar duel-hp"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="ds-hp">' + hpv + '/' + DUEL_HP + '</span>' +
+      '<div class="ds-fig">' + window.characterSVG({ id: isMe ? state.charId : duel.rivalId, equip: isMe ? state.equip : null, size: 112 }) + '</div>' +
+      '</div>';
+  }
+
+  function duelBattleHTML() {
+    if (!duel) return voyageHTML();
+    var rvC = window.characterById(duel.rivalId);
+    var t = duelTierOf(duel.tier);
+    if (duel.result) {
+      var r = duel.result;
+      return '<section class="view view-duel-battle">' +
+        '<div class="result-card duel-result' + (r.victory ? ' win' : '') + '">' +
+        '<div class="result-emoji">' + (r.victory ? '🏴‍☠️' : '💨') + '</div>' +
+        '<h2>' + (r.victory ? '승리! ' + josa(rvC.name, '을', '를') + ' 이겼어요' : '패배… ' + rvC.name + '에게 졌어요') + '</h2>' +
+        '<p class="muted">' + rvC.name + ' · ' + t.label + ' 대결</p>' +
+        '<div class="result-grid">' +
+        '<div><span>명중</span><b>' + r.correct + '/' + r.total + '</b></div>' +
+        '<div><span>획득 동전</span><b>+' + r.coins + '🪙</b></div>' +
+        '<div><span>승리 보너스</span><b>' + (r.bonus ? '+' + r.bonus : '0') + '</b></div>' +
+        '<div><span>남은 HP</span><b>' + r.myHp + ' / ' + DUEL_HP + '</b></div>' +
+        '</div>' +
+        '<p class="unlock-note">🪙 대결 승리 ' + r.duelWins + '회 · 현상금이 올라갔어요!</p>' +
+        '<div class="cta-row"><button class="btn btn-gold" data-act="duel-again" data-id="' + duel.rivalId + '">다시 대결</button>' +
+        '<button class="btn btn-ghost" data-act="duel-quit">대결장으로</button></div>' +
+        '</div></section>';
+    }
+    var q = duel.questions[duel.idx];
+    var choices = q.choices.map(function (ch, idx) {
+      var cls = 'choice';
+      if (duel.answered) {
+        if (idx === q.answer) cls += ' right';
+        else cls += ' dim';
+      }
+      var label = q.type === 'hanja' ? '<span class="c-hanja">' + ch + '</span>'
+        : q.type === 'stroke' ? '<span class="c-num">' + ch + '획</span>'
+          : '<span class="c-text">' + esc(ch) + '</span>';
+      return '<button class="' + cls + '" data-act="duel-choice" data-idx="' + idx + '"' + (duel.answered ? ' disabled' : '') + '>' + label + '</button>';
+    }).join('');
+    var logLine = duel.log.length ? duel.log[duel.log.length - 1] : '';
+    return '<section class="view view-duel-battle">' +
+      '<div class="duel-arena">' + duelSideHTML('me') +
+      '<div class="duel-vs">VS</div>' + duelSideHTML('foe') + '</div>' +
+      '<div class="duel-timer-row">' +
+      '<span id="duelTimer" class="duel-timer' + (duel.timer <= 3 ? ' warn' : '') + '">⏱️ ' + duel.timer + '초</span>' +
+      '<span class="duel-tname">' + rvC.name + ' · ' + t.label + '</span>' +
+      '<button class="mini" data-act="duel-quit">그만두기</button></div>' +
+      '<div class="qcard duel-qcard">' +
+      '<div class="qmeta"><span class="chip">' + q.tag + '</span><span class="qnum">' + (duel.idx + 1) + ' / ' + duel.questions.length + '</span></div>' +
+      '<div class="qprompt"><span class="q-main">' + q.prompt + '</span><span class="q-sub">' + q.sub + '</span></div>' +
+      '<div class="choices">' + choices + '</div>' +
+      '<div class="feedback' + (duel.answered ? (duel.lastOk ? ' good' : ' bad') : '') + '">' +
+      (duel.answered ? esc(logLine) : '정답이면 내 공격! 틀리거나 ' + DUEL_TIME + '초가 지나면 반격을 받아요.') +
+      '</div>' +
+      (duel.answered ? '<button class="btn btn-gold btn-big" data-act="duel-next">' + (duel.finished ? '결과 보기' : '다음 문제 →') + '</button>' : '') +
+      '</div></section>';
   }
 
   /* --- 급수공부 --- */
@@ -694,16 +1303,19 @@
         'data-act="grade" data-key="' + gr.key + '">' + (locked ? '🔒 ' : '') + gr.label + '</button>';
     }).join('');
 
+    var stepBanner = '<div class="step-banner' + (step1Done(key) ? ' done' : '') + '">' +
+      '<b>STEP 1 · 공부</b><span>' + Math.min(step1Count(key), STUDY_NEED) + '/' + STUDY_NEED + '자</span>' +
+      '<div class="step-banner-bar"><i style="width:' + Math.min(100, Math.round(Math.min(step1Count(key), STUDY_NEED) / STUDY_NEED * 100)) + '%"></i></div>' +
+      '<em>' + (step1Done(key) ? '시험 볼 준비 완료' : (STUDY_NEED - step1Count(key)) + '자 더 외우면 시험 열림') + '</em>' +
+      '</div>';
     var modes = '<div class="study-modes">' +
       '<button class="mode-chip' + (ui.studyMode === 'cards' ? ' on' : '') + '" data-act="study-mode" data-mode="cards">📇 한자 카드</button>' +
       '<button class="mode-chip' + (ui.studyMode === 'blink' ? ' on' : '') + '" data-act="study-mode" data-mode="blink">✨ 상형·깜빡이</button>' +
       '</div>';
-    var head = '<section class="view view-study"><div class="gchips">' + chips + '</div>' + modes;
+    var head = '<section class="view view-study"><div class="gchips">' + chips + '</div>' + stepBanner + modes;
 
     if (ui.studyMode === 'blink') {
-      return head + blinkHTML() +
-        '<div class="cta-row study-cta"><button class="btn btn-gold" data-act="start-quiz" data-key="' + key + '">⚔️ 이 급수로 배틀</button></div>' +
-        '</section>';
+      return head + blinkHTML() + studyExamCTA(key) + '</section>';
     }
 
     return head +
@@ -713,7 +1325,7 @@
       '<div class="studied">학습 <b>' + learned + '</b>/' + g.hanja.length + '</div></div>' +
       '<div class="bar-row"><span class="bar"><i style="width:' + Math.round(learned / g.hanja.length * 100) + '%;background:' + g.color + '"></i></span></div>' +
       '<div class="htiles">' + tiles + '</div>' +
-      '<div class="cta-row"><button class="btn btn-gold" data-act="start-quiz" data-key="' + key + '">⚔️ 이 급수로 배틀</button></div>' +
+      studyExamCTA(key) +
       '</div>' +
       '<div class="panel">' +
       '<h3 class="panel-title">📜 대표 한자어</h3>' +
@@ -830,6 +1442,7 @@
       '<div class="panel"><h3 class="panel-title">💰 내 기록</h3><div class="stats">' +
       stat('현상금', comma(bountyOf(state))) + stat('동전', comma(state.coins)) +
       stat('정답', state.stats.correct) + stat('정복한 섬', clearedCount() + '/6') +
+      stat('대결 승리', (state.stats.duelWins || 0) + '승') +
       stat('학습한 한자', state.stats.learnedTotal + '/120') + stat('보유 아이템', ownedCount() + '/' + window.SHOP_ITEMS.length) +
       '</div></div>' +
       '<div class="panel"><h3 class="panel-title">🧭 착용 중</h3><ul class="eqlist">' + eqRows + '</ul>' +
@@ -907,6 +1520,8 @@
   }
 
   function viewHTML() {
+    if (ui.tab === 'voyage' && duel) return duelBattleHTML();
+    if (ui.tab === 'voyage' && ui.duelPick) return duelPickHTML();
     if (quiz && !quiz.result && ui.tab === 'voyage') return battleHTML();
     if (quiz && quiz.result && ui.tab === 'voyage') return battleHTML();
     switch (ui.tab) {
@@ -1016,12 +1631,83 @@
     var id = el.getAttribute('data-id');
     var slot = el.getAttribute('data-slot');
 
+    // 하루 30분을 다 쓴 날에는 새 학습·대결을 시작하지 않습니다
+    if (usageLocked() && (act === 'start-quiz' || act === 'blink-go' || act === 'blink-play' || act === 'duel-start')) {
+      openLimitModal();
+      toast('오늘의 30분을 다 썼어요. 내일 다시 출항해요 🌙');
+      return;
+    }
+
     if (act === 'tab') {
       ui.tab = el.getAttribute('data-tab');
       if (ui.tab !== 'study') { blink.playing = false; blinkTimerStop(); }
-      if (ui.tab !== 'voyage' && quiz && quiz.result) quiz = null;
+      if (ui.tab !== 'voyage') {
+        if (quiz && quiz.result) quiz = null;
+        if (duel) duelTimerStop();
+      } else if (duel && !duel.finished && !duel.answered) {
+        duelTimerStart();
+      }
       render();
       window.scrollTo(0, 0);
+    } else if (act === 'limit-close') {
+      closeLimitModal();
+    } else if (act === 'nk-open') {
+      openNeukim(key);
+    } else if (act === 'nk-close') {
+      closeNeukim();
+    } else if (act === 'nk-prev') {
+      blinkGo(-1);
+      neukimRefresh();
+    } else if (act === 'nk-next') {
+      blinkGo(1);
+      neukimRefresh();
+    } else if (act === 'nk-play') {
+      blinkToggle();
+      neukimRefresh();
+    } else if (act === 'nk-speed') {
+      blinkSetSpeed(parseInt(el.getAttribute('data-ms'), 10));
+      neukimRefresh();
+    } else if (act === 'nk-learn') {
+      var nl = blinkLearnAndNext();
+      beep(nl.fresh);
+      toast(nl.msg);
+      neukimRefresh();
+    } else if (act === 'study-need') {
+      toast('STEP 1 — 이 급수 한자 ' + STUDY_NEED + '자를 외우면 시험을 볼 수 있어요.');
+    } else if (act === 'duel-open') {
+      if (!duelUnlocked()) { openLimitModal(); return; }
+      ui.duelPick = true;
+      quiz = null;
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'duel-close') {
+      ui.duelPick = false;
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'duel-start') {
+      var dq = startDuel(id);
+      if (!dq) { toast('지금은 대결을 시작할 수 없어요.'); return; }
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'duel-choice') {
+      var dres = answerDuel(parseInt(el.getAttribute('data-idx'), 10));
+      if (dres) beep(dres.ok);
+      render();
+    } else if (act === 'duel-next') {
+      if (duel && duel.finished) finishDuel();
+      else nextDuelQuestion();
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'duel-again') {
+      startDuel(id);
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'duel-quit') {
+      quitDuel();
+      ui.duelPick = true;
+      render();
+      window.scrollTo(0, 0);
+      toast('대결장으로 돌아왔어요.');
     } else if (act === 'toggle-test') {
       state.testVoyage = !state.testVoyage;
       if (!state.testVoyage) {
@@ -1053,6 +1739,7 @@
       ui.studyMode = 'blink';
       blinkReset();
       render();
+      openNeukim(key);
       window.scrollTo(0, 0);
     } else if (act === 'study-mode') {
       ui.studyMode = el.getAttribute('data-mode') || 'cards';
@@ -1139,10 +1826,7 @@
       if (v) { state.name = v; save(); toast('이름을 저장했어요.'); render(); }
     } else if (act === 'reset') {
       if (el.getAttribute('data-confirm') === '1') {
-        state = defaultState();
-        state.onboarded = false;
-        quiz = null;
-        save();
+        resetAll();
         render();
         toast('새 항해를 시작해요.');
       } else {
@@ -1168,7 +1852,34 @@
     var ob = document.getElementById('onboard');
     if (ob) ob.innerHTML = onboardHTML();
     document.addEventListener('click', onClick);
+    // 하루 30분 사용 시간 — 보이는 동안에만 1초씩
+    usageStart();
+    var nkEl = document.getElementById('neukim');
+    if (nkEl) {
+      nkEl.addEventListener('touchstart', function (e) {
+        nkEl._x = e.touches && e.touches[0] ? e.touches[0].clientX : 0;
+      });
+      nkEl.addEventListener('touchend', function (e) {
+        var x = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : nkEl._x;
+        neukimSwipe((nkEl._x || 0) - x);
+      });
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', save);
     render();
+    if (usageLocked()) openLimitModal();
+  }
+
+  function onVisibility() {
+    if (!state) return;
+    save();
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      if (usageLocked()) { usageStop(); openLimitModal(); }
+      else usageStart();
+    } else {
+      usageStop();
+      if (duel) duelTimerStop();
+    }
   }
 
   window.makeQuiz = makeQuiz;
@@ -1194,6 +1905,29 @@
     setShopCat: function (c) { ui.shopCat = c; },
     setStudyMode: function (m) { ui.studyMode = m; render(); },
     setTestVoyage: function (v) { state.testVoyage = !!v; save(); render(); },
+    /* 하루 30분 제한 */
+    usageTick: usageTick, usageTickBy: usageTickBy, usageStart: usageStart, usageStop: usageStop,
+    usageLocked: usageLocked, usageRemaining: usageRemaining, usageUsed: usageUsed,
+    usageClock: usageClock, usageBadgeHTML: usageBadgeHTML, usageBadge: usageBadgeHTML,
+    limitModalHTML: limitModalHTML, openLimitModal: openLimitModal, closeLimitModal: closeLimitModal,
+    onUsageLimit: onUsageLimit, resetAll: resetAll, DAILY_LIMIT_SEC: DAILY_LIMIT_SEC,
+    /* STEP 1 공부 → STEP 2 시험 */
+    STUDY_NEED: STUDY_NEED, step1Count: step1Count, step1Done: step1Done, examReady: examReady,
+    stepsHTML: stepsHTML, studyExamCTA: studyExamCTA, studyHTML: studyHTML,
+    /* 전체화면 뇌새김 */
+    neukim: neukim, neukimHTML: neukimHTML, openNeukim: openNeukim, closeNeukim: closeNeukim,
+    neukimRefresh: neukimRefresh, blinkLearnAndNext: blinkLearnAndNext, neukimSwipe: neukimSwipe,
+    /* ⚔️ 스페셜 대결 */
+    get duel() { return duel; },
+    duelUnlocked: duelUnlocked, duelProgress: duelProgress, duelRivals: duelRivals,
+    duelRivalInfo: duelRivalInfo, duelTierOf: duelTierOf, startDuel: startDuel,
+    answerDuel: answerDuel, nextDuelQuestion: nextDuelQuestion, finishDuel: finishDuel,
+    duelTick: duelTick, duelTimeUp: duelTimeUp, duelTimerStart: duelTimerStart, duelTimerStop: duelTimerStop,
+    duelPlayerDamage: duelPlayerDamage, quitDuel: quitDuel, makeDuelQuestions: makeDuelQuestions,
+    duelPickHTML: duelPickHTML, duelBattleHTML: duelBattleHTML, duelCardHTML: duelCardHTML,
+    DUEL_RIVALS: DUEL_RIVALS, DUEL_TIERS: DUEL_TIERS, DUEL_HP: DUEL_HP, DUEL_TIME: DUEL_TIME,
+    DUEL_LEN: DUEL_LEN, DUEL_UNLOCK: DUEL_UNLOCK, josa: josa,
+    setDuelPick: function (v) { ui.duelPick = !!v; render(); },
     blink: blink, BLINK_SPEEDS: BLINK_SPEEDS, PHASES: PHASES,
     blinkHTML: blinkHTML, blinkStageHTML: blinkStageHTML, blinkDotsHTML: blinkDotsHTML,
     blinkGo: blinkGo, blinkStep: blinkStep, blinkToggle: blinkToggle, blinkSetSpeed: blinkSetSpeed,

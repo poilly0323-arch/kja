@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>진아님의 GitHub Pages</title>
+  <meta name="description" content="GitHub Pages 배포 환경이 준비되었습니다." />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: rgba(255, 255, 255, 0.045);
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #eef1f7;
+      --muted: #9aa3b5;
+      --accent: #7c9cff;
+      --accent-2: #59d8c0;
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Pretendard", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 600px at 12% -10%, rgba(124, 156, 255, 0.28), transparent 60%),
+        radial-gradient(900px 520px at 92% 6%, rgba(89, 216, 192, 0.18), transparent 62%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.2px;
+      backdrop-filter: blur(8px);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.16);
+    }
+
+    h1 {
+      margin: 26px 0 14px;
+      font-size: clamp(30px, 6vw, 46px);
+      line-height: 1.22;
+      letter-spacing: -1.2px;
+      font-weight: 800;
+    }
+
+    h1 .name {
+      background: linear-gradient(100deg, var(--accent), var(--accent-2) 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    p.lead {
+      margin: 0 0 34px;
+      font-size: clamp(15px, 2.4vw, 17.5px);
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      padding: 20px 20px 18px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(124, 156, 255, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .check {
+      color: var(--ok);
+      margin-right: 6px;
+    }
+
+    footer {
+      margin-top: 38px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--line);
+      color: #cfd7ea;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="badge"><span class="dot" aria-hidden="true"></span> 배포 파이프라인 준비 완료</div>
+
+    <h1><span class="name">진아님</span>, 반갑습니다 👋</h1>
+
+    <p class="lead">
+      이 페이지는 GitHub Pages로 배포되고 있습니다. <code>main</code> 브랜치에
+      변경을 push하면 GitHub Actions가 자동으로 빌드하고 배포합니다.
+      이제 만들고 싶은 웹앱을 이 저장소에 올리기만 하면 됩니다.
+    </p>
+
+    <section class="grid">
+      <article class="card">
+        <h2><span class="check">✓</span>저장소</h2>
+        <p><code>poilly0323-arch/kja</code><br />공개 저장소 · main 브랜치</p>
+      </article>
+
+      <article class="card">
+        <h2><span class="check">✓</span>자동 배포</h2>
+        <p>push할 때마다 GitHub Actions가<br />Pages로 자동 배포합니다.</p>
+      </article>
+
+      <article class="card">
+        <h2><span class="check">✓</span>무료 호스팅</h2>
+        <p>HTTPS 기본 제공 · 커스텀 도메인 연결 가능 · 비용 없음</p>
+      </article>
+
+      <article class="card">
+        <h2>다음 단계</h2>
+        <p><code>index.html</code>을 고치거나 React 앱을 빌드해 올리면 그대로 반영됩니다.</p>
+      </article>
+    </section>
+
+    <footer>
+      <span>GitHub Pages · GitHub Actions로 자동 배포 중</span>
+      <span id="clock">—</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var el = document.getElementById("clock");
+      if (!el) return;
+      var now = new Date();
+      el.textContent = now.toLocaleString("ko-KR", {
+        year: "numeric", month: "long", day: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      }) + " 기준";
+    })();
+  </script>
+</body>
+</html>

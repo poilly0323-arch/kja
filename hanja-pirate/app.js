@@ -883,6 +883,7 @@
   }
   function brushBarHTML(plan, animate) {
     return '<div class="brush-bar">' + brushCountText(animate ? 0 : plan.n, plan.n) +
+      '<span class="brush-done">✓ 완성!</span>' +
       '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>';
   }
   // 붓 획순 칸 (격자 종이 + 획 애니메이션 + 획 카운터 + 다시 보기)
@@ -936,8 +937,6 @@
       '<path class="brush-grid" d="M14 512H1010M512 14V1010M14 14L1010 1010M1010 14L14 1010M14 14H1010V1010H14Z"' +
       ' fill="none"/>' +
       '<g transform="' + BRUSH_FLIP + '">' + body + '</g>' +
-      (animate ? '<text class="brush-stamp" x="930" y="962" text-anchor="end"' +
-        ' style="animation-delay:' + (plan.total + 120) + 'ms">완성!</text>' : '') +
       '</svg>';
   }
   // 다시 보기 — 애니메이션을 처음부터 (DOM 이 있을 때만)

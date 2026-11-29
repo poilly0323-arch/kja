@@ -1381,7 +1381,7 @@
     assert(html.indexOf('stroke-dasharray') > 0, '그리는 애니메이션 없음');
     assert(html.indexOf('animation-delay') > 0, '획 순서 지연 없음');
     assert(html.indexOf('0</b> / 4획') > 0, '현재/총 획 표시 없음');
-    assert(html.indexOf('brush-stamp') > 0 && html.indexOf('완성!') > 0, '완성 도장 없음');
+    assert(html.indexOf('brush-done') > 0 && html.indexOf('완성!') > 0, '완성 표시 없음');
     assert(html.indexOf('data-act="brush-replay"') > 0, '획순 다시 보기 버튼 없음');
     assert(html.indexOf('scale(1,-1) translate(0,-900)') > 0, '좌표 뒤집기 없음');
     mustBeValid('<div>' + html + '</div>', '붓 획순 칸');

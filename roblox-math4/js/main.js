@@ -174,6 +174,7 @@ function loadCourse(key, { unit = null, quiet = false } = {}) {
 
 function openCoursePicker() {
   if (!store.profile) { ui.openSetup('first'); return; }
+  ui.closeAll();
   const rows = COURSES.map(meta => ({
     meta,
     progress: store.courseProgress(meta.key),

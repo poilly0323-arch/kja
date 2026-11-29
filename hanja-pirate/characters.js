@@ -1140,7 +1140,7 @@
     // 0.62배: 배 위에서도 무기·펫·모자·패기가 한눈에 보이는 크기 (정수리 y≈8 → viewBox 안)
     if (!opts.noCrew) {
       var scale = 0.62;
-      var tx = 232 - 80 * scale;
+      var tx = 245 - 80 * scale;
       var ty = 152 - 232 * scale;
       s += '<g class="ship-crew" data-crew="' + scale + '" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' + characterInner(opts) + '</g>';
     }

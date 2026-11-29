@@ -973,16 +973,16 @@
   });
 
   /* ---------- 17. ⚔️ 스페셜 대결 ---------- */
-  check('스페셜 대결 — 3단계 전에는 잠김 (0/3)', function () {
+  check('스페셜 대결 — 1단계 전에는 잠김 (0/1)', function () {
     hp.state = hp.defaultState();
     hp.state.onboarded = true;
     hp.clearQuiz();
     hp.quitDuel();
     assert(!hp.duelUnlocked(), '아직 잠겨 있어야 함');
-    eq(hp.duelProgress(), 0, '진행 0/3');
+    eq(hp.duelProgress(), 0, '진행 0/1');
     assert(hp.startDuel('zoro') === null, '잠겼는데 대결이 시작됨');
     var card = hp.duelCardHTML();
-    assert(card.indexOf('0/3') > 0, '진행 표시 없음');
+    assert(card.indexOf('0/1') > 0, '진행 표시 없음');
     assert(card.indexOf('disabled') > 0, '잠긴 버튼이 아님');
     assert(card.indexOf('해금됨') < 0, '잠겼는데 해금 표시');
     mustBeValid('<div>' + card + '</div>', '대결 카드');
@@ -992,18 +992,16 @@
     assert(pick.indexOf('data-act="duel-start"') < 0, '잠겼는데 도전 버튼');
     mustBeValid('<div>' + pick + '</div>', '잠긴 도전장');
     hp.setDuelPick(false);
-    return '0/3 잠금';
+    return '0/1 잠금';
   });
 
-  check('스페셜 대결 — 8급·7급·6급 격파하면 해금 (3/3)', function () {
+  check('스페셜 대결 — 8급(1단계) 격파하면 바로 해금 (1/1)', function () {
     hp.state = hp.defaultState();
+    eq(hp.duelUnlocked(), false, '0단계에서는 아직 잠김');
     hp.gradeState('g8').clears = 1;
-    hp.gradeState('g7').clears = 1;
-    eq(hp.duelUnlocked(), false, '2단계에서는 아직 잠김');
-    hp.gradeState('g6').clears = 1;
-    eq(hp.clearedCount(), 3, '격파 단계');
-    assert(hp.duelUnlocked(), '3단계 후에도 잠김');
-    eq(hp.duelProgress(), 3, '진행 3/3');
+    eq(hp.clearedCount(), 1, '격파 단계');
+    assert(hp.duelUnlocked(), '1단계 후에도 잠김');
+    eq(hp.duelProgress(), 1, '진행 1/1');
     var card = hp.duelCardHTML();
     assert(card.indexOf('해금됨!') > 0, '해금 표시 없음');
     assert(card.indexOf('도전장 펼치기') > 0, '도전 버튼 없음');

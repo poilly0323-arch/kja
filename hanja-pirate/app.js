@@ -14,7 +14,7 @@
   var COIN_PER_CORRECT = 3;
   var COIN_BOSS = 40;
   var DAILY_LIMIT_SEC = 1800;   // 하루 30분 = 1,800초
-  var DUEL_UNLOCK = 3;          // 3단계(8급·7급·6급) 격파 시 스페셜 대결 해금
+  var DUEL_UNLOCK = 1;          // 1단계(8급) 격파 시 스페셜 대결 해금
   var DUEL_HP = 100;
   var DUEL_BASE_DMG = 22;
   var DUEL_TIME = 10;           // 문제당 10초
@@ -1608,9 +1608,9 @@
     var test = !!state.testVoyage;
     var note = un
       ? (test && clearedCount() < DUEL_UNLOCK
-        ? '🧪 테스트 미리보기로 열려 있어요. 8급~6급 한자로 진짜 승부!'
-        : '3단계를 깨고 열린 대결장이에요. 이기면 동전과 현상금이 올라요!')
-      : '8급 · 7급 · 6급 보스를 모두 격파하면 열려요. (' + prog + '/' + DUEL_UNLOCK + ' 단계 완료)';
+        ? '🧪 테스트 미리보기로 열려 있어요. 해적과 1:1 한자 승부!'
+        : '1단계(8급)를 깨고 열린 대결장이에요. 이기면 동전과 현상금이 올라요!')
+      : '8급 보스를 격파하면 바로 열려요. (' + prog + '/' + DUEL_UNLOCK + ' 단계 완료)';
     return '<div class="duel-card' + (un ? ' on' : '') + '">' +
       '<div class="dc-top"><span class="dc-ico">⚔️</span>' +
       '<div class="dc-txt"><b>스페셜 대결</b><i>다른 해적과 1:1 승부</i></div>' +
@@ -1619,7 +1619,7 @@
       '<div class="dc-bar"><span class="bar"><i style="width:' + Math.round(prog / DUEL_UNLOCK * 100) + '%;"></i></span>' +
       '<span class="dc-bar-label">' + prog + '/' + DUEL_UNLOCK + ' 단계</span></div>' +
       '<button class="btn ' + (un ? 'btn-gold' : 'btn-locked') + '" data-act="duel-open"' + (un ? '' : ' disabled') + '>' +
-      (un ? '도전장 펼치기 →' : '🔒 3단계를 먼저 완료') + '</button>' +
+      (un ? '도전장 펼치기 →' : '🔒 1단계를 먼저 완료') + '</button>' +
       '</div>';
   }
 

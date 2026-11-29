@@ -2,13 +2,13 @@
    · 화면(index.html)과 오늘의 내용(briefing_data.js)은 '네트워크 우선'
      → 아침 9:40에 예약 작업이 내용을 갱신하면 바로 새 브리핑이 보입니다.
    · 스타일·스크립트·아이콘은 '캐시 우선' → 지하철에서도 빠르게 열립니다. */
-var CACHE = 'kja-economy-brief-v8';
+var CACHE = 'kja-economy-brief-v9';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './briefing_data.js?v=8',
-  './app.js?v=8',
+  './styles.css?v=9',
+  './briefing_data.js?v=9',
+  './app.js?v=9',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

@@ -585,6 +585,85 @@ h1, h2, h3, p { margin: 0; }
 .feedback.no .fb-txt b { color: #C25151; }
 .fb-txt p { font-size: 12px; color: var(--ink2); margin-top: 3px; line-height: 1.5; }
 
+/* ---------------- 리스닝 · 스피킹 ---------------- */
+.say-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.say-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12.5px; font-weight: 800; color: #2E6F9E;
+  background: #EFF8FF; border: 1.5px solid #CBE6F8; border-radius: 999px;
+  padding: 7px 12px; box-shadow: 0 2px 0 #D9EEFB;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.say-btn:active { transform: translateY(1px); box-shadow: none; }
+.say-btn.slow { color: #A5700B; background: #FFF8EC; border-color: #FBE3B4; box-shadow: 0 2px 0 #FBECCF; }
+.say-btn.big { font-size: 13.5px; padding: 10px 16px; }
+.say-row.in-prompt { justify-content: flex-start; margin-top: 8px; }
+.say-row.in-target { margin-top: 10px; }
+.say-row.fb-say { justify-content: flex-start; margin: 0 0 10px; }
+
+/* 듣기 문제 */
+.listen-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 6px; }
+.listen-orb {
+  width: 108px; height: 108px; border-radius: 50%; border: none;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF, #EAF6FF 55%, #D6ECFB);
+  color: #2E6F9E; box-shadow: 0 8px 0 #D3EAF9, 0 12px 24px rgba(95, 167, 218, 0.22);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  position: relative; animation: orbPulse 2.4s ease-in-out infinite;
+}
+.listen-orb:active { transform: translateY(4px) scale(0.98); box-shadow: 0 4px 0 #D3EAF9, 0 6px 14px rgba(95, 167, 218, 0.2); }
+.orb-ico { font-size: 30px; line-height: 1; }
+.orb-txt { font-size: 11.5px; font-weight: 800; }
+@keyframes orbPulse {
+  0%, 100% { box-shadow: 0 8px 0 #D3EAF9, 0 0 0 0 rgba(142, 201, 240, 0.35); }
+  50% { box-shadow: 0 8px 0 #D3EAF9, 0 0 0 14px rgba(142, 201, 240, 0); }
+}
+.listen-reveal { font-size: 15px; font-weight: 800; color: #2E6F9E; background: #EFF8FF; border-radius: 12px; padding: 8px 14px; text-align: center; }
+.listen-warn { font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.5; }
+.listen-zone.fallback { gap: 10px; }
+
+/* 말하기 문제 */
+.speak-target {
+  margin-top: 12px; padding: 14px 14px 12px; border-radius: 16px;
+  background: linear-gradient(150deg, #FFF3F7, #FFFDF8); border: 1.5px solid #FBD9E3;
+  text-align: center;
+}
+.speak-ko { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.speak-foreign { font-size: 20px; font-weight: 900; letter-spacing: -0.01em; color: #C2416A; margin-top: 2px; line-height: 1.35; }
+.speak-body { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mic-btn {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(160deg, #FF9FBB, #EF6D95); color: #fff;
+  border: none; border-radius: 18px; padding: 16px;
+  font-size: 16px; font-weight: 900; letter-spacing: -0.02em;
+  box-shadow: 0 5px 0 #D9567F, 0 12px 22px rgba(239, 109, 149, 0.24);
+  position: relative; transition: transform 0.12s ease;
+}
+.mic-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9567F; }
+.mic-ico { font-size: 20px; }
+.mic-btn.listening { background: linear-gradient(160deg, #8EC9F0, #5FA7DA); box-shadow: 0 5px 0 #4A8FBF, 0 12px 22px rgba(95, 167, 218, 0.28); animation: micPulse 1.3s ease-in-out infinite; }
+.mic-btn.retry { background: #fff; color: #C2416A; border: 1.5px solid #FBD9E3; box-shadow: 0 4px 0 #FBD9E3; }
+@keyframes micPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+.wave { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
+.wave i { display: block; width: 4px; height: 8px; border-radius: 3px; background: #8EC9F0; animation: waveUp 0.9s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: 0.12s; }
+.wave i:nth-child(3) { animation-delay: 0.24s; }
+.wave i:nth-child(4) { animation-delay: 0.36s; }
+.wave i:nth-child(5) { animation-delay: 0.48s; }
+@keyframes waveUp { 0%, 100% { height: 6px; opacity: 0.5; } 50% { height: 20px; opacity: 1; } }
+.speak-status { font-size: 12.5px; color: var(--muted); text-align: center; min-height: 18px; }
+.speak-status.live { color: #2E6F9E; font-weight: 700; }
+.speak-status.good { color: #2E8B57; font-weight: 800; }
+.speak-status.warn { color: #B4741A; font-weight: 700; }
+.heard-box { width: 100%; background: #F7FBFF; border: 1.5px solid #D9EEFB; border-radius: 14px; padding: 10px 12px; }
+.heard-label { font-size: 10.5px; font-weight: 800; color: #5FA7DA; }
+.heard-txt { font-size: 14.5px; font-weight: 700; color: var(--ink); margin-top: 2px; word-break: break-word; }
+.speak-warn { width: 100%; font-size: 12.5px; line-height: 1.55; color: #B4741A; background: #FFF8EC; border: 1.5px solid #FBE3B4; border-radius: 14px; padding: 10px 12px; text-align: center; }
+.pass-speak, .skip-speak { margin-top: 2px; }
+.skip-speak { font-size: 13px; }
+
 /* ---------------- 결과 ---------------- */
 .result-shell { justify-content: center; text-align: center; padding-top: 28px; }
 .result-chars { display: flex; justify-content: center; gap: -10px; }

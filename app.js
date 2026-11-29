@@ -112,6 +112,48 @@
   }
   function pname(idx) { return S.names[idx] || (idx === 0 ? '진아' : '파트너'); }
   function track(lang) { return DATA[lang]; }
+
+  /* ---------------- 리스닝 · 스피킹 ---------------- */
+  function ttsLang(lang) { return lang === 'ja' ? 'ja-JP' : 'en-US'; }
+  function ttsOk() { return !!(window.Speech && window.Speech.ttsSupported); }
+  function sttOk() { return !!(window.Speech && window.Speech.sttSupported); }
+
+  function doSay(text, slow) {
+    if (!text) return;
+    var ok = window.Speech && window.Speech.speak(text, ttsLang(L && L.lang), slow ? 0.68 : 1);
+    if (!ok) toast('이 브라우저에서는 소리를 들려드릴 수 없어요');
+  }
+
+  function sayRow(text, opts) {
+    if (!text) return '';
+    opts = opts || {};
+    var attr = esc(text);
+    return '<div class="say-row' + (opts.cls ? ' ' + opts.cls : '') + '">' +
+      '<button class="say-btn" data-q="say" data-t="' + attr + '" aria-label="발음 듣기">🔊 ' + esc(opts.label || '듣기') + '</button>' +
+      '<button class="say-btn slow" data-q="say" data-slow="1" data-t="' + attr + '" aria-label="천천히 듣기">🐢 천천히</button>' +
+      '</div>';
+  }
+
+  /* 말하기 인식 상태 */
+  var recog = null;
+  function stopRecog() {
+    if (recog) { try { recog.abort(); } catch (e) { /* 무시 */ } recog = null; }
+    if (window.Speech && window.Speech.cancelRecognition) window.Speech.cancelRecognition();
+  }
+
+  var SPEAK_UNSUP = '이 브라우저는 음성 인식을 지원하지 않아요. 크롬 최신 버전이나 아이폰(iOS 14.5 이상)에서 사용할 수 있어요.';
+  var praiseMsgs = ['발음 좋아요! 코코가 박수 쳐요 👏', '잘 들려요! 이 표현은 이제 내 거예요 💛', '완벽해요! 모찌가 방방 뛰어요 🐰'];
+  var closeMsgs = ['조금 다르게 들렸어요. 한 번 더 말해 볼까요?', '거의 다 왔어요! 천천히 또박또박 다시!'];
+
+  function speakErrMsg(code) {
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      return '마이크 사용을 허용해 주셔야 해요. 주소창 옆 자물쇠(설정)에서 마이크를 켜 주세요.';
+    }
+    if (code === 'no-speech') return '목소리가 잘 안 들렸어요. 마이크 가까이에서 또박또박 말해 볼까요?';
+    if (code === 'audio-capture') return '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.';
+    if (code === 'network') return '음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+    return '음성 인식을 시작하지 못했어요. 잠시 뒤 다시 해 볼까요?';
+  }
   function allLessons(lang) {
     var out = [];
     track(lang).units.forEach(function (u) {
@@ -412,7 +454,7 @@
           }).join('') + '</div>' +
           '</section>';
       }).join('') + '</div>' +
-      '<p class="foot-note">레슨은 언제든 다시 풀 수 있어요. 틀려도 하트가 줄지 않아요 💛</p>';
+      '<p class="foot-note">레슨마다 🎧 리스닝 · 🎤 스피킹 문제가 들어 있어요. 언제든 다시 풀 수 있고, 틀려도 하트가 줄지 않아요 💛</p>';
   }
 
   /* ---------------- 스페셜 ---------------- */
@@ -605,6 +647,8 @@
   function startLesson(lang, unitId, lessonId) {
     var lesson = findLesson(lang, unitId, lessonId);
     if (!lesson) { toast('레슨을 찾지 못했어요'); return; }
+    stopRecog();
+    if (window.Speech) { window.Speech.stop(); window.Speech.unlock(); }
     L = {
       lang: lang,
       unitId: unitId,
@@ -630,10 +674,15 @@
 
   function prepareQuestion() {
     var q = L.qs[L.i];
+    stopRecog();
+    if (window.Speech) window.Speech.stop();
     L.phase = 'ask';
     L.picked = -1;
     L.built = [];
     L.wrongPair = null;
+    L.autoSaid = false;
+    L.saidOnce = false;
+    L.spk = { st: 'idle' };
     if (q.type === 'build') {
       L.bank = q.answer.map(function (w) { return w; }).concat(q.extra || []);
       L.bank = shuffleArr(L.bank);
@@ -712,12 +761,142 @@
     return '<div class="fb-char">' + charSvg(S.active === 1 ? 1 : 0, mood) + '</div>';
   }
 
+  /* ---------------- 리스닝 카드 ---------------- */
+  function listenZone(q) {
+    if (!ttsOk()) {
+      return '<div class="listen-zone fallback">' +
+        '<p class="listen-warn">이 브라우저에서는 소리를 들려드릴 수 없어요.<br/>문장을 보고 답해 주세요.</p>' +
+        '<p class="listen-reveal">“' + esc(q.audio) + '”</p>' +
+        '</div>';
+    }
+    return '<div class="listen-zone">' +
+      '<button class="listen-orb" data-q="say" data-t="' + esc(q.audio) + '" aria-label="다시 듣기">' +
+      '<span class="orb-ico">🔊</span><span class="orb-txt">다시 듣기</span>' +
+      '</button>' +
+      '<button class="say-btn slow big" data-q="say" data-slow="1" data-t="' + esc(q.audio) + '">🐢 천천히 듣기</button>' +
+      (L.phase === 'feedback' ? '<p class="listen-reveal">“' + esc(q.audio) + '”</p>' : '') +
+      '</div>';
+  }
+
+  /* ---------------- 스피킹 카드 ---------------- */
+  function speakTarget(q) {
+    return '<div class="speak-target">' +
+      '<p class="speak-ko">' + esc(q.ko || '') + '</p>' +
+      '<p class="speak-foreign">' + esc(q.audio) + '</p>' +
+      sayRow(q.audio, { cls: 'in-target' }) +
+      '</div>';
+  }
+
+  function speakBody(q) {
+    var st = L.spk || { st: 'idle' };
+    var html = '<div class="q-body speak-body">';
+    if (!sttOk()) {
+      html += '<div class="speak-warn">' + esc(SPEAK_UNSUP) + '</div>' +
+        '<p class="speak-status">소리 내어 따라 읽었다면 아래 버튼을 눌러 주세요.</p>' +
+        '<button class="btn-primary btn-block" data-q="pass-speak">소리 내어 읽었어요 (통과)</button>';
+    } else if (st.st === 'listening') {
+      html += '<button class="mic-btn listening" data-q="mic-stop" aria-label="인식 멈추기">' +
+        '<span class="mic-ico">🎤</span><span class="mic-txt">듣고 있어요…</span></button>' +
+        '<div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
+        '<p class="speak-status live">듣고 있어요…</p>';
+    } else if (st.st === 'heard') {
+      html += '<div class="heard-box"><span class="heard-label">이렇게 들렸어요</span>' +
+        '<p class="heard-txt">“' + esc(st.heard || '') + '”</p></div>' +
+        (st.msg ? '<p class="speak-status ' + (st.good ? 'good' : 'warn') + '">' + esc(st.msg) + '</p>' : '') +
+        '<button class="mic-btn retry" data-q="mic"><span class="mic-ico">🎤</span><span class="mic-txt">다시 말하기</span></button>' +
+        (!st.good ? '<button class="btn-soft btn-block pass-speak" data-q="pass-speak">이대로 넘어갈게요</button>' : '');
+    } else if (st.st === 'error') {
+      html += '<div class="speak-warn">' + esc(st.err || speakErrMsg('')) + '</div>' +
+        '<button class="mic-btn retry" data-q="mic"><span class="mic-ico">🎤</span><span class="mic-txt">다시 해 보기</span></button>' +
+        '<button class="btn-soft btn-block pass-speak" data-q="pass-speak">소리 내어 읽었어요 (통과)</button>';
+    } else {
+      html += '<button class="mic-btn" data-q="mic"><span class="mic-ico">🎤</span><span class="mic-txt">눌러서 말하기</span></button>' +
+        '<p class="speak-status">' + (st.msg ? esc(st.msg) : '마이크를 누르고 문장을 따라 말해 보세요') + '</p>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function startSpeak() {
+    if (!L || L.phase !== 'ask' || L.qs[L.i].type !== 'speak') return;
+    var q = L.qs[L.i];
+    if (!sttOk()) { L.spk = { st: 'error', err: SPEAK_UNSUP }; renderLesson(); return; }
+    stopRecog();
+    if (window.Speech) window.Speech.stop();
+    L.spk = { st: 'listening' };
+    renderLesson();
+    recog = window.Speech.recognize({
+      lang: ttsLang(L.lang),
+      onResult: function (text) {
+        if (!L || !L.spk || L.spk.st !== 'listening') return;
+        var el = document.querySelector('.speak-status.live');
+        if (el) el.textContent = text ? '“' + text + '”' : '듣고 있어요…';
+      },
+      onError: function (code) {
+        if (!L || !L.spk) return;
+        if (code && code !== 'aborted') L.spk.errCode = code;
+      },
+      onEnd: function (finalText, info) {
+        recog = null;
+        if (!L || L.phase !== 'ask' || L.qs[L.i].type !== 'speak') return;
+        var code = (L.spk && L.spk.errCode) || (info && info.errored) || '';
+        if (code === 'aborted') return;
+        var heard = String(finalText || '').trim() || String((info && info.best) || '').trim();
+        if (!heard) {
+          L.spk = { st: 'error', err: speakErrMsg(code) };
+          renderLesson();
+          return;
+        }
+        var th = L.lang === 'ja' ? 0.55 : 0.7;
+        var score = window.Speech.bestScore([heard, (info && info.best) || ''], q.audio);
+        var good = score >= th;
+        L.spk = {
+          st: 'heard', heard: heard, score: score, good: good,
+          msg: good ? pickMsg(praiseMsgs) : pickMsg(closeMsgs)
+        };
+        if (good) {
+          setTimeout(function () {
+            if (L && L.spk && L.spk.st === 'heard' && L.spk.good) finishSpeak(true);
+          }, 820);
+        }
+        renderLesson();
+      }
+    });
+    if (!recog) { L.spk = { st: 'error', err: speakErrMsg('start-failed') }; renderLesson(); }
+  }
+
+  function finishSpeak(good) {
+    if (!L) return;
+    stopRecog();
+    var q = L.qs[L.i];
+    L.phase = 'feedback';
+    L.lastOk = true;
+    L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + (good ? ' · 발음 좋아요!' : '');
+    if (good) { L.correct++; L.gems++; sfx('ok'); } else { sfx('tap'); }
+    renderLesson();
+  }
+
+  function skipSpeak() {
+    if (!L) return;
+    stopRecog();
+    var q = L.qs[L.i];
+    L.phase = 'feedback';
+    L.lastOk = true;
+    L.correct++;
+    L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + ' · 다음에 한 번 더 말해 봐요';
+    sfx('tap');
+    renderLesson();
+  }
+
   function renderLesson() {
     if (L.finished) { renderResult(); return; }
     var q = L.qs[L.i];
     var body = '';
+    var kicker = ({ choice: '뜻 고르기', build: '문장 만들기', match: '짝 맞추기', listen: '리스닝 · 듣기', speak: '스피킹 · 말하기' })[q.type] || '연습';
+    var audioInline = (q.type === 'choice' && q.audio) ? sayRow(q.audio, { cls: 'in-prompt' }) : '';
+    if (q.type === 'listen') audioInline = listenZone(q);
 
-    if (q.type === 'choice') {
+    if (q.type === 'choice' || q.type === 'listen') {
       body = '<div class="q-body">' + q.options.map(function (o, i) {
         var cls = 'opt';
         if (L.phase === 'feedback') {
@@ -752,12 +931,18 @@
           return '<button class="' + cls + '" data-q="mr" data-i="' + i + '">' + esc(m.t) + '</button>';
         }).join('') + '</div>' +
         '</div></div>';
+    } else if (q.type === 'speak') {
+      if (L.phase !== 'feedback') {
+        body = speakBody(q);
+        audioInline = speakTarget(q);
+      }
     }
 
     var prompt = '<div class="q-card">' +
-      '<div class="q-top">' + charReaction(q.type === 'match' ? 'think' : 'happy') +
-      '<div class="q-prompt"><span class="q-kicker">' + (q.type === 'choice' ? '뜻 고르기' : q.type === 'build' ? '문장 만들기' : '짝 맞추기') + '</span>' +
+      '<div class="q-top">' + charReaction(q.type === 'match' ? 'think' : (q.type === 'speak' ? 'cheer' : 'happy')) +
+      '<div class="q-prompt"><span class="q-kicker">' + kicker + '</span>' +
       '<h2 class="q-text">' + esc(q.q) + '</h2></div></div>' +
+      audioInline +
       (q.hint ? '<p class="q-hint">💡 ' + esc(q.hint) + '</p>' : '') +
       '</div>';
 
@@ -770,17 +955,36 @@
         '<div class="fb-txt"><b>' + (ok ? pickMsg(okMsgs) : pickMsg(noMsgs)) + '</b>' +
         '<p>' + esc(L.lastWhy || '') + '</p></div>' +
         '</div>' +
+        (q.audio ? sayRow(q.audio, { cls: 'fb-say', label: '문장 듣기' }) : '') +
         '<button class="btn-primary btn-block" data-q="cont">계속하기</button>' +
         '</div>';
     } else if (q.type === 'build') {
       foot = '<div class="lesson-foot"><button class="btn-primary btn-block' + (L.built.length ? '' : ' dim') + '" data-q="check">확인</button></div>';
     } else if (q.type === 'match') {
-      foot = '<div class="lesson-foot"><span class="match-note">왼쪽과 오른쪽을 하나씩 눌러 짝을 지어 보세요</span></div>';
+      foot = '<div class="lesson-foot">' +
+        '<div class="say-row">' +
+        '<button class="say-btn" data-q="say-sel">🔊 선택한 단어</button>' +
+        '<button class="say-btn slow" data-q="say-sel" data-slow="1">🐢 천천히</button>' +
+        '</div>' +
+        '<span class="match-note">왼쪽 단어를 누르면 발음을 들려드려요 · 오른쪽과 짝을 지어 보세요</span></div>';
+    } else if (q.type === 'speak') {
+      foot = '<div class="lesson-foot">' +
+        '<button class="btn-soft btn-block skip-speak" data-q="skip-speak">지금은 말하기 어려워요 (건너뛰기)</button>' +
+        '</div>';
     } else {
       foot = '<div class="lesson-foot"><span class="match-note">정답을 고르면 바로 알려 줄게요</span></div>';
     }
 
     $('#lesson').innerHTML = '<div class="lesson-shell">' + lessonHeader() + prompt + body + foot + '</div>';
+
+    /* 듣기·말하기 문제는 화면에 나오면 한 번 들려줍니다 */
+    if (L.phase === 'ask' && S.sound && !L.autoSaid && (q.type === 'listen' || q.type === 'speak')) {
+      L.autoSaid = true;
+      var qq = q;
+      setTimeout(function () {
+        if (L && L.qs[L.i] === qq && L.phase === 'ask' && S.sound) doSay(qq.audio, false);
+      }, q.type === 'speak' ? 260 : 340);
+    }
   }
 
   var okMsgs = ['정답이에요! 모찌가 방방 뛰어요 🐰', '완벽해요! 코코가 박수 쳐요 👏', '맞았어요! 오늘 감 좋은데요 ✨', '딩동댕! 이 표현은 이제 내 거예요 💛'];
@@ -896,6 +1100,8 @@
   }
 
   function closeLesson() {
+    stopRecog();
+    if (window.Speech) window.Speech.stop();
     $('#lesson').classList.add('hidden');
     $('#lesson').classList.remove('open');
     L = null;
@@ -1074,6 +1280,22 @@
     if (q === 'close') { closeLesson(); return; }
     if (!L) return;
 
+    if (q === 'say') { doSay(t.getAttribute('data-t'), t.getAttribute('data-slow') === '1'); return; }
+    if (q === 'say-sel') {
+      if (L.match && L.match.sel >= 0 && L.match.left[L.match.sel]) doSay(L.match.left[L.match.sel].t, t.getAttribute('data-slow') === '1');
+      else toast('먼저 왼쪽 단어를 골라 주세요');
+      return;
+    }
+    if (q === 'mic') { startSpeak(); return; }
+    if (q === 'mic-stop') {
+      stopRecog();
+      if (L.spk) L.spk = { st: 'idle', msg: '언제든 다시 말해 볼 수 있어요' };
+      renderLesson();
+      return;
+    }
+    if (q === 'skip-speak') { skipSpeak(); return; }
+    if (q === 'pass-speak') { finishSpeak(false); return; }
+
     if (q === 'opt') { if (L.phase === 'ask') answerChoice(parseInt(t.getAttribute('data-i'), 10)); }
     else if (q === 'bank') {
       if (L.phase !== 'ask') return;
@@ -1097,6 +1319,8 @@
       L.match.sel = parseInt(t.getAttribute('data-i'), 10);
       sfx('tap');
       refreshMatchDom();
+      var picked = L.match.left[L.match.sel];
+      if (S.sound && picked && !picked.done) doSay(picked.t, false);
     }
     else if (q === 'mr') {
       if (L.phase !== 'ask' || L.match.sel < 0) return;

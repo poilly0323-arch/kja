@@ -837,5 +837,98 @@
     ]
   };
 
+  /* =========================================================
+     리스닝 · 스피킹 문제 만들기
+     - 기존 문제의 문장을 그대로 활용해 레슨마다
+       '듣고 뜻 고르기(listen)' + '따라 말하기(speak)' 를 끼워 넣습니다.
+     - 문장을 새로 짓지 않아 학습 흐름(만들기 → 듣기 → 말하기)이 이어져요.
+     ========================================================= */
+  function quoteOf(s) {
+    var m = String(s || '').match(/[“「]([^”」]+)[”」]/);
+    return m ? String(m[1]).trim() : '';
+  }
+  function isForeign(text, langId) {
+    if (!text) return false;
+    if (langId === 'ja') return /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
+    return /[A-Za-z]/.test(text);
+  }
+
+  function augmentTrack(t) {
+    var i, j, k;
+    var allKo = [];
+
+    /* 1) 기존 문제에 발음용 문장(audio)을 붙입니다 */
+    for (i = 0; i < t.units.length; i++) {
+      for (j = 0; j < t.units[i].lessons.length; j++) {
+        var qs = t.units[i].lessons[j].qs;
+        for (k = 0; k < qs.length; k++) {
+          var q = qs[k];
+          if (q.type === 'build') {
+            q.ko = quoteOf(q.q);
+            q.audio = (t.id === 'ja') ? (q.answer || []).join('') : (q.answer || []).join(' ');
+            if (q.ko) allKo.push(q.ko);
+          } else if (q.type === 'choice' && !q.audio) {
+            var quoted = quoteOf(q.q);
+            if (isForeign(quoted, t.id)) q.audio = quoted;
+          }
+        }
+      }
+    }
+
+    /* 2) 레슨마다 듣기·말하기 문제를 '문장 만들기' 바로 뒤에 넣습니다 */
+    var seq = 0;
+    for (i = 0; i < t.units.length; i++) {
+      for (j = 0; j < t.units[i].lessons.length; j++) {
+        var lesson = t.units[i].lessons[j];
+        var build = null, at = -1;
+        for (k = 0; k < lesson.qs.length; k++) {
+          if (lesson.qs[k].type === 'build') { build = lesson.qs[k]; at = k; }
+        }
+        if (!build || !build.audio || !build.ko) continue;
+
+        /* 보기 3개: 같은 트랙의 다른 레슨 문장 뜻에서 고정된 순서로 고릅니다 */
+        var pool = [];
+        for (k = 0; k < allKo.length; k++) if (allKo[k] !== build.ko && pool.indexOf(allKo[k]) < 0) pool.push(allKo[k]);
+        var picks = [];
+        if (pool.length) {
+          for (k = 0; picks.length < 3 && k < pool.length * 2 + 6; k++) {
+            var cand = pool[(seq * 3 + k) % pool.length];
+            if (cand && picks.indexOf(cand) < 0) picks.push(cand);
+          }
+        }
+        var opts = picks.slice(0, 3);
+        var pos = seq % 4;
+        if (pos > opts.length) pos = opts.length;
+        opts.splice(pos, 0, build.ko);
+
+        var listen = {
+          type: 'listen',
+          audio: build.audio,
+          ko: build.ko,
+          q: '잘 듣고, 무슨 뜻인지 골라 보세요',
+          hint: '다시 듣기 · 천천히 듣기 버튼을 마음껏 눌러도 돼요',
+          options: opts,
+          a: pos,
+          why: '\u201c' + build.audio + '\u201d \u2014 ' + build.ko + ' 라는 뜻이에요.'
+        };
+
+        var speak = {
+          type: 'speak',
+          audio: build.audio,
+          ko: build.ko,
+          q: '이 문장을 소리 내어 말해 보세요',
+          hint: '먼저 듣고, 마이크를 눌러 따라 말해요',
+          why: '\u201c' + build.audio + '\u201d \u2014 ' + build.ko
+        };
+
+        lesson.qs.splice(at + 1, 0, listen, speak);
+        seq++;
+      }
+    }
+  }
+
+  augmentTrack(EN);
+  augmentTrack(JA);
+
   window.LESSON_DATA = { en: EN, ja: JA };
 })();

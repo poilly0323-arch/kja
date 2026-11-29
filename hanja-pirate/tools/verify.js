@@ -1074,7 +1074,8 @@
     assert(pick.indexOf('data-act="duel-start"') < 0, '잠겼는데 도전 버튼');
     assert(pick.indexOf('7급(2단계) 학습 완료 후 열림') > 0, '2단계 잠금 안내 없음');
     mustBeValid('<div>' + pick + '</div>', 'PASS 사다리');
-    // 결과 화면은 PASS 안내와 잠금 안내를 함께 보여 줍니다
+    // 결과 화면은 3초 축하 뒤 PASS 안내와 잠금 안내를 함께 보여 줍니다
+    hp.duelSkipCeleb();
     hp.render();
     var resHtml = H.__els.view.innerHTML;
     assert(resHtml.indexOf('1단계 PASS') > 0, '결과 화면 PASS 안내 없음');
@@ -1341,6 +1342,11 @@
       else hp.nextDuelQuestion();
     }
     hp.finishDuel();
+    hp.render();
+    var celeb = H.__els.view.innerHTML;
+    assert(celeb.indexOf('duel-celeb-deck') > 0 && celeb.indexOf('어깨동무') > 0, '3초 어깨동무 축하 연출 없음');
+    mustBeValid('<div>' + celeb + '</div>', '스페셜 축하 연출');
+    hp.duelSkipCeleb();
     hp.render();
     var res = H.__els.view.innerHTML;
     assert(res.indexOf('획득 동전') > 0, '동전 결과 없음');

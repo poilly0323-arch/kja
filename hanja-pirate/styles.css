@@ -1113,3 +1113,61 @@ body.nk-lock { overflow: hidden; }
   50% { transform: scale(1.03); }
 }
 .sheet-card { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* 스페셜 대결 성공 3초 어깨동무 축하 연출 */
+.duel-celeb-card {
+  background: linear-gradient(180deg, #102a43, #0b1e33);
+  border: 2px solid #f2c14e; border-radius: 22px; padding: 18px 14px;
+  text-align: center; color: #fff; box-shadow: 0 14px 32px rgba(0, 0, 0, .35);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.duel-celeb-badge {
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: rgba(242, 193, 78, .22); color: #ffe08a; border: 1px solid rgba(242, 193, 78, .45);
+}
+.duel-celeb-deck {
+  position: relative; width: 100%; border-radius: 18px; padding: 26px 10px 10px; overflow: hidden;
+  background: linear-gradient(180deg, #275d8c 0%, #3d84b8 55%, #8c5a2b 55%, #6e441e 100%);
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+.duel-celeb-sparkles {
+  position: absolute; inset: 8px 12px auto; display: flex; justify-content: space-around;
+  font-size: 20px; pointer-events: none;
+}
+.duel-celeb-sparkles span { animation: pirateSparkle .9s ease-in-out infinite alternate; }
+.duel-celeb-sparkles span:nth-child(2) { animation-delay: .18s; }
+.duel-celeb-sparkles span:nth-child(3) { animation-delay: .36s; }
+.duel-celeb-sparkles span:nth-child(4) { animation-delay: .54s; }
+.duel-celeb-sparkles span:nth-child(5) { animation-delay: .72s; }
+.duel-celeb-pair {
+  display: flex; justify-content: center; align-items: flex-end; gap: 0;
+  position: relative; z-index: 1; animation: shoulderSway .6s ease-in-out infinite alternate;
+}
+.duel-celeb-pirate {
+  display: flex; flex-direction: column; align-items: center; margin: 0 -8px;
+  animation: pirateJump .42s ease-in-out infinite alternate;
+}
+.duel-celeb-pirate.rv { animation-delay: .18s; }
+.duel-celeb-arm {
+  font-size: 22px; margin-bottom: 36px; z-index: 2;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+}
+.duel-celeb-legs { display: flex; gap: 14px; margin-top: -10px; margin-bottom: 4px; }
+.duel-celeb-legs i {
+  display: block; width: 11px; height: 15px; border-radius: 6px;
+  background: #2b1d12; border: 2px solid #f2c14e;
+  transform-origin: top center; animation: kickL .28s ease-in-out infinite alternate;
+}
+.duel-celeb-legs i:last-child { animation-name: kickR; animation-delay: .14s; }
+.duel-celeb-pirate span {
+  font-size: 11px; font-weight: 800; color: #2b1d12;
+  background: #ffe9a8; padding: 2px 9px; border-radius: 999px;
+}
+.duel-celeb-wave { margin-top: 6px; font-size: 14px; letter-spacing: 3px; opacity: .85; }
+.duel-celeb-card h2 { margin: 2px 0 0; font-size: 18px; color: #ffe9a8; }
+.duel-celeb-card .muted { color: #cfe2f3; }
+@keyframes shoulderSway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes pirateJump { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+@keyframes kickL { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
+@keyframes kickR { from { transform: rotate(26deg); } to { transform: rotate(-24deg); } }
+@keyframes pirateSparkle { from { transform: translateY(3px) scale(.9); opacity: .75; } to { transform: translateY(-7px) scale(1.15); opacity: 1; } }

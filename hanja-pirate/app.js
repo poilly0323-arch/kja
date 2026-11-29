@@ -1510,12 +1510,36 @@
     };
     duel.finished = true;
     duelTimerStop();
+    duelStopCeleb();
+    if (duel.victory) {
+      duel.celebrating = true;
+      if (typeof setTimeout === 'function' && typeof requestAnimationFrame === 'function') {
+        duelCelebTimer = setTimeout(function () {
+          duelCelebTimer = null;
+          if (duel && duel.celebrating) {
+            duel.celebrating = false;
+            render();
+          }
+        }, 3000);
+      }
+    }
     save();
     return duel.result;
   }
 
+  var duelCelebTimer = null;
+  function duelStopCeleb() {
+    if (duelCelebTimer && typeof clearTimeout === 'function') clearTimeout(duelCelebTimer);
+    duelCelebTimer = null;
+  }
+  function duelSkipCeleb() {
+    duelStopCeleb();
+    if (duel) duel.celebrating = false;
+  }
+
   function quitDuel() {
     duelTimerStop();
+    duelStopCeleb();
     duel = null;
     return null;
   }
@@ -1792,6 +1816,28 @@
     if (!duel) return voyageHTML();
     var rvC = window.characterById(duel.rivalId);
     var t = duelTierOf(duel.tier);
+    if (duel.result && duel.celebrating) {
+      var cr = duel.result;
+      var myC = window.characterById(state.charId);
+      return '<section class="view view-duel-battle">' +
+        '<div class="duel-celeb-card">' +
+        '<div class="duel-celeb-badge">🏴‍☠️ 스페셜 스테이지 승리! · 3초 축하</div>' +
+        '<div class="duel-celeb-deck">' +
+        '<div class="duel-celeb-sparkles" aria-hidden="true"><span>✨</span><span>🎉</span><span>⭐</span><span>💗</span><span>🏴‍☠️</span></div>' +
+        '<div class="duel-celeb-pair">' +
+        '<div class="duel-celeb-pirate me">' + window.characterSVG({ id: state.charId, size: 112, mood: 'joy' }) +
+        '<div class="duel-celeb-legs" aria-hidden="true"><i></i><i></i></div><span>' + esc(myC.name) + '</span></div>' +
+        '<div class="duel-celeb-arm" aria-hidden="true">🤝</div>' +
+        '<div class="duel-celeb-pirate rv">' + window.characterSVG({ id: duel.rivalId, size: 112, mood: 'joy' }) +
+        '<div class="duel-celeb-legs" aria-hidden="true"><i></i><i></i></div><span>' + esc(rvC.name) + '</span></div>' +
+        '</div>' +
+        '<div class="duel-celeb-wave" aria-hidden="true">🌊🌊🌊🌊🌊</div>' +
+        '</div>' +
+        '<h2>어깨동무하고 신나게 발을 동동!</h2>' +
+        '<p class="muted">' + esc(myC.name) + '와 ' + esc(josa(rvC.name, '이가', '가')) + ' 멋지게 승부를 나누고 함께 기뻐해요 🎉</p>' +
+        '<button class="btn btn-ghost btn-small" data-act="duel-skip-celeb">PASS 바로 보기</button>' +
+        '</div></section>';
+    }
     if (duel.result) {
       var r = duel.result;
       var stageNote;
@@ -2338,6 +2384,8 @@
       if (!startDuel(id)) { toast('다음 상대는 새 섬을 깨면 열려요 ⚔️'); return; }
       render();
       window.scrollTo(0, 0);
+    } else if (act === 'duel-skip-celeb') {
+      duelSkipCeleb(); render();
     } else if (act === 'duel-quit') {
       quitDuel();
       ui.duelPick = true;
@@ -2566,6 +2614,7 @@
     duelStageMax: duelStageMax, duelNeededGrade: duelNeededGrade,
     duelRivalInfo: duelRivalInfo, duelTierOf: duelTierOf, startDuel: startDuel,
     answerDuel: answerDuel, nextDuelQuestion: nextDuelQuestion, finishDuel: finishDuel,
+    duelSkipCeleb: duelSkipCeleb,
     duelTick: duelTick, duelTimeUp: duelTimeUp, duelTimerStart: duelTimerStart, duelTimerStop: duelTimerStop,
     duelPlayerDamage: duelPlayerDamage, quitDuel: quitDuel, makeDuelQuestions: makeDuelQuestions,
     duelPickHTML: duelPickHTML, duelBattleHTML: duelBattleHTML, duelCardHTML: duelCardHTML,

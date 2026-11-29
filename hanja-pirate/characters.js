@@ -1137,11 +1137,12 @@
     s += '<circle cx="163" cy="33" r="3" fill="#f4ecd8"/>';
 
     // 캐릭터 (갑판 위) — 발끝(y=232)이 갑판(y=150)에 닿도록
+    // 0.62배: 배 위에서도 무기·펫·모자·패기가 한눈에 보이는 크기 (정수리 y≈8 → viewBox 안)
     if (!opts.noCrew) {
-      var scale = 0.5;
-      var tx = 225 - 80 * scale;
+      var scale = 0.62;
+      var tx = 232 - 80 * scale;
       var ty = 152 - 232 * scale;
-      s += '<g transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' + characterInner(opts) + '</g>';
+      s += '<g class="ship-crew" data-crew="' + scale + '" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + scale + ')">' + characterInner(opts) + '</g>';
     }
 
     // 선체

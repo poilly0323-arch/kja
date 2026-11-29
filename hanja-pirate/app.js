@@ -1659,6 +1659,56 @@
       '</div>';
   }
 
+  /* --- 🎒 항해 홈 · 배 위 착용 바 --- */
+  var SHIP_SLOTS = ['pet', 'weapon', 'haki', 'outfit', 'ship'];
+  var SLOT_HEAD = { pet: '🐾 동료', weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상', ship: '🚢 해적선' };
+
+  function ownedItemsOf(slot) {
+    return window.SHOP_ITEMS.filter(function (it) {
+      return it.cat === slot && window.shopOwns(state, it.id);
+    });
+  }
+
+  function shipWornCount() {
+    var n = 0;
+    SHIP_SLOTS.forEach(function (s) { if (state.equip && state.equip[s]) n += 1; });
+    return n;
+  }
+
+  function shipEquipBarHTML() {
+    var head = '<div class="se-head">' +
+      '<span class="se-title">🎒 배 위 착용</span>' +
+      '<span class="se-count">' + shipWornCount() + '/5</span>' +
+      '<button class="se-shop" data-act="tab" data-tab="shop">🛍️ 상점</button>' +
+      '</div>';
+    var groups = SHIP_SLOTS.map(function (slot) {
+      return { slot: slot, list: ownedItemsOf(slot) };
+    }).filter(function (gr) { return gr.list.length > 0; });
+
+    if (!groups.length) {
+      return '<div class="sea-equip empty">' + head +
+        '<button class="se-cta" data-act="tab" data-tab="shop">🛍️ 상점에서 아이템 구경하기</button>' +
+        '<p class="se-empty">산 아이템은 여기서 탭 한 번으로 배 위 캐릭터에게 입혀요</p></div>';
+    }
+
+    var chips = groups.map(function (gr) {
+      return '<span class="se-slot">' + SLOT_HEAD[gr.slot] + '</span>' +
+        gr.list.map(function (it) {
+          var on = state.equip && state.equip[gr.slot] === it.id;
+          return '<button class="se-chip' + (on ? ' on' : '') + '" data-act="ship-equip" data-id="' + it.id + '" ' +
+            'aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(it.name) + ' ' + (on ? '해제' : '착용') + '">' +
+            '<span class="se-emo">' + it.emoji + '</span>' +
+            '<span class="se-nm">' + esc(it.name) + '</span>' +
+            '<span class="se-badge">' + (on ? '✓ 착용' : '　') + '</span>' +
+            '</button>';
+        }).join('');
+    }).join('');
+
+    return '<div class="sea-equip">' + head +
+      '<div class="se-scroll">' + chips + '</div>' +
+      '<p class="se-hint">아이템을 탭하면 배 위 캐릭터가 바로 입고 벗어요</p></div>';
+  }
+
   function voyageHTML() {
     var g = gradeOf(state.island) || window.HANJA_GRADES[0];
     var gs = gradeState(g.key);
@@ -1697,6 +1747,7 @@
       '<div class="map-tools">' + testToggleHTML() + '</div>' +
       (test ? '<span class="test-badge">🧪 테스트 항해 중</span>' : '') +
       '</div></div>' +
+      shipEquipBarHTML() +
       '<div class="panel voyage-panel">' +
       '<div class="panel-head">' +
       '<div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
@@ -2274,6 +2325,28 @@
     } catch (e) { /* 소리는 없어도 됩니다 */ }
   }
 
+  /* 상점 구매 — 사면 그 자리에서 바로 착용 （항해 홈 배 위에 입고 섬） */
+  function buyItem(id) {
+    var r = window.shopBuy(state, id);
+    if (!r.ok) return r;
+    state.daily.buys += 1;
+    window.shopEquip(state, id);
+    save();
+    r.msg = r.item.name + ' 구매 완료! −' + r.item.price + '🪙 · 배 위에 바로 착용했어요';
+    return r;
+  }
+
+  /* 배 위에서 탭 한 번 — 그 자리에서 입고 벗습니다 */
+  function shipEquipToggle(id) {
+    var r = window.shopToggle(state, id);
+    if (!r.ok) return r;
+    save();
+    var it = window.shopItem(id);
+    var on = !!(it && state.equip && state.equip[window.SHOP_SLOT[it.cat]] === id);
+    r.msg = it ? it.name + (on ? ' 착용! 배 위에서 바로 보여요' : ' 해제했어요') : r.msg;
+    return r;
+  }
+
   function onClick(e) {
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
@@ -2481,13 +2554,13 @@
       ui.shopCat = key;
       render();
     } else if (act === 'buy') {
-      var r = window.shopBuy(state, id);
-      if (r.ok) {
-        state.daily.buys += 1;
-        save();
-        toast(r.msg);
-        render();
-      } else toast(r.msg);
+      var r = buyItem(id);
+      toast(r.msg);
+      if (r.ok) render();
+    } else if (act === 'ship-equip') {
+      var rs = shipEquipToggle(id);
+      toast(rs.msg);
+      if (rs.ok) render();
     } else if (act === 'equip') {
       var r2 = window.shopEquip(state, id);
       save();
@@ -2629,7 +2702,10 @@
     blinkHTML: blinkHTML, blinkStageHTML: blinkStageHTML, blinkDotsHTML: blinkDotsHTML,
     blinkGo: blinkGo, blinkStep: blinkStep, blinkToggle: blinkToggle, blinkSetSpeed: blinkSetSpeed,
     blinkLearn: blinkLearn, blinkReset: blinkReset, blinkItem: blinkItem,
-    compareCardHTML: compareCardHTML, coastHTML: coastHTML, testToggleHTML: testToggleHTML
+    compareCardHTML: compareCardHTML, coastHTML: coastHTML, testToggleHTML: testToggleHTML,
+    /* 🎒 배 위 착용 바 */
+    shipEquipBarHTML: shipEquipBarHTML, shipEquipToggle: shipEquipToggle, buyItem: buyItem,
+    SHIP_SLOTS: SHIP_SLOTS, shipWornCount: shipWornCount, ownedItemsOf: ownedItemsOf
   };
 
   if (typeof document !== 'undefined') {

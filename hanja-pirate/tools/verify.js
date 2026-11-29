@@ -1818,6 +1818,145 @@
     return '깨진 JSON·차단된 저장 모두 통과';
   });
 
+  /* ---------- 24. 항해 홈 · 배 위 착용 ---------- */
+  check('항해 홈 — 배 위 착용 바에 보유 아이템 칩', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.owned = { pet_dog: 1, weapon_sword: 1, weapon_twin: 1, outfit_captain: 1, ship_lion: 1 };
+    hp.state.equip = { pet: 'pet_dog', weapon: 'weapon_sword', haki: null, outfit: 'outfit_captain', ship: 'ship_lion' };
+    hp.setTab('voyage');
+    var html = hp.voyageHTML();
+    assert(html.indexOf('class="sea-equip') > 0, '배 위 착용 바 없음');
+    assert(html.indexOf('🎒 배 위 착용') > 0, '바 제목 없음');
+    assert(html.indexOf('>4/5<') > 0, '착용 부위 수 표시 없음');
+    var iSea = html.indexOf('class="sea"');
+    var iBar = html.indexOf('class="sea-equip');
+    var iPanel = html.indexOf('voyage-panel');
+    assert(iSea >= 0 && iBar > iSea && iPanel > iBar, '배 위 착용 바가 지도 바로 아래·섬 카드 위가 아님');
+    ['pet_dog', 'weapon_sword', 'weapon_twin', 'outfit_captain', 'ship_lion'].forEach(function (id) {
+      assert(html.indexOf('data-act="ship-equip" data-id="' + id + '"') > 0, id + ' 칩 없음');
+    });
+    // 보유하지 않은 아이템은 바에 나오지 않습니다
+    assert(html.indexOf('data-id="weapon_trident"') < 0, '미보유 아이템이 바에 나옴');
+    var onChips = html.match(/class="se-chip on"/g) || [];
+    eq(onChips.length, 4, '착용 중 칩 수');
+    assert(html.indexOf('✓ 착용') > 0, '착용 표시 없음');
+    assert(html.indexOf('data-act="tab" data-tab="shop"') > 0, '바에서 상점으로 가는 버튼 없음');
+    mustBeValid('<div>' + html + '</div>', '항해 홈 + 배 위 착용 바');
+    return '칩 5개 · 착용 4/5';
+  });
+
+  check('항해 홈 — 칩 탭하면 배 위 캐릭터가 바로 입고 벗음', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.owned = { pet_dog: 1, weapon_sword: 1, weapon_twin: 1, outfit_captain: 1 };
+    hp.state.equip = { pet: null, weapon: null, haki: null, outfit: null, ship: null };
+    hp.setTab('voyage');
+    function shipPart() {
+      var html = hp.voyageHTML();
+      var a = html.indexOf('<div class="ship-bob">');
+      var b = html.indexOf('</div>', a);
+      return html.slice(a, b);
+    }
+    var before = shipPart();
+    assert(before.indexOf('data-item="pet_dog"') < 0, '안 입었는데 배 위에 그려짐');
+
+    var r = hp.shipEquipToggle('pet_dog');
+    assert(r.ok, '탭 착용 실패: ' + r.msg);
+    eq(hp.state.equip.pet, 'pet_dog', '펫 슬롯');
+    var after = shipPart();
+    assert(after.indexOf('data-item="pet_dog"') > 0, '탭 후 배 위 svg 에 펫이 안 그려짐');
+    assert(after !== before, '배 위 그림이 그대로임');
+    // 무기 · 의상도 겹쳐 입고, 같은 분류는 갈아입기
+    hp.shipEquipToggle('weapon_sword');
+    hp.shipEquipToggle('outfit_captain');
+    var full = shipPart();
+    ['pet_dog', 'weapon_sword', 'outfit_captain'].forEach(function (id) {
+      assert(full.indexOf('data-item="' + id + '"') > 0, id + ' 가 배 위에 없음');
+    });
+    hp.shipEquipToggle('weapon_twin');
+    eq(hp.state.equip.weapon, 'weapon_twin', '무기 갈아입기');
+    var swapped = shipPart();
+    assert(swapped.indexOf('data-item="weapon_twin"') > 0, '갈아입은 무기가 배 위에 없음');
+    assert(swapped.indexOf('data-item="weapon_sword"') < 0, '전 무기가 같이 그려짐');
+    // 다시 탭하면 해제
+    var r2 = hp.shipEquipToggle('pet_dog');
+    assert(r2.ok, '해제 실패');
+    eq(hp.state.equip.pet, null, '펫 해제');
+    assert(shipPart().indexOf('data-item="pet_dog"') < 0, '해제했는데 배 위에 남음');
+    // 바뀐 착용 상태는 저장됩니다
+    var saved = JSON.parse(H.localStorage.getItem(hp.PROFILE_KEY));
+    var savedState = saved && saved.profiles && saved.profiles[0] && saved.profiles[0].state;
+    assert(savedState, '저장본 없음');
+    eq(savedState.equip.weapon, 'weapon_twin', '갈아입은 무기가 저장되지 않음');
+    eq(savedState.equip.pet, null, '벗은 펫이 저장되지 않음');
+    mustBeValid('<div>' + hp.voyageHTML() + '</div>', '탭 후 항해 홈');
+    return '입기 → 겹쳐 입기 → 갈아입기 → 벗기';
+  });
+
+  check('항해 홈 — 보유 아이템이 없으면 상점 안내', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setTab('voyage');
+    var html = hp.voyageHTML();
+    assert(html.indexOf('sea-equip empty') > 0, '빈 상태 표시 없음');
+    assert(html.indexOf('상점에서 아이템 구경하기') > 0, '상점 안내 버튼 없음');
+    assert(html.indexOf('data-act="tab" data-tab="shop"') > 0, '상점 이동 액션 없음');
+    assert(html.indexOf('data-act="ship-equip"') < 0, '빈 상태인데 아이템 칩');
+    mustBeValid('<div>' + html + '</div>', '빈 배 위 착용 바');
+    return '상점 안내만 표시';
+  });
+
+  check('상점 — 구매하면 그 자리에서 바로 착용', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.coins = 600;
+    var r = hp.buyItem('weapon_sword');
+    assert(r.ok, '구매 실패: ' + r.msg);
+    eq(hp.state.owned.weapon_sword, 1, '보유');
+    eq(hp.state.equip.weapon, 'weapon_sword', '구매 후 자동 착용');
+    eq(hp.state.coins, 460, '동전 차감');
+    assert(r.msg.indexOf('바로 착용') > 0, '토스트 안내 없음');
+    var r2 = hp.buyItem('pet_panda');
+    assert(r2.ok, '펫 구매 실패');
+    eq(hp.state.equip.pet, 'pet_panda', '펫도 자동 착용');
+    // 같은 부위를 하나 더 사면 새 것으로 바뀝니다
+    var r3 = hp.buyItem('weapon_pistol');
+    assert(r3.ok, '무기 추가 구매 실패');
+    eq(hp.state.equip.weapon, 'weapon_pistol', '새 무기로 교체');
+    var bad = hp.buyItem('ship_golden');   // 620 — 동전 부족
+    assert(!bad.ok, '동전 부족인데 구매됨');
+    eq(hp.state.equip.ship, null, '실패한 구매는 착용 안 함');
+    hp.setTab('voyage');
+    var ship = hp.voyageHTML();
+    assert(ship.indexOf('data-item="weapon_pistol"') > 0, '산 무기가 배 위에 없음');
+    assert(ship.indexOf('data-item="pet_panda"') > 0, '산 펫이 배 위에 없음');
+    return '600 → 140 🪙 · 무기·펫 자동 착용';
+  });
+
+  check('배 위 캐릭터 — 더 크게, viewBox 밖으로 넘치지 않음', function () {
+    var svg = H.shipSVG({ id: 'luffy', equip: { pet: 'pet_lizard', weapon: 'weapon_twin', haki: 'haki_haoshoku', outfit: 'outfit_crown' } });
+    var m = svg.match(/data-crew="([0-9.]+)" transform="translate\(([-0-9.]+),([-0-9.]+)\) scale\(([0-9.]+)\)/);
+    assert(m, '갑판 위 캐릭터 변환식 없음');
+    var tx = parseFloat(m[2]);
+    var ty = parseFloat(m[3]);
+    var sc = parseFloat(m[4]);
+    assert(sc >= 0.6 && sc <= 0.66, '갑판 위 캐릭터 배율 ' + sc);
+    assert(sc > 0.5, '예전(0.5배)보다 커지지 않음');
+    // 캐릭터 원본은 160x240 · 발끝 y=232
+    assert(ty >= 3, '정수리가 viewBox 위로 잘림 (ty=' + ty + ')');
+    var feet = ty + 232 * sc;
+    assert(feet > 144 && feet < 160, '발끝이 갑판에 안 닿음 (' + feet + ')');
+    assert(tx >= 0 && tx + 160 * sc <= 340, '갑판 밖으로 나감');
+    // 착용한 네 부위가 배 위에서도 그려집니다
+    ['pet_lizard', 'weapon_twin', 'haki_haoshoku', 'outfit_crown'].forEach(function (id) {
+      assert(svg.indexOf('data-item="' + id + '"') > 0, id + ' 가 배 위에 없음');
+    });
+    mustBeValid(svg, '배 위 캐릭터');
+    assert(!H.__errs || H.__errs.length === 0, 'JS 오류: ' + JSON.stringify(H.__errs));
+    return 'scale ' + sc + ' · 정수리 y=' + ty + ' · 발끝 y=' + feet.toFixed(1);
+  });
+
   /* ---------- 마무리 ---------- */
   var head = '===== 한문 급수 대항해 자체 점검 =====\n';
   var body = R.notes.join('\n');

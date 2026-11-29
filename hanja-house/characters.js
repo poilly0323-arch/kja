@@ -262,7 +262,7 @@
     out += backSVG(c);
     // 몸통
     out += '<ellipse cx="60" cy="112" rx="29" ry="24" fill="url(#' + g + ')" stroke="' + shade + '" stroke-width="2"/>';
-    out += '<ellipse cx="60" cy="119" rx="17" ry="13" fill="#ffffff" opacity="0.42"/>';
+    out += '<ellipse cx="60" cy="120" rx="15" ry="11" fill="#ffffff" opacity="0.28"/>';
     // 팔
     out += '<ellipse cx="31" cy="108" rx="9" ry="11.5" transform="rotate(-14 31 108)" fill="' + c.body + '" stroke="' + shade + '" stroke-width="2"/>';
     out += '<ellipse cx="89" cy="108" rx="9" ry="11.5" transform="rotate(14 89 108)" fill="' + c.body + '" stroke="' + shade + '" stroke-width="2"/>';
@@ -600,9 +600,22 @@
     out += '<path d="M0 168 q70 -34 150 -12 q80 22 210 -6 v70 H0 Z" fill="#bfe3b0"/>' +
       '<path d="M0 186 q90 -20 180 0 q90 20 180 -2 v36 H0 Z" fill="#a6d69a"/>';
 
+    // 마당의 나무 · 우체통
+    out += '<rect x="52" y="160" width="8" height="30" rx="3" fill="#b98a5e"/>' +
+      '<circle cx="56" cy="150" r="18" fill="#9fd6a4" stroke="#7cbb84" stroke-width="2"/>' +
+      '<circle cx="42" cy="160" r="12" fill="#b3e2b6" stroke="#7cbb84" stroke-width="2"/>' +
+      '<circle cx="70" cy="160" r="12" fill="#b3e2b6" stroke="#7cbb84" stroke-width="2"/>' +
+      '<circle cx="56" cy="140" r="9" fill="#c6ecc8" opacity="0.9"/>';
+    if (lv >= 2) {
+      out += '<rect x="306" y="168" width="6" height="24" rx="2" fill="#c9a37a"/>' +
+        '<rect x="294" y="152" width="30" height="18" rx="6" fill="#ffb3c8" stroke="#e58ba6" stroke-width="2"/>' +
+        '<path d="M294 158 h30" stroke="#e58ba6" stroke-width="1.6"/>' +
+        '<path d="M322 154 v9" stroke="#c98b5a" stroke-width="2"/>';
+    }
+
     // 집 몸통 크기
     var tall = lv >= 4;
-    var bodyW = 96 + (lv >= 4 ? 16 : 0);
+    var bodyW = 110 + (lv >= 4 ? 16 : 0);
     var bodyH = 66 + (tall ? 30 : 0) + (lv === 6 ? 14 : 0);
     var bx = 180 - bodyW / 2;
     var by = 176 - bodyH;

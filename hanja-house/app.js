@@ -1825,7 +1825,7 @@
     var lv = petLevel(aff);
     var hearts = '';
     for (var i = 0; i < 3; i++) hearts += '<i class="ph' + (i < lv ? ' on' : '') + '">💗</i>';
-    return '<div class="sheet-card pet-card">' +
+    return '<div class="sheet-card petsheet">' +
       '<button class="sheet-x" data-act="close-sheet">✕</button>' +
       '<div class="pet-hero">' + window.petSVG({ id: id, size: 132, mood: 'love' }) + '</div>' +
       '<h2 class="pet-name">' + info.name + '</h2>' +

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff7fb">
+<title>우리 집 한자 친구들 · 집꾸미기 한문 급수</title>
+<meta name="description" content="먼작귀 감성의 귀여운 캐릭터 8명과 함께 집을 꾸미고 반려동물을 키우며 한자 120자(8급~3급)를 배우는 한문 급수 학습 게임. 집 업그레이드 6단계, 가구·소품 상점, 상형 그림·붓 획순 뇌새김, 하루 30분 제한, 여러 명 사용자.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리 집 한자">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div id="app">
+  <div id="hud-slot"></div>
+  <main id="view" class="view-wrap"></main>
+  <div id="tab-slot"></div>
+</div>
+
+<div id="onboard" class="onboard" aria-live="polite"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
+<div id="neukim" class="neukim" role="dialog" aria-modal="true" aria-label="전체화면 뇌새김 암기"></div>
+<div id="limit" class="limit-modal" role="dialog" aria-modal="true" aria-label="하루 30분 한도"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="hanja_data.js?v=1"></script>
+<script src="hanja_strokes.js?v=1"></script>
+<script src="hanja_pics.js?v=1"></script>
+<script src="characters.js?v=1"></script>
+<script src="shop.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script>
+window.__errs = window.__errs || [];
+window.addEventListener('error', function (e) { try { window.__errs.push(String(e.message || e)); } catch (x) {} });
+window.addEventListener('unhandledrejection', function (e) { try { window.__errs.push(String(e.reason)); } catch (x) {} });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

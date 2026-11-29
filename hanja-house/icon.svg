@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="우리 집 한자 친구들">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6fb"/>
+      <stop offset="1" stop-color="#fff0e2"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc4d6"/>
+      <stop offset="1" stop-color="#ffaec6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <ellipse cx="125" cy="125" rx="85" ry="45" fill="#ffffff" opacity="0.6"/>
+  <ellipse cx="400" cy="106" rx="70" ry="37" fill="#ffffff" opacity="0.55"/>
+  <path d="M125 260 L256 129 L387 260 Z" fill="url(#roof)" stroke="#ee8aa8" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="318" y="159" width="32" height="56" rx="8" fill="#ffe8d6" stroke="#e8c9a8" stroke-width="5"/>
+  <circle cx="334" cy="143" r="13" fill="#ffffff"/>
+  <circle cx="350" cy="123" r="16" fill="#ffffff"/>
+  <rect x="150" y="250" width="212" height="165" rx="27" fill="#fffdf8" stroke="#ecd6c4" stroke-width="7"/>
+  <rect x="223" y="319" width="66" height="96" rx="23" fill="#d8a86e" stroke="#b5874f" stroke-width="6"/>
+  <circle cx="273" cy="364" r="6" fill="#fff0b8"/>
+  <g>
+    <rect x="176" y="288" width="42" height="42" rx="10" fill="#cfe9ff" stroke="#b9a4f0" stroke-width="5"/>
+    <circle cx="190" cy="305" r="6" fill="#463229"/>
+    <circle cx="205" cy="305" r="6" fill="#463229"/>
+    <circle cx="192" cy="302" r="2.4" fill="#ffffff"/>
+    <circle cx="207" cy="302" r="2.4" fill="#ffffff"/>
+    <ellipse cx="184" cy="318" rx="6" ry="4" fill="#ffbecd"/>
+    <rect x="296" y="288" width="42" height="42" rx="10" fill="#cfe9ff" stroke="#b9a4f0" stroke-width="5"/>
+    <circle cx="310" cy="305" r="6" fill="#463229"/>
+    <circle cx="325" cy="305" r="6" fill="#463229"/>
+    <circle cx="312" cy="302" r="2.4" fill="#ffffff"/>
+    <circle cx="327" cy="302" r="2.4" fill="#ffffff"/>
+    <ellipse cx="304" cy="318" rx="6" ry="4" fill="#ffbecd"/>
+  </g>
+  <path d="M256 196 c-16 -15 -19 -27 -10 -31 c5 -3 10 2 10 7 c0 -5 5 -10 10 -7 c9 4 6 16 -10 31 z" fill="#ff8aa8"/>
+  <ellipse cx="256" cy="440" rx="186" ry="24" fill="#bfe3b0"/>
+  <g fill="#ffd166">
+    <path d="M126 400 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2 z"/>
+    <path d="M392 418 l5 11 12 2 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -2 z"/>
+  </g>
+</svg>

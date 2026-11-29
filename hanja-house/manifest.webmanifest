@@ -1,0 +1,19 @@
+{
+  "name": "우리 집 한자 친구들 · 집꾸미기 한문 급수",
+  "short_name": "우리 집 한자",
+  "description": "귀여운 친구와 집을 꾸미고 반려동물을 키우며 한자 120자를 배우는 한문 급수 학습 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7fb",
+  "theme_color": "#fff7fb",
+  "lang": "ko",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

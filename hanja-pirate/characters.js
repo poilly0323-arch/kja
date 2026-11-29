@@ -349,115 +349,136 @@
   }
 
   /* ---------------- 얼굴 (만화풍) ---------------- */
-  function eyeSVG(c, x, y) {
+  function eyeSVG(c, x, y, side) {
     var ec = c.eye.color;
     var st = c.eye.style;
-    var s = '';
     var narrow = st === 'sharp' || st === 'fierce';
-    var ry = narrow ? 6 : 7;
-    // 흰자
-    s += '<path d="M' + (x - 8) + ',' + (y + 1) + ' C' + (x - 7.4) + ',' + (y - ry - 1) + ' ' + (x + 7.4) + ',' + (y - ry - 1) + ' ' + (x + 8) + ',' + (y + 1) +
-      ' C' + (x + 7) + ',' + (y + ry - 1) + ' ' + (x - 7) + ',' + (y + ry - 1) + ' ' + (x - 8) + ',' + (y + 1) + ' Z" fill="#fdfbf4"/>';
+    var rx = narrow ? 6.3 : 7;
+    var ry = narrow ? 5.2 : 6.2;
+    var sd = side || 1;
+    var s = '';
+    // 흰자 — 위쪽이 각진 만화 눈
+    s += '<path d="M' + (x - rx) + ',' + (y + 1) + ' C' + (x - rx + 0.6) + ',' + (y - ry - 0.4) + ' ' + (x + rx - 0.6) + ',' + (y - ry - 0.4) + ' ' + (x + rx) + ',' + (y + 1) +
+      ' C' + (x + rx - 1.6) + ',' + (y + ry + 0.4) + ' ' + (x - rx + 1.6) + ',' + (y + ry + 0.4) + ' ' + (x - rx) + ',' + (y + 1) + ' Z" fill="#fdfbf4"/>';
     if (st === 'star') {
-      s += '<path d="M' + x + ',' + (y - 5.4) + ' l1.7,3.6 4,0.5 -2.9,2.7 0.7,4 -3.5,-2 -3.5,2 0.7,-4 -2.9,-2.7 4,-0.5 Z" fill="' + ec + '"/>';
+      s += '<path d="M' + x + ',' + (y - 4.6) + ' l1.6,3.3 3.6,0.5 -2.6,2.5 0.6,3.6 -3.2,-1.8 -3.2,1.8 0.6,-3.6 -2.6,-2.5 3.6,-0.5 Z" fill="' + ec + '"/>';
     } else {
-      var irx = st === 'fierce' ? 4.2 : 5.4;
-      s += '<ellipse cx="' + x + '" cy="' + (y + 0.6) + '" rx="' + irx + '" ry="' + (ry - 0.4) + '" fill="' + ec + '"/>';
-      s += '<ellipse cx="' + x + '" cy="' + (y + 1.2) + '" rx="' + (irx * 0.5) + '" ry="' + (ry - 2.2) + '" fill="' + sh(ec, -0.58) + '"/>';
-      s += '<circle cx="' + (x - 1.8) + '" cy="' + (y - 2) + '" r="1.9" fill="#ffffff"/>';
-      s += '<circle cx="' + (x + 2) + '" cy="' + (y + 3.4) + '" r="0.9" fill="#ffffff" opacity="0.75"/>';
+      s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="4.4" ry="5.3" fill="' + ec + '"/>';
+      s += '<ellipse cx="' + x + '" cy="' + (y + 1.6) + '" rx="2.2" ry="3.5" fill="' + sh(ec, -0.6) + '"/>';
+      s += '<circle cx="' + (x - 1.7) + '" cy="' + (y - 2.2) + '" r="1.7" fill="#ffffff"/>';
+      s += '<circle cx="' + (x + 1.9) + '" cy="' + (y + 2.9) + '" r="0.8" fill="#ffffff" opacity="0.75"/>';
+      s += '<path d="M' + (x - rx + 0.8) + ',' + (y + 2.4) + ' C' + (x - 2) + ',' + (y + 6) + ' ' + (x + 3) + ',' + (y + 5) + ' ' + (x + rx - 1.4) + ',' + (y + 0.6) + '" fill="none" stroke="' + sh(ec, -0.45) + '" stroke-width="1" opacity="0.7"/>';
       if (st === 'fierce') {
-        s += '<ellipse cx="' + x + '" cy="' + (y + 0.6) + '" rx="1.5" ry="' + (ry - 1.6) + '" fill="#1a0f0c"/>';
+        s += '<ellipse cx="' + x + '" cy="' + (y + 0.7) + '" rx="1.2" ry="4.5" fill="#160c0a"/>';
       }
     }
-    // 위 눈꺼풀
-    s += '<path d="M' + (x - 9) + ',' + (y - 3.4) + ' C' + (x - 5) + ',' + (y - ry - 3.4) + ' ' + (x + 5) + ',' + (y - ry - 3.4) + ' ' + (x + 9) + ',' + (y - 3.4) + '" fill="none" stroke="#231a14" stroke-width="2.8" stroke-linecap="round"/>';
-    // 각진 눈꼬리
-    if (narrow) {
-      s += '<path d="M' + (x - 11) + ',' + (y - 4.4) + ' L' + (x - 7) + ',' + (y - 8.4) + '" stroke="#231a14" stroke-width="2.4" stroke-linecap="round"/>';
-    }
+    // 위 눈꺼풀 라인
+    s += '<path d="M' + (x - rx - 1.2) + ',' + (y - 1.4) + ' C' + (x - rx + 1) + ',' + (y - ry - 2.8) + ' ' + (x + rx - 1.6) + ',' + (y - ry - 2.8) + ' ' + (x + rx + 1.2) + ',' + (y - 3.2) + '" fill="none" stroke="#211812" stroke-width="2.7" stroke-linecap="round"/>';
+    // 속눈썹
+    s += '<path d="M' + (x + sd * (rx + 0.6)) + ',' + (y - 3) + ' L' + (x + sd * (rx + 3.6)) + ',' + (y - 5.4) + '" stroke="#211812" stroke-width="2" stroke-linecap="round"/>';
     // 아래 라인
-    s += '<path d="M' + (x - 5.6) + ',' + (y + ry - 1) + ' C' + (x - 2) + ',' + (y + ry + 1.4) + ' ' + (x + 2) + ',' + (y + ry + 1.4) + ' ' + (x + 5.6) + ',' + (y + ry - 1) + '" fill="none" stroke="#4a3a30" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>';
+    s += '<path d="M' + (x - rx + 1.6) + ',' + (y + ry) + ' C' + (x - 1.6) + ',' + (y + ry + 1.8) + ' ' + (x + 1.6) + ',' + (y + ry + 1.8) + ' ' + (x + rx - 1.6) + ',' + (y + ry) + '" fill="none" stroke="#4a3a30" stroke-width="1" stroke-linecap="round" opacity="0.55"/>';
+    // 눈꼬리 보조선
+    if (narrow) {
+      s += '<path d="M' + (x - sd * (rx + 0.4)) + ',' + (y - 1.8) + ' L' + (x - sd * (rx + 3.4)) + ',' + (y - 4.4) + '" stroke="#211812" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>';
+    }
     return s;
   }
 
   function faceSVG(c) {
     var s = '';
-    var st = c.eye.style;
     var brow = c.brow || 'calm';
+    var skinDark = sh(c.skin, -0.28);
     // 눈
-    s += eyeSVG(c, 67, 61);
-    s += eyeSVG(c, 93, 61);
+    s += eyeSVG(c, 67, 62, -1);
+    s += eyeSVG(c, 93, 62, 1);
 
-    // 눈썹 (성격별 각도)
-    var bc = sh(c.hair.color, 0.05);
+    // 눈썹 (각도로 성격을 만듭니다)
+    var bc = sh(c.hair.color, -0.08);
     if (brow === 'angry') {
-      s += '<path d="M57,49 L75,44" stroke="' + bc + '" stroke-width="3.4" stroke-linecap="round"/>';
-      s += '<path d="M103,49 L85,44" stroke="' + bc + '" stroke-width="3.4" stroke-linecap="round"/>';
+      s += '<path d="M56,50 C62,46 68,44 76,44 L76,47 C69,47 63,49 57,53 Z" fill="' + bc + '"/>';
+      s += '<path d="M104,50 C98,46 92,44 84,44 L84,47 C91,47 97,49 103,53 Z" fill="' + bc + '"/>';
     } else if (brow === 'cheer') {
-      s += '<path d="M57,47 Q66,41 75,46" stroke="' + bc + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>';
-      s += '<path d="M85,46 Q94,41 103,47" stroke="' + bc + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M56,48 C62,42 70,41 76,45 L75,48 C69,45 63,46 58,51 Z" fill="' + bc + '"/>';
+      s += '<path d="M104,48 C98,42 90,41 84,45 L85,48 C91,45 97,46 102,51 Z" fill="' + bc + '"/>';
     } else {
-      s += '<path d="M57,48 Q66,43 75,47" stroke="' + bc + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-      s += '<path d="M85,47 Q94,43 103,48" stroke="' + bc + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M56,48 C62,43 70,42 76,45 L75,48 C69,45 63,46 58,51 Z" fill="' + bc + '"/>';
+      s += '<path d="M104,48 C98,43 90,42 84,45 L85,48 C91,45 97,46 102,51 Z" fill="' + bc + '"/>';
     }
 
-    // 코
-    s += '<path d="M80,68 L77.5,75 L82,76" stroke="' + sh(c.skin, -0.4) + '" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.85"/>';
+    // 코 — 콧대 그림자와 콧방울
+    s += '<path d="M80.6,64 C81.4,68 80.6,71.6 78.4,73.4" fill="none" stroke="' + skinDark + '" stroke-width="1.7" stroke-linecap="round"/>';
+    s += '<path d="M77.4,74.6 C79,76 82,76 83.4,74.6" fill="none" stroke="' + skinDark + '" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>';
 
-    // 볼 · 턱 음영
-    s += '<ellipse cx="55" cy="74" rx="6" ry="3.2" fill="' + c.blush + '" opacity="0.4"/>';
-    s += '<ellipse cx="105" cy="74" rx="6" ry="3.2" fill="' + c.blush + '" opacity="0.4"/>';
-    s += '<path d="M48,64 C50,74 56,82 64,86" stroke="' + sh(c.skin, -0.22) + '" stroke-width="1.6" fill="none" opacity="0.4"/>';
-    s += '<path d="M112,64 C110,74 104,82 96,86" stroke="' + sh(c.skin, -0.22) + '" stroke-width="1.6" fill="none" opacity="0.4"/>';
+    // 볼 · 턱 · 광대 음영
+    s += '<ellipse cx="56" cy="73" rx="5.6" ry="2.8" fill="' + c.blush + '" opacity="0.42"/>';
+    s += '<ellipse cx="104" cy="73" rx="5.6" ry="2.8" fill="' + c.blush + '" opacity="0.42"/>';
+    s += '<path d="M50,58 C52,70 58,80 66,85" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.35"/>';
+    s += '<path d="M110,58 C108,70 102,80 94,85" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.35"/>';
+    // 이마 그늘 (앞머리 아래)
+    s += '<path d="M52,40 C60,48 68,51 80,51 C92,51 100,48 108,40 C104,52 94,56 80,56 C66,56 56,52 52,40 Z" fill="#000000" opacity="0.1"/>';
 
     // 입
     var mc = '#8c3a3a';
+    var lip = '#a5504f';
     if (c.mouth === 'grin') {
-      s += '<path d="M66,80 Q80,95 94,80 Q80,87 66,80 Z" fill="' + mc + '"/>';
-      s += '<path d="M66,80 Q80,85 94,80" stroke="#ffffff" stroke-width="2.6" fill="none"/>';
-      s += '<path d="M70,90 Q80,94 90,90" stroke="#ffffff" stroke-width="1.6" fill="none" opacity="0.6"/>';
+      s += '<path d="M67,79 C72,78 88,78 93,79 C89,91 71,91 67,79 Z" fill="' + mc + '"/>';
+      s += '<path d="M67,79 C72,78 88,78 93,79" stroke="' + lip + '" stroke-width="1.6" fill="none"/>';
+      s += '<path d="M70,79 C74,83 86,83 90,79" stroke="#ffffff" stroke-width="2.2" fill="none"/>';
+      s += '<path d="M73,87 C77,89 83,89 87,87" stroke="#ffffff" stroke-width="1.4" fill="none" opacity="0.55"/>';
     } else if (c.mouth === 'open') {
-      s += '<path d="M71,80 Q80,78 89,80 Q88,90 80,91 Q72,90 71,80 Z" fill="' + mc + '"/>';
-      s += '<path d="M74,86 Q80,90 86,86" stroke="#e8778a" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M72,80 C76,78 84,78 88,80 C87,89 73,89 72,80 Z" fill="' + mc + '"/>';
+      s += '<path d="M75,85 C78,88 82,88 85,85" stroke="#e8778a" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     } else if (c.mouth === 'smirk') {
-      s += '<path d="M69,82 Q81,89 91,78" stroke="' + mc + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-      s += '<path d="M91,78 L94,76" stroke="' + mc + '" stroke-width="2" stroke-linecap="round"/>';
+      s += '<path d="M70,81 C76,85 86,85 91,79" fill="none" stroke="' + mc + '" stroke-width="2.2" stroke-linecap="round"/>';
+      s += '<path d="M91,79 L94,77" stroke="' + mc + '" stroke-width="1.8" stroke-linecap="round"/>';
     } else if (c.mouth === 'rage') {
-      s += '<path d="M67,79 Q80,74 93,79 Q92,91 80,92 Q68,91 67,79 Z" fill="#5a1418"/>';
-      s += '<path d="M70,79 L73,86 M78,77 L79,85 M86,77 L85,85 M92,79 L89,86" stroke="#f4ecd8" stroke-width="2" stroke-linecap="round"/>';
+      s += '<path d="M69,80 C74,77 86,77 91,80 C90,90 70,90 69,80 Z" fill="#521216"/>';
+      s += '<path d="M71,80 L74,87 M78,78.6 L79,86 M83,78.6 L82,86 M89,80 L86,87" stroke="#f4ecd8" stroke-width="2" stroke-linecap="round"/>';
+      s += '<path d="M69,80 C74,77 86,77 91,80" stroke="' + lip + '" stroke-width="1.6" fill="none"/>';
     } else {
-      s += '<path d="M70,81 Q80,88 90,81" stroke="' + mc + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M71,81 C76,86 84,86 89,81" fill="none" stroke="' + mc + '" stroke-width="2.2" stroke-linecap="round"/>';
+      s += '<path d="M71,81 C76,82 84,82 89,81" stroke="' + lip + '" stroke-width="1.2" fill="none" opacity="0.7"/>';
     }
+    // 턱 밑 그림자
+    s += '<path d="M70,88 C75,91 85,91 90,88" fill="none" stroke="' + skinDark + '" stroke-width="1.2" opacity="0.35"/>';
 
     // 수염 (카이도)
     if (c.beard) {
-      s += '<path d="M64,86 C60,90 58,96 62,100 C68,97 72,93 74,88 Z" fill="' + c.beard + '"/>';
-      s += '<path d="M96,86 C100,90 102,96 98,100 C92,97 88,93 86,88 Z" fill="' + c.beard + '"/>';
-      s += '<path d="M70,87 C76,90 84,90 90,87" stroke="' + c.beard + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M66,85 C62,90 61,96 65,100 C71,97 74,92 75,87 Z" fill="' + c.beard + '"/>';
+      s += '<path d="M94,85 C98,90 99,96 95,100 C89,97 86,92 85,87 Z" fill="' + c.beard + '"/>';
+      s += '<path d="M70,86 C76,89 84,89 90,86" stroke="' + c.beard + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
     }
     return s;
   }
 
   function headSVG(c) {
     var jaw = c.jaw || 'soft';
+    var skinDark = sh(c.skin, -0.42);
     var s = '';
-    // 목
-    s += '<path d="M72,82 L88,82 L90,96 L70,96 Z" fill="' + c.skin + '"/>';
-    s += '<path d="M72,82 L88,82 L88,88 L72,88 Z" fill="#000000" opacity="0.15"/>';
+    // 목 + 목 그림자
+    s += '<path d="M73,80 L87,80 L89,96 L71,96 Z" fill="' + c.skin + '"/>';
+    s += '<path d="M73,80 L87,80 L87,86 C83,89 77,89 73,86 Z" fill="#000000" opacity="0.16"/>';
     // 귀
-    s += '<path d="M45,54 C40,54 38,60 39,66 C40,71 45,72 47,68 Z" fill="' + c.skin + '"/>';
-    s += '<path d="M115,54 C120,54 122,60 121,66 C120,71 115,72 113,68 Z" fill="' + c.skin + '"/>';
-    // 얼굴 (턱으로 좁아지는 만화풍 윤곽)
+    s += '<path d="M47,53 C42,53 40,60 41,66 C42,71 47,72 49,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
+    s += '<path d="M113,53 C118,53 120,60 119,66 C118,71 113,72 111,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
+    // 얼굴 — 턱으로 좁아지는 만화풍 윤곽
     if (jaw === 'sharp') {
-      s += '<path d="M80,14 C100,14 114,24 116,46 C118,62 112,78 100,86 C93,91 86,93 80,93 C74,93 67,91 60,86 C48,78 42,62 44,46 C46,24 60,14 80,14 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,12 C99,12 112,22 114,44 C116,61 110,77 99,86 C92,91 86,93 80,93 C74,93 68,91 61,86 C50,77 44,61 46,44 C48,22 61,12 80,12 Z" fill="' + c.skin + '"/>';
     } else {
-      s += '<path d="M80,15 C99,15 112,25 114,46 C116,63 110,78 99,85 C92,90 86,92 80,92 C74,92 68,90 61,85 C50,78 44,63 46,46 C48,25 61,15 80,15 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 C74,92 68,90 62,85 C52,77 46,62 48,44 C50,23 62,13 80,13 Z" fill="' + c.skin + '"/>';
     }
-    // 얼굴 명암
-    s += '<path d="M80,15 C99,15 112,25 114,46 C116,63 110,78 99,85 C93,89 87,91 80,92 L80,15 Z" fill="' + sh(c.skin, -0.12) + '" opacity="0.55"/>';
-    s += '<path d="M47,44 C50,28 62,18 78,16" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.22"/>';
+    // 얼굴 오른쪽 면 음영
+    s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 L80,13 Z" fill="' + sh(c.skin, -0.16) + '" opacity="0.6"/>';
+    // 얼굴 광택
+    s += '<path d="M52,42 C55,27 65,18 78,15" stroke="#ffffff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.24"/>';
     s += faceSVG(c);
+    // 만화풍 테두리
+    if (jaw === 'sharp') {
+      s += '<path d="M80,12 C99,12 112,22 114,44 C116,61 110,77 99,86 C92,91 86,93 80,93 C74,93 68,91 61,86 C50,77 44,61 46,44 C48,22 61,12 80,12 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.5" opacity="0.55"/>';
+    } else {
+      s += '<path d="M80,13 C98,13 110,23 112,44 C114,62 108,77 98,85 C92,90 86,92 80,92 C74,92 68,90 62,85 C52,77 46,62 48,44 C50,23 62,13 80,13 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.5"/>';
+    }
     return s;
   }
 

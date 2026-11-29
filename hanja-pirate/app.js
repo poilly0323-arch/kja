@@ -575,12 +575,12 @@
 
   /* --- 항해 --- */
   var ISLAND_POS = {
-    g8: { x: 17, y: 78 },
-    g7: { x: 37, y: 66 },
-    g6: { x: 64, y: 76 },
-    g5: { x: 82, y: 55 },
-    g4: { x: 57, y: 37 },
-    g3: { x: 28, y: 17 }
+    g8: { x: 17, y: 80 },
+    g7: { x: 37, y: 68 },
+    g6: { x: 64, y: 78 },
+    g5: { x: 82, y: 58 },
+    g4: { x: 56, y: 43 },
+    g3: { x: 29, y: 30 }
   };
 
   function coastHTML() {
@@ -589,8 +589,8 @@
       '<path d="M50,8 L50,92 M8,50 L92,50 M20,20 L80,80 M80,20 L20,80" stroke="#f2c14e" stroke-width="1" opacity="0.28"/>' +
       '<path d="M50,26 L56,50 L50,74 L44,50 Z" fill="#f2c14e" opacity="0.45"/>';
     return '<div class="coast" aria-hidden="true">' +
-      '<div class="coast-sun"></div>' +
       '<div class="coast-sky"></div>' +
+      '<div class="coast-sun"></div>' +
       '<svg class="coast-isles" viewBox="0 0 340 100" preserveAspectRatio="none">' +
       '<path d="M0,100 L0,68 C24,50 44,44 62,56 C74,64 84,62 96,52 C112,40 128,44 138,58 L152,100 Z" fill="#0d3f5c" opacity="0.5"/>' +
       '<path d="M186,100 C202,64 226,44 254,48 C282,52 300,72 312,100 Z" fill="#0a3049" opacity="0.6"/>' +

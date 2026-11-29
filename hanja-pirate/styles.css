@@ -639,7 +639,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 @keyframes foamShift { 0%, 100% { transform: translateX(-1.5%) scaleY(1); } 50% { transform: translateX(1.5%) scaleY(1.08); } }
 .coast-compass { position: absolute; left: 5%; top: 16%; width: 36%; max-width: 150px; opacity: .3; }
 
-.map-tools { position: absolute; top: 8px; left: 8px; z-index: 8; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.map-tools { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .test-toggle {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
   background: rgba(6, 22, 36, .72); border: 1px solid rgba(242, 193, 78, .45); color: #eaf4fb;
@@ -655,13 +655,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 .test-toggle .sw.on::after { left: 17px; }
 .test-toggle.on { border-color: #7ee0a0; box-shadow: 0 0 0 3px rgba(63, 154, 90, .18); }
 .test-badge {
-  position: absolute; top: 10px; right: 10px; z-index: 8;
+  position: absolute; bottom: 10px; right: 10px; z-index: 8;
   font-size: 10.5px; font-weight: 700; color: #0d3222;
   background: linear-gradient(180deg, #a8f0c0, #5fd08a); border: 1px solid #3f9a5a;
   padding: 3px 9px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
 }
 
 /* 잠긴 섬 — 바닷가 조약돌 메달 */
+.island.locked .isle-emoji.isle-lock,
 .isle-emoji.isle-lock {
   background: radial-gradient(circle at 32% 26%, #cdeaf7 0 16%, #5aa8c8 44%, #1d5c7e 78%);
   border-color: #c9a24f; color: #ffe9b8; font-size: 19px;
@@ -746,6 +747,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .speed-chip i { display: block; font-style: normal; font-size: 9px; opacity: .75; }
 .speed-chip.on { background: #1d4a6b; color: #eaf4fb; border-color: #2d6b96; }
+.blink-panel .btn-learn { width: 100%; }
 .btn-learn {
   margin-top: 10px; background: linear-gradient(180deg, #a8e6b4, #3f9a5a); color: #0f2f1c;
   border: 1px solid #2f7a45; box-shadow: 0 3px 0 #2f7a45;
@@ -760,8 +762,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .crew-test .sw.on { background: #3f9a5a; }
 
 /* 해적선 썸네일 */
-.shop-thumb.ship-thumb { padding: 4px 4px 0; height: 116px; }
-.shop-thumb.ship-thumb svg { width: 100%; height: auto; }
+.shop-thumb.ship-thumb { padding: 6px 6px 2px; height: 116px; }
+.shop-thumb.ship-thumb svg { width: 100%; height: 100%; }
 .sheet-pic { margin-top: 12px; }
 .sheet-pic .cmp-card { margin: 0; }
 

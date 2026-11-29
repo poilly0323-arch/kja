@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js?v=5';
+import * as THREE from './vendor/three.module.js?v=6';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -169,7 +169,7 @@ export function buildWorld(UNITS) {
     new THREE.MeshLambertMaterial({ color: '#74cf5a', map: plateTex })
   );
   plate.rotation.x = -Math.PI / 2;
-  plate.position.y = -120;
+  plate.position.y = -150;
   root.add(plate);
 
   /* --- 구름 --- */
@@ -190,6 +190,23 @@ export function buildWorld(UNITS) {
     cl.position.set((rndCloud() - 0.5) * 340, 24 + rndCloud() * 30, -rndCloud() * 1200 + 80);
     cl.userData.speed = 0.4 + rndCloud() * 0.8;
     clouds.push(cl);
+    root.add(cl);
+  }
+
+  /* --- 구름 바다 (코스 아래를 덮어 하늘 위 오비처럼) --- */
+  const seaMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#e8f4ff' });
+  const rndSea = mulberry32(4242);
+  for (let i = 0; i < 95; i++) {
+    const cl = new THREE.Group();
+    const n = 3 + Math.floor(rndSea() * 3);
+    for (let j = 0; j < n; j++) {
+      const sc = 6 + rndSea() * 9;
+      const m = new THREE.Mesh(cloudGeo, seaMat);
+      m.scale.set(sc * 1.5, sc * 0.68, sc);
+      m.position.set((rndSea() - 0.5) * 17, (rndSea() - 0.5) * 4, (rndSea() - 0.5) * 13);
+      cl.add(m);
+    }
+    cl.position.set((rndSea() - 0.5) * 720, -32 - rndSea() * 20, -rndSea() * 950 + 80);
     root.add(cl);
   }
 

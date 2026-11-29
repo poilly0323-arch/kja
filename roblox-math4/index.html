@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1c33">
+<title>로블록스 수학 오비 · 초4-2 (사용자·캐릭터)</title>
+<meta name="description" content="초등학교 4학년 2학기 수학 6단원을 로블록스 스타일 3D 오비에서 배우는 게임. 사용자별 저장, 남자·여자 캐릭터 꾸미기, 이름 바꾸기 지원">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="boot-logo">🧱</div>
+    <h1>로블록스 수학 오비</h1>
+    <p>초등학교 4학년 2학기 · 6개 단원</p>
+    <div class="boot-bar"><i></i></div>
+    <p class="boot-msg" id="bootMsg">3D 세상을 만드는 중…</p>
+  </div>
+</div>
+
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hud">
+  <div class="hud-left">
+    <button class="player-card" data-act="profile" title="사용자·캐릭터 바꾸기">
+      <span class="pavatar" id="avatarIco">👦</span>
+      <span class="pinfo">
+        <span class="pname"><span id="playerName">플레이어</span> <b class="lv" id="lvText">Lv.1</b></span>
+        <span class="xpbar"><i id="xpFill"></i></span>
+      </span>
+      <span class="switch-ico">⇄</span>
+    </button>
+    <div class="coin-card" id="coinCard"><span class="mcoin">M$</span><b id="coinCount">0</b></div>
+  </div>
+
+  <div class="hud-top">
+    <div class="stage-chip" id="stageChip">1단원 · 분수의 덧셈과 뺄셈</div>
+    <div class="gate-chip" id="gateChip">수학 문 0 / 3</div>
+  </div>
+
+  <div class="hud-right">
+    <button class="hbtn" data-act="profile" title="사용자·캐릭터"><span>👤</span><i>사용자</i></button>
+    <button class="hbtn" data-act="warp" title="단원 이동"><span>🗺️</span><i>이동</i></button>
+    <button class="hbtn" data-act="shop" title="상점"><span>🛍️</span><i>상점</i></button>
+    <button class="hbtn" data-act="wrong" title="오답노트"><span>📝</span><i>오답</i></button>
+    <button class="hbtn" data-act="practice" title="문제 연습"><span>🎯</span><i>연습</i></button>
+    <button class="hbtn" data-act="sound" title="소리 켜기/끄기"><span id="soundIco">🔊</span><i>소리</i></button>
+    <button class="help-btn" data-act="help" title="조작 방법">?</button>
+  </div>
+
+  <div class="hud-hint" id="hint">WASD·방향키로 이동 · Space 점프 · 화면을 끌면 시점 회전</div>
+</div>
+
+<div id="touch" class="touch">
+  <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
+  <button class="jump-btn" id="jumpBtn">점프<small>JUMP</small></button>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="flash" class="flash"></div>
+
+<!-- ================= 첫 사용자 만들기 ================= -->
+<section class="sheet" id="setupSheet" aria-hidden="true">
+  <div class="sheet-card setup-card">
+    <header class="setup-head">
+      <div class="setup-logo">🧱</div>
+      <h2>로블록스 수학 오비</h2>
+      <p>초등학교 4학년 2학기 · 6개 단원</p>
+    </header>
+    <div class="setup-body">
+      <div class="preview setup-preview">
+        <canvas id="setupCanvas"></canvas>
+        <div class="preview-tip">끌어서 돌려 보세요</div>
+      </div>
+      <div class="setup-form">
+        <label class="field">
+          <span>내 이름</span>
+          <input id="setupName" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
+        </label>
+        <div class="field">
+          <span>성별 · 캐릭터</span>
+          <div class="gender-pick">
+            <button class="gender-card active" data-gender="male">
+              <span class="g-emoji">👦</span>
+              <b>남자 캐릭터</b>
+              <small>스파이크 머리 · 바지</small>
+            </button>
+            <button class="gender-card" data-gender="female">
+              <span class="g-emoji">👧</span>
+              <b>여자 캐릭터</b>
+              <small>포니테일 · 치마</small>
+            </button>
+          </div>
+        </div>
+        <button class="btn primary big" id="setupStart">시작하기 →</button>
+        <button class="btn ghost" id="setupCancel" hidden>취소</button>
+        <p class="tip">이름과 캐릭터는 시작한 뒤 <b>👤 사용자</b> 버튼에서 언제든 바꿀 수 있어요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 사용자 · 캐릭터 ================= -->
+<section class="sheet" id="profileSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="profile"></div>
+  <div class="sheet-card wide">
+    <header class="sheet-head">
+      <h2>👤 사용자 · 캐릭터</h2>
+      <button class="xbtn" data-close="profile" aria-label="닫기">✕</button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="users" role="tab">👥 사용자 바꾸기</button>
+      <button class="tab" data-tab="look" role="tab">🎨 캐릭터 꾸미기</button>
+    </div>
+    <div class="tab-panes">
+      <div class="pane active" data-pane="users">
+        <div class="user-list" id="userList"></div>
+        <label class="field">
+          <span>이름 바꾸기</span>
+          <input id="nameInput" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
+          <small>최대 10글자 · 입력하면 바로 저장되고 HUD에 반영돼요</small>
+        </label>
+        <div class="row-btns">
+          <button class="btn primary" id="addUserBtn">＋ 새 사용자 추가</button>
+          <button class="btn ghost danger" id="deleteUserBtn">이 사용자 삭제</button>
+        </div>
+        <p class="tip">사용자마다 <b>이름 · 캐릭터 · 레벨 · M$ · 연 단원 · 오답노트</b>가 따로 저장돼요. 한 기기에서 형제·친구가 함께 써도 서로 섞이지 않아요.</p>
+      </div>
+      <div class="pane" data-pane="look">
+        <div class="look-wrap">
+          <div class="preview">
+            <canvas id="lookCanvas"></canvas>
+            <div class="preview-tip">끌어서 돌려 보세요</div>
+          </div>
+          <div class="look-controls" id="lookControls"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 퀴즈 ================= -->
+<section class="sheet" id="quizSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="quiz"></div>
+  <div class="sheet-card quiz-card">
+    <header class="sheet-head">
+      <div class="head-left">
+        <span class="unit-badge" id="quizUnit">1단원</span>
+        <span class="q-count" id="quizCount">문제 1 / 4</span>
+      </div>
+      <button class="xbtn" data-close="quiz" aria-label="닫기">✕</button>
+    </header>
+    <div class="quiz-scroll">
+      <div class="q-tag" id="quizTag">분수의 덧셈</div>
+      <div class="q-text" id="quizText"></div>
+      <div class="q-figure" id="quizFigure"></div>
+      <div class="q-choices" id="quizChoices"></div>
+      <div class="q-feedback" id="quizFeedback"></div>
+    </div>
+    <footer class="sheet-foot">
+      <button class="btn ghost" id="quizRetry" hidden>다시 풀기</button>
+      <button class="btn primary" id="quizNext" hidden>다음 문제 →</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ================= 단원 클리어 ================= -->
+<section class="overlay celebrate" id="clearOverlay" aria-hidden="true">
+  <div class="confetti" id="confetti"></div>
+  <div class="clear-card">
+    <div class="clear-kicker" id="clearKicker">STAGE CLEAR!</div>
+    <div class="clear-title" id="clearTitle">1단원 클리어!</div>
+    <div class="clear-emoji" id="clearEmoji">🎉</div>
+    <div class="clear-stats" id="clearStats"></div>
+    <div class="clear-unlock" id="clearUnlock">다음 단원이 열렸어요!</div>
+    <button class="btn primary big" id="clearNext">다음 단원으로! →</button>
+    <button class="btn ghost" id="clearStay">이 단원 더 둘러보기</button>
+    <div class="auto-note" id="autoNote"></div>
+  </div>
+</section>
+
+<!-- ================= 단원 이동 ================= -->
+<section class="sheet" id="warpSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="warp"></div>
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <h2>🗺️ 단원 이동</h2>
+      <button class="xbtn" data-close="warp" aria-label="닫기">✕</button>
+    </header>
+    <div class="warp-grid" id="warpGrid"></div>
+    <p class="tip">수학 문 3개를 통과하면 다음 단원이 열려요. 열린 단원은 언제든 다시 갈 수 있어요.</p>
+  </div>
+</section>
+
+<!-- ================= 상점 ================= -->
+<section class="sheet" id="shopSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="shop"></div>
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <h2>🛍️ 아바타 상점</h2>
+      <div class="shop-coins"><span class="mcoin">M$</span><b id="shopCoins">0</b></div>
+      <button class="xbtn" data-close="shop" aria-label="닫기">✕</button>
+    </header>
+    <div class="shop-grid" id="shopGrid"></div>
+    <p class="tip">문제를 맞히고 동전을 모아 멋진 아이템을 장착해 보세요. 남자·여자 캐릭터 모두에게 똑같이 어울려요!</p>
+  </div>
+</section>
+
+<!-- ================= 오답노트 ================= -->
+<section class="sheet" id="wrongSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="wrong"></div>
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <h2>📝 오답노트</h2>
+      <button class="xbtn" data-close="wrong" aria-label="닫기">✕</button>
+    </header>
+    <div class="wrong-list" id="wrongList"></div>
+    <footer class="sheet-foot">
+      <button class="btn primary" id="retryWrong">틀린 문제 다시 풀기</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ================= 문제 연습 ================= -->
+<section class="sheet" id="practiceSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="practice"></div>
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <h2>🎯 문제 연습</h2>
+      <button class="xbtn" data-close="practice" aria-label="닫기">✕</button>
+    </header>
+    <p class="tip">어느 단원이든 골라서 문제만 풀 수 있어요. 동전도 받을 수 있어요!</p>
+    <div class="practice-grid" id="practiceGrid"></div>
+  </div>
+</section>
+
+<!-- ================= 도움말 ================= -->
+<section class="sheet" id="helpSheet" aria-hidden="true">
+  <div class="sheet-bg" data-close="help"></div>
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <h2>❓ 조작 방법</h2>
+      <button class="xbtn" data-close="help" aria-label="닫기">✕</button>
+    </header>
+    <ul class="help-list">
+      <li><b>이동</b> — PC: WASD 또는 방향키 / 모바일: 왼쪽 조이스틱</li>
+      <li><b>점프</b> — PC: Space / 모바일: 오른쪽 점프 버튼</li>
+      <li><b>시점</b> — 화면을 끌면 카메라가 돌아가요</li>
+      <li><b>수학 문</b> — 반짝이는 <b>?</b> 문에 닿으면 문제가 나와요. 맞히면 문이 열려요!</li>
+      <li><b>단원 클리어</b> — 수학 문 3개를 모두 통과하면 다음 단원이 열려요</li>
+      <li><b>떨어지면</b> — 마지막 체크포인트로 돌아와요. 괜찮아요!</li>
+      <li><b>사용자</b> — <b>👤 사용자</b> 버튼에서 이름·남자/여자 캐릭터를 바꾸고, 사용자를 여러 명 만들어요</li>
+      <li><b>동전 M$</b> — 상점에서 왕관·고양이 귀·망토·날개·펫을 살 수 있어요</li>
+    </ul>
+    <div class="help-actions">
+      <button class="btn primary" data-close="help">알겠어요!</button>
+      <button class="btn ghost small" id="resetBtn">이 사용자 기록 초기화</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) {
+    window.__errs.push(String((e && e.message) || e));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__errs.push('promise: ' + String((e.reason && e.reason.message) || e.reason));
+  });
+</script>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

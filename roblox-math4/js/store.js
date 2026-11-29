@@ -1,0 +1,295 @@
+// 저장소 — 사용자(프로필)마다 이름·캐릭터·진행도·코인·오답노트를 따로 보관한다.
+const KEY = 'kja.robloxmath4.v1';
+
+/* ---------------------------------------------------------------- 꾸미기 목록 */
+export const SKIN_TONES = ['#ffe3c6', '#f7c99c', '#eab381', '#d99a63', '#b97a45', '#8b5a33'];
+export const HAIR_COLORS = ['#241a15', '#5b3a22', '#a86b32', '#e0b04a', '#d9534f', '#8e6bf0', '#3aa17e', '#f2e9dc'];
+export const SHIRT_COLORS = ['#2f6fed', '#e5484d', '#22c55e', '#f59e0b', '#a855f7', '#0ea5e9', '#f472b6', '#111827', '#f8fafc'];
+export const PANTS_COLORS = ['#1e293b', '#3b5bdb', '#64748b', '#7c3aed', '#b45309', '#0f766e', '#e2e8f0'];
+
+export const MALE_HAIR = ['spiky', 'flat', 'buzz', 'cap', 'mohawk', 'side'];
+export const FEMALE_HAIR = ['ponytail', 'bob', 'twintails', 'long', 'buns', 'wavy'];
+export const FACES = ['smile', 'happy', 'wink', 'cool', 'surprise', 'shy'];
+export const PATTERNS = ['plain', 'stripes', 'heart', 'star'];
+
+export const HAIR_NAMES = {
+  spiky: '스파이크', flat: '댄디컷', buzz: '짧은 컷', cap: '야구 모자', mohawk: '모히칸', side: '옆가르마',
+  ponytail: '포니테일', bob: '단발', twintails: '양갈래', long: '긴 머리', buns: '양머리', wavy: '물결 머리',
+};
+export const FACE_NAMES = {
+  smile: '방긋', happy: '활짝', wink: '윙크', cool: '시크', surprise: '놀람', shy: '부끄럼',
+};
+export const PATTERN_NAMES = { plain: '민무늬', stripes: '줄무늬', heart: '하트', star: '별' };
+
+/* ---------------------------------------------------------------- 상점 아이템 */
+export const ITEMS = [
+  { id: 'crown', name: '황금 왕관', emoji: '👑', price: 120, slot: 'head', kind: 'crown', desc: '반짝반짝 왕관' },
+  { id: 'catEars', name: '고양이 귀', emoji: '🐱', price: 80, slot: 'head', kind: 'catEars', desc: '냥냥 고양이 귀' },
+  { id: 'tophat', name: '마법사 모자', emoji: '🎩', price: 90, slot: 'head', kind: 'tophat', desc: '별이 빛나는 모자' },
+  { id: 'shades', name: '선글라스', emoji: '🕶️', price: 70, slot: 'face', kind: 'shades', desc: '멋쟁이 선글라스' },
+  { id: 'cape', name: '영웅 망토', emoji: '🦸', price: 150, slot: 'back', kind: 'cape', desc: '펄럭이는 망토' },
+  { id: 'wings', name: '천사 날개', emoji: '🪽', price: 200, slot: 'back', kind: 'wings', desc: '하늘을 나는 기분' },
+  { id: 'pet', name: '아기 용 펫', emoji: '🐲', price: 220, slot: 'pet', kind: 'dragon', desc: '옆에 따라다녀요' },
+];
+
+export const SLOT_LABEL = { head: '머리', face: '얼굴', back: '등', pet: '펫' };
+
+/* ---------------------------------------------------------------- 기본값 */
+const STAGE_COUNT = 6;
+const DEFAULT_NAME = '플레이어';
+
+export const defaultLook = (gender = 'male') => ({
+  gender,
+  skin: SKIN_TONES[1],
+  hair: gender === 'female' ? 'ponytail' : 'spiky',
+  hairColor: HAIR_COLORS[0],
+  shirt: SHIRT_COLORS[0],
+  pants: gender === 'female' ? '#7c3aed' : PANTS_COLORS[0],
+  face: 'smile',
+  pattern: 'plain',
+  skirt: gender === 'female',
+});
+
+const freshStages = () => {
+  const stages = {};
+  for (let i = 1; i <= STAGE_COUNT; i++) stages[i] = { cleared: false, gates: {}, solved: [] };
+  return stages;
+};
+
+const newId = () => 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+
+export const freshProfile = ({ name = DEFAULT_NAME, look = defaultLook('male') } = {}) => ({
+  id: newId(),
+  name: String(name || DEFAULT_NAME).slice(0, 10),
+  look: { ...defaultLook(look.gender), ...look },
+  coins: 30,          // 첫 시작 선물
+  xp: 0,
+  stages: freshStages(),
+  wrong: [],
+  owned: [],
+  equip: { head: null, face: null, back: null, pet: null },
+  lastStage: 1,
+  helpSeen: false,
+  createdAt: Date.now(),
+});
+
+const emptyData = () => ({ activeId: null, profiles: [], sound: true });
+
+/* ---------------------------------------------------------------- store */
+export const store = {
+  data: emptyData(),
+
+  load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return this.data;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.profiles)) return this.data;
+      this.data = { ...emptyData(), ...parsed };
+      this.data.profiles = parsed.profiles.map(p => this._normalize(p)).filter(Boolean);
+      if (!this.data.profiles.length) this.data.activeId = null;
+      else if (!this.data.profiles.some(p => p.id === this.data.activeId)) {
+        this.data.activeId = this.data.profiles[0].id;
+      }
+    } catch (e) {
+      console.warn('저장된 기록을 읽지 못했어요', e);
+      this.data = emptyData();
+    }
+    return this.data;
+  },
+
+  _normalize(p) {
+    if (!p || typeof p !== 'object') return null;
+    const base = freshProfile({ name: p.name, look: { ...defaultLook(p.look && p.look.gender === 'female' ? 'female' : 'male'), ...(p.look || {}) } });
+    const prof = {
+      ...base, ...p,
+      id: p.id || newId(),
+      name: String(p.name || base.name).slice(0, 10),
+      look: { ...base.look, ...(p.look || {}) },
+      coins: Number.isFinite(p.coins) ? p.coins : base.coins,
+      xp: Number.isFinite(p.xp) ? p.xp : 0,
+      stages: { ...freshStages(), ...(p.stages || {}) },
+      wrong: Array.isArray(p.wrong) ? p.wrong.slice(-40) : [],
+      owned: Array.isArray(p.owned) ? p.owned : [],
+      equip: { ...base.equip, ...(p.equip || {}) },
+    };
+    for (let i = 1; i <= STAGE_COUNT; i++) {
+      const s = prof.stages[i] || {};
+      prof.stages[i] = { cleared: !!s.cleared, gates: s.gates || {}, solved: Array.isArray(s.solved) ? s.solved : [] };
+    }
+    return prof;
+  },
+
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* 저장할 수 없는 환경 */ }
+  },
+
+  get profiles() { return this.data.profiles; },
+  get hasProfile() { return this.data.profiles.length > 0; },
+  get profile() {
+    return this.data.profiles.find(p => p.id === this.data.activeId) || this.data.profiles[0] || null;
+  },
+  get sound() { return this.data.sound !== false; },
+  setSound(on) { this.data.sound = !!on; this.save(); },
+
+  createProfile({ name, look }) {
+    const p = freshProfile({ name, look });
+    this.data.profiles.push(p);
+    this.data.activeId = p.id;
+    this.save();
+    return p;
+  },
+
+  switchTo(id) {
+    if (!this.data.profiles.some(p => p.id === id)) return false;
+    this.data.activeId = id;
+    this.save();
+    return true;
+  },
+
+  removeProfile(id) {
+    if (this.data.profiles.length <= 1) return false;
+    this.data.profiles = this.data.profiles.filter(p => p.id !== id);
+    if (this.data.activeId === id) this.data.activeId = this.data.profiles[0].id;
+    this.save();
+    return true;
+  },
+
+  rename(name) {
+    const p = this.profile;
+    if (!p) return false;
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 10);
+    p.name = clean || DEFAULT_NAME;
+    this.save();
+    return true;
+  },
+
+  setLook(patch = {}) {
+    const p = this.profile;
+    if (!p) return;
+    p.look = { ...p.look, ...patch };
+    if (patch.gender && !patch.hair) {
+      // 성별을 바꾸면 그 성별에 어울리는 머리로 자동 변경
+      const list = patch.gender === 'female' ? FEMALE_HAIR : MALE_HAIR;
+      if (!list.includes(p.look.hair)) p.look.hair = list[0];
+    }
+    if (patch.gender === 'male') p.look.skirt = false;
+    this.save();
+  },
+
+  equipKind(slot) {
+    const p = this.profile;
+    if (!p) return null;
+    const id = p.equip[slot];
+    const item = ITEMS.find(i => i.id === id);
+    return item ? item.kind : null;
+  },
+
+  /* -------------------------------------------------- 진행 */
+  get level() { return Math.floor((this.profile ? this.profile.xp : 0) / 120) + 1; },
+  get xpInLevel() { return (this.profile ? this.profile.xp : 0) % 120; },
+
+  addCoins(n) {
+    const p = this.profile;
+    if (!p) return 0;
+    p.coins = Math.max(0, p.coins + n);
+    this.save();
+    return p.coins;
+  },
+
+  addXp(n) {
+    const p = this.profile;
+    if (!p) return false;
+    const before = Math.floor(p.xp / 120) + 1;
+    p.xp += n;
+    this.save();
+    return Math.floor(p.xp / 120) + 1 > before;
+  },
+
+  owned(id) { return !!this.profile && this.profile.owned.includes(id); },
+
+  buy(item) {
+    const p = this.profile;
+    if (!p) return false;
+    if (p.owned.includes(item.id)) return true;
+    if (p.coins < item.price) return false;
+    p.coins -= item.price;
+    p.owned.push(item.id);
+    p.equip[item.slot] = item.id;
+    this.save();
+    return true;
+  },
+
+  toggleEquip(item) {
+    const p = this.profile;
+    if (!p) return false;
+    if (!p.owned.includes(item.id)) return false;
+    p.equip[item.slot] = p.equip[item.slot] === item.id ? null : item.id;
+    this.save();
+    return true;
+  },
+
+  markSolved(unitId, pid) {
+    const s = this.profile && this.profile.stages[unitId];
+    if (!s) return;
+    if (!s.solved.includes(pid)) s.solved.push(pid);
+    this.save();
+  },
+
+  markGate(unitId, idx) {
+    const s = this.profile && this.profile.stages[unitId];
+    if (!s) return;
+    s.gates[idx] = true;
+    this.save();
+  },
+
+  gatesCleared(unitId) {
+    const s = this.profile && this.profile.stages[unitId];
+    return s ? Object.keys(s.gates || {}).length : 0;
+  },
+
+  maxUnlocked() {
+    const p = this.profile;
+    if (!p) return 1;
+    let m = 1;
+    for (let i = 1; i <= STAGE_COUNT; i++) {
+      if (p.stages[i] && p.stages[i].cleared) m = Math.min(STAGE_COUNT, i + 1);
+    }
+    return m;
+  },
+
+  setLastStage(id) {
+    if (this.profile) { this.profile.lastStage = id; this.save(); }
+  },
+
+  addWrong(pid, choice) {
+    const p = this.profile;
+    if (!p) return;
+    const list = p.wrong.filter(w => w.pid !== pid);
+    list.push({ pid, choice, ts: Date.now(), fixed: false });
+    p.wrong = list.slice(-40);
+    this.save();
+  },
+
+  solveWrong(pid) {
+    const p = this.profile;
+    if (!p) return;
+    const w = p.wrong.find(x => x.pid === pid);
+    if (w) { w.fixed = true; w.ts = Date.now(); this.save(); }
+  },
+
+  resetProgress() {
+    const p = this.profile;
+    if (!p) return;
+    p.coins = 30;
+    p.xp = 0;
+    p.stages = freshStages();
+    p.wrong = [];
+    p.lastStage = 1;
+    p.helpSeen = false;
+    p.equip = { head: null, face: null, back: null, pet: null };
+    this.save();
+  },
+};
+
+export const STAGES = STAGE_COUNT;

@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 학년·학기(과정) 선택, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=22';
-import { getCourse, COURSES, COURSE_BY_KEY, nextCourseKey } from './problems/index.js?v=22';
-import { store, defaultLook } from './store.js?v=22';
-import { ui, josa } from './ui.js?v=22';
+import * as THREE from './vendor/three.module.js?v=23';
+import { getCourse, COURSES, COURSE_BY_KEY, nextCourseKey } from './problems/index.js?v=23';
+import { store, defaultLook } from './store.js?v=23';
+import { ui, josa } from './ui.js?v=23';
 import { sfx, setMuted, unlockAudio } from './audio.js?v=19';
-import { createCharacter } from './character.js?v=22';
-import { buildWorld } from './world.js?v=22';
-import { createPlayer } from './player.js?v=22';
+import { createCharacter } from './character.js?v=23';
+import { buildWorld } from './world.js?v=23';
+import { createPlayer } from './player.js?v=23';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -962,7 +962,7 @@ window.__obby = {
   warp: (id) => gotoStage(id),
   openCoursePicker,
   verify: async () => {
-    const { verifyCourses } = await import('./verify.js?v=22');
+    const { verifyCourses } = await import('./verify.js?v=23');
     const courses = COURSES.map(meta => getCourse(meta.key));
     return verifyCourses(courses);
   },
@@ -1052,7 +1052,8 @@ window.__obby = {
   },
   avatarInfo: () => {
     if (!avatar) return null;
-    return { look: store.profile.look, equip: avatar.parts ? 'ok' : null, visible: avatar.group.visible, y: avatar.group.position.y };
+    return { look: store.profile.look, equip: avatar.parts ? 'ok' : null, visible: avatar.group.visible,
+      y: avatar.group.position.y, scale: avatar.group.scale.x };
   },
 };
 

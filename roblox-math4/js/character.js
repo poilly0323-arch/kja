@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=22';
+import * as THREE from './vendor/three.module.js?v=23';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -316,11 +316,11 @@ function buildHair(style, m, head) {
     cap(head.w + 0.06, 0.2, head.d + 0.06, hh - 0.02);
     const glass = new THREE.Mesh(
       new THREE.SphereGeometry(hw + 0.22, 18, 14),
-      new THREE.MeshLambertMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.32, emissive: '#5aa9ff', emissiveIntensity: 0.3 })
+      new THREE.MeshLambertMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.2, emissive: '#5aa9ff', emissiveIntensity: 0.25 })
     );
     glass.position.y = 0.02;
     group.add(glass);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(hw + 0.2, 0.07, 8, 22), new THREE.MeshLambertMaterial({ color: '#e2e8f0' }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(hw + 0.16, 0.06, 8, 22), new THREE.MeshLambertMaterial({ color: '#e2e8f0' }));
     ring.position.y = -hh * 0.66;
     ring.rotation.x = Math.PI / 2;
     group.add(ring);

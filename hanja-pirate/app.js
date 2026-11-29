@@ -1661,7 +1661,7 @@
 
   /* --- 🎒 항해 홈 · 배 위 착용 바 --- */
   var SHIP_SLOTS = ['pet', 'weapon', 'haki', 'outfit', 'ship'];
-  var SLOT_HEAD = { pet: '🐾 동료', weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상', ship: '🚢 해적선' };
+  var SLOT_HEAD = { pet: '동료', weapon: '무기', haki: '패기', outfit: '의상', ship: '해적선' };
 
   function ownedItemsOf(slot) {
     return window.SHOP_ITEMS.filter(function (it) {
@@ -2234,7 +2234,14 @@
     if (!view) return;
     var hud = document.getElementById('hud-slot');
     if (hud) hud.innerHTML = hudHTML();
+    // 배 위 착용 바를 옆으로 밀어 보던 위치를 유지합니다 (칩을 누를 때마다 처음으로 돌아가지 않게)
+    var seBefore = view.querySelector ? view.querySelector('.se-scroll') : null;
+    var seLeft = seBefore ? seBefore.scrollLeft : 0;
     view.innerHTML = viewHTML();
+    if (seLeft) {
+      var seAfter = view.querySelector ? view.querySelector('.se-scroll') : null;
+      if (seAfter) seAfter.scrollLeft = seLeft;
+    }
     var tb = document.getElementById('tab-slot');
     if (tb) tb.innerHTML = tabbarHTML();
     var ob = document.getElementById('onboard');

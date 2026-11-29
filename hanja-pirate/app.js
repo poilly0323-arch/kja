@@ -881,6 +881,10 @@
   function brushCountText(cur, total) {
     return '<span class="brush-count"><b>' + cur + '</b> / ' + total + '획</span>';
   }
+  function brushBarHTML(plan, animate) {
+    return '<div class="brush-bar">' + brushCountText(animate ? 0 : plan.n, plan.n) +
+      '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>';
+  }
   // 붓 획순 칸 (격자 종이 + 획 애니메이션 + 획 카운터 + 다시 보기)
   function brushBoxHTML(h, opts) {
     opts = opts || {};
@@ -891,11 +895,10 @@
       return '<div class="' + cls + '" data-brush="' + esc(c) + '">' +
         '<div class="brush-missing">🖌️ ' + esc(c) + ' — 획순 자료를 찾지 못했어요</div></div>';
     }
-    return '<div class="' + cls + '" data-brush="' + esc(c) + '" data-total="' + plan.n + '">' +
+    return '<div class="' + cls + '" data-brush="' + esc(c) + '" data-total="' + plan.n + '"' +
+      (opts.bare ? ' data-bare="1"' : '') + '>' +
       brushInnerHTML(c, plan, !!opts.animate) +
-      (opts.bare ? '' :
-        '<div class="brush-bar">' + brushCountText(opts.animate ? 0 : plan.n, plan.n) +
-        '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>') +
+      (opts.bare ? '' : brushBarHTML(plan, !!opts.animate)) +
       '</div>';
   }
   function brushInnerHTML(c, plan, animate) {
@@ -944,8 +947,9 @@
     var c = box.getAttribute('data-brush');
     var plan = brushPlan(c);
     if (!plan) return null;
-    box.innerHTML = brushInnerHTML(c, plan, true);
-    if (box.classList && box.classList.add) box.classList.add('playing');
+    var bare = box.getAttribute('data-bare') === '1';
+    box.innerHTML = brushInnerHTML(c, plan, true) + (bare ? '' : brushBarHTML(plan, true));
+    if (box.classList && box.classList.add) { box.classList.add('playing'); box.classList.remove('done'); }
     brushClockStart(box, plan);
     return c;
   }

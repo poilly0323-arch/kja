@@ -69,7 +69,7 @@
     return;
   }
   var QS = IP.DATA.questions;
-  eq(QS.length, 5, '문항이 5개다');
+  eq(QS.length, 15, '문항이 15개다');
   ok(G.__html('app').length > 0, '첫 화면이 그려졌다 (app.innerHTML 비어있지 않음)');
 
   /* ---------- 1. 원문 정확성 ---------- */
@@ -137,7 +137,7 @@
   sec('4. 화면 · 홈');
   IP.goHome();
   var home = IP.html();
-  eq(count(home, 'class="qcard-btn"'), 5, '홈에 문항 카드 5개');
+  eq(count(home, 'class="qcard-btn"'), 15, '홈에 문항 카드 15개');
   ok(home.indexOf('면접 <span>암기</span> 노트') !== -1, '홈 제목');
   ok(home.indexOf('외운 질문') !== -1, '홈 진행 표시');
   ok(home.indexOf('이렇게 외워요') !== -1, '홈 4단계 안내');
@@ -151,7 +151,7 @@
   for (var r = 0; r < rp.length; r++) { ok(read.indexOf(esc(rp[r])) !== -1, '읽기 화면에 본문 문단 ' + (r + 1)); }
   ok(read.indexOf('핵심 뼈대') !== -1, '읽기 화면에 뼈대 카드');
   ok(read.indexOf('경험') !== -1 && read.indexOf('즉시 투입') !== -1, '뼈대 키워드가 화면에 보인다');
-  ok(read.indexOf('1 / 5') !== -1, '문항 번호 표시');
+  ok(read.indexOf('1 / 15') !== -1, '문항 번호 표시');
 
   sec('6. 2단계 빈칸①');
   IP.setStep(2);
@@ -244,7 +244,7 @@
   IP.doAct('mastered');
   ok(IP.isMastered(2) === true, 'Q3 외웠어요 체크');
   IP.goHome();
-  ok(IP.html().indexOf('외운 질문 <b>1</b> / 5') !== -1, '홈 진행 1 / 5');
+  ok(IP.html().indexOf('외운 질문 <b>1</b> / 15') !== -1, '홈 진행 1 / 15');
   IP.openQ(2);
   IP.setStep(4);
   IP.doAct('mastered');
@@ -272,7 +272,7 @@
   ok(IP.isMastered(1) === true && IP.isMastered(3) === true, '숙달 표시가 복원된다');
   eq(IP.store.best.q1, 71, '기록이 복원된다');
   IP.goHome();
-  ok(IP.html().indexOf('외운 질문 <b>2</b> / 5') !== -1, '홈 진행 2 / 5 로 복원');
+  ok(IP.html().indexOf('외운 질문 <b>2</b> / 15') !== -1, '홈 진행 2 / 15 로 복원');
   // 원래대로
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({ v: 1, edits: {}, mastered: {}, best: {}, lastQi: 0 }));
   IP.load();

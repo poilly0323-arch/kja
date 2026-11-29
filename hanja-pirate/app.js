@@ -1288,10 +1288,12 @@
       // 대체 선수로 바뀌면 그 선수의 원래 급수를 따릅니다 (예: 사황급 자리에 온 징베는 칠무해급)
       var tierKey = (pick === L.id) ? L.tier : ((extra && extra.tier) || L.tier);
       var tier = duelTierOf(tierKey);
+      var swapped = pick !== L.id;
       out.push({
         stage: i + 1, id: pick, name: c.name, role: c.role,
         tier: tier.key, tierLabel: tier.label, reward: tier.reward, rivalDmg: tier.rivalDmg,
-        taunt: L.taunt || (extra && extra.taunt) || '', swapped: pick !== L.id
+        taunt: (swapped && extra && extra.taunt) ? extra.taunt : (L.taunt || (extra && extra.taunt) || ''),
+        swapped: swapped
       });
     }
     return out;
@@ -1799,7 +1801,7 @@
             ? ' 🏆 6단계 상대를 모두 PASS했어요!'
             : (r.lockedNow
               ? ' 🔒 다음 상대 ' + josa(r.nextName, '은', '는') + ' ' + (r.needGrade || '다음 급수') + '를 완료하면 다시 열려요.'
-              : ' ⚔️ 다음 상대 ' + josa(r.nextName, '은', '는') + ' 바로 도전할 수 있어요.'));
+              : ' ⚔️ 다음 상대 ' + josa(r.nextName, '은', '는') + (state.testVoyage ? ' 테스트 항해라 바로 도전할 수 있어요.' : ' 바로 도전할 수 있어요.')));
       } else if (r.victory) {
         stageNote = '⚔️ 승리! 이미 PASS한 상대와 다시 겨뤄 동전을 벌었어요.';
       } else {

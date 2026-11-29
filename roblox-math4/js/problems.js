@@ -68,7 +68,7 @@ function quad(kind) {
 
 // 꺾은선그래프 그림
 function lineGraph({ labels, values, unit = '', color = '#2f6fed' }) {
-  const W = 340, H = 240, L = 50, R = 18, T = 34, B = 46;
+  const W = 340, H = 240, L = 66, R = 26, T = 36, B = 46;
   const pw = W - L - R, ph = H - T - B;
   const maxV = Math.max(...values);
   const yMax = Math.ceil((maxV + 1) / 20) * 20;
@@ -87,7 +87,8 @@ function lineGraph({ labels, values, unit = '', color = '#2f6fed' }) {
   g += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
   values.forEach((v, i) => {
     g += `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="5" fill="#ffffff" stroke="${color}" stroke-width="3.4"/>`;
-    g += `<text x="${xAt(i)}" y="${yAt(v) - 12}" class="fv">${v}</text>`;
+    const lift = i === 0 ? 16 : 13;
+    g += `<text x="${xAt(i)}" y="${yAt(v) - lift}" class="fv">${v}</text>`;
     g += `<text x="${xAt(i)}" y="${T + ph + 24}" class="fx">${labels[i]}</text>`;
   });
   if (unit) g += `<text x="${L}" y="20" class="fun">단위: ${unit}</text>`;

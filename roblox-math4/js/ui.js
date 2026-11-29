@@ -1,9 +1,9 @@
 // 화면 그리기 — HUD, 사용자·캐릭터 설정, 퀴즈, 상점, 오답노트, 단원 이동, 축하
-import { CharacterStudio } from './character.js?v=12';
+import { CharacterStudio } from './character.js?v=13';
 import {
   store, ITEMS, SLOT_LABEL, defaultLook, SKIN_TONES, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS,
   MALE_HAIR, FEMALE_HAIR, FACES, PATTERNS, HAIR_NAMES, FACE_NAMES, PATTERN_NAMES,
-} from './store.js?v=12';
+} from './store.js?v=13';
 
 const $ = (s) => document.querySelector(s);
 const strip = (html) => String(html).replace(/<[^>]+>/g, '');

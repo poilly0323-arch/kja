@@ -21,6 +21,13 @@
     return a;
   }
   function charName(cfg, idx) { return cfg.names[idx] || (idx === 0 ? '플레이어 1' : '플레이어 2'); }
+  function josaGa(name) {
+    var s = String(name || '');
+    if (!s) return s + '가';
+    var c = s.charCodeAt(s.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '이' : '가');
+    return s + '가';
+  }
   function charSvg(cfg, idx, mood) {
     try { return window.Chars.svg(cfg.chars[idx], mood); } catch (e) { return ''; }
   }
@@ -770,8 +777,8 @@
         boardEl.innerHTML = html;
 
         var lost = capturedList();
-        capTopEl.innerHTML = '<span class="cap-label">' + charName(cfg, 1) + '이 잡은 기물</span>' + capRow(lost, 'w');
-        capBotEl.innerHTML = '<span class="cap-label">' + charName(cfg, 0) + '이 잡은 기물</span>' + capRow(lost, 'b');
+        capTopEl.innerHTML = '<span class="cap-label">' + josaGa(charName(cfg, 1)) + ' 잡은 기물</span>' + capRow(lost, 'w');
+        capBotEl.innerHTML = '<span class="cap-label">' + josaGa(charName(cfg, 0)) + ' 잡은 기물</span>' + capRow(lost, 'b');
 
         infoEl.innerHTML = '' +
           '<div class="gp' + (st.turn === 'w' && !overInfo ? ' on' : '') + '">' +

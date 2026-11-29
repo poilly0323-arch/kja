@@ -1399,8 +1399,8 @@
     var allPass = passed >= SPECIAL_MAX;
     var note;
     if (allPass) note = '🎉 초대 손님 6명을 모두 이겼어요! 정말 대단해요!';
-    else if (open) note = '지금 ' + ladder[passed].name + '이(가) 놀이를 기다려요!';
-    else note = '🔒 ' + specialNextGradeLabel() + ' 시험에 합격하면 ' + ladder[passed].name + '이(가) 놀러 와요';
+    else if (open) note = '지금 ' + josa(ladder[passed].name, '이가', '가') + ' 놀이를 기다려요!';
+    else note = '🔒 ' + specialNextGradeLabel() + ' 시험에 합격하면 ' + josa(ladder[passed].name, '이가', '가') + ' 놀러 와요';
     return '<div class="panel special-panel' + (allPass ? ' all-pass' : '') + '">' +
       '<div class="panel-head"><div><span class="chip chip-special">🎈 스페셜</span>' +
       '<h2>🎈 스페셜 초대 손님 한자 놀이</h2></div>' +
@@ -1464,7 +1464,7 @@
     };
     ui.tab = 'house';
     specialTimerStart();
-    return { ok: true, msg: f.name + '이(가) 놀이를 기다려요!' };
+    return { ok: true, msg: josa(f.name, '이가', '가') + ' 놀이를 기다려요!' };
   }
 
   function specialResolve(ok, picked, timedOut) {
@@ -1585,7 +1585,7 @@
         '<div><span>응원 게이지</span><b>' + r.me + ' : ' + r.friend + '</b></div>' +
         '<div><span>모은 하트</span><b>💗 ' + r.hearts + '</b></div>' +
         '</div>' +
-        (r.pass && !r.allPass ? '<p class="unlock-note">🔒 이제 다시 잠겨요 — ' + esc(r.nextGrade) + ' 시험에 합격하면 ' + r.nextStage + '단계 ' + esc(r.nextName) + '이(가) 놀러 와요!</p>' : '') +
+        (r.pass && !r.allPass ? '<p class="unlock-note">🔒 이제 다시 잠겨요 — ' + esc(r.nextGrade) + ' 시험에 합격하면 ' + r.nextStage + '단계 ' + esc(josa(r.nextName, '이가', '가')) + ' 놀러 와요!</p>' : '') +
         (r.allPass ? '<p class="unlock-note">🎉 초대 손님 6명을 모두 이겼어요! 정말 대단해요!</p>' : '') +
         '<div class="cta-row">' +
         (r.victory ? '' : '<button class="btn btn-gold" data-act="special-retry" data-id="' + r.stage + '">🔁 다시 도전</button>') +
@@ -1629,7 +1629,7 @@
       '<div class="sp-timebar"><i id="spTimeBar" style="width:' + Math.round(special.left / SPECIAL_TIME * 100) + '%"></i></div></div>' +
       '</div>' +
       '<div class="sp-bubble' + (special.answered ? (special.lastOk ? ' good' : ' bad') : '') + '">' +
-      (special.cheer ? esc(special.cheer) : esc(special.friendName) + '이(가) 두근두근 기다려요…') + '</div>' +
+      (special.cheer ? esc(special.cheer) : esc(josa(special.friendName, '이가', '가')) + ' 두근두근 기다려요…') + '</div>' +
       (pet ? '<div class="sp-helper">' + window.petSVG({ id: special.petId, size: 34 }) + '<b>' + esc(pet.name) + '</b> 도우미! 정답마다 친구 응원 게이지 +' + SPECIAL_PET_BONUS + '</div>' : '') +
       '<div class="qcard">' +
       '<div class="qmeta"><span class="chip">' + special.stage + '단계 · ' + esc(special.gradeLabel) + '</span>' +

@@ -26,6 +26,7 @@
       onboarded: false,
       names: ['진아', '파트너'],
       chars: ['mochi', 'coco'],
+      charNames: ['모찌', '코코'],
       active: 0,
       lang: 'en',
       xp: [0, 0],
@@ -56,8 +57,21 @@
       if (!S.daily) S.daily = { date: todayStr(), lessons: [0, 0], mission: false, unlocked: false };
       if (!S.game) S.game = { omok: { wins: [0, 0], plays: 0 }, chess: { wins: [0, 0], plays: 0 } };
       if (!Array.isArray(S.xp)) S.xp = [0, 0];
-      if (!Array.isArray(S.names)) S.names = ['진아', '파트너'];
-      if (!Array.isArray(S.chars)) S.chars = ['mochi', 'coco'];
+      if (!Array.isArray(S.names) || S.names.length < 2) S.names = ['진아', '파트너'];
+      var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
+      if (!Array.isArray(S.chars) || S.chars.length < 2) S.chars = ['mochi', 'coco'];
+      S.chars = [
+        ids.indexOf(S.chars[0]) >= 0 ? S.chars[0] : 'mochi',
+        ids.indexOf(S.chars[1]) >= 0 ? S.chars[1] : 'coco'
+      ];
+      if (!Array.isArray(S.charNames) || S.charNames.length < 2) {
+        S.charNames = [window.Chars.name(S.chars[0]), window.Chars.name(S.chars[1])];
+      } else {
+        S.charNames = [
+          String(S.charNames[0] || '').trim() || window.Chars.name(S.chars[0]),
+          String(S.charNames[1] || '').trim() || window.Chars.name(S.chars[1])
+        ];
+      }
     } catch (e) { /* 저장된 값이 깨져 있으면 새로 시작 */ }
   }
 
@@ -107,10 +121,25 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function charSvg(idx, mood) {
-    return window.Chars.svg(S.chars[idx] || (idx === 0 ? 'mochi' : 'coco'), mood);
+  function charId(idx) {
+    var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
+    var want = S.chars && S.chars[idx];
+    return ids.indexOf(want) >= 0 ? want : (idx === 0 ? 'mochi' : 'coco');
   }
-  function pname(idx) { return S.names[idx] || (idx === 0 ? '진아' : '파트너'); }
+  function charName(idx) {
+    var v = S.charNames && S.charNames[idx];
+    return (v && String(v).trim()) || window.Chars.name(charId(idx));
+  }
+  function charSvg(idx, mood) { return window.Chars.svg(charId(idx), mood); }
+  function pname(idx) { return String(S.names[idx] || '').trim() || (idx === 0 ? '진아' : '파트너'); }
+  /* 받침에 맞춰 '가/이' 붙이기 */
+  function ga(name) {
+    var s = String(name || '');
+    if (!s) return s;
+    var c = s.charCodeAt(s.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '이' : '가');
+    return s + '가';
+  }
   function track(lang) { return DATA[lang]; }
 
   /* ---------------- 리스닝 · 스피킹 ---------------- */
@@ -142,7 +171,13 @@
   }
 
   var SPEAK_UNSUP = '이 브라우저는 음성 인식을 지원하지 않아요. 크롬 최신 버전이나 아이폰(iOS 14.5 이상)에서 사용할 수 있어요.';
-  var praiseMsgs = ['발음 좋아요! 코코가 박수 쳐요 👏', '잘 들려요! 이 표현은 이제 내 거예요 💛', '완벽해요! 모찌가 방방 뛰어요 🐰'];
+  function praiseMsgs() {
+    return [
+      '발음 좋아요! ' + ga(charName(1)) + ' 박수 쳐요 👏',
+      '잘 들려요! 이 표현은 이제 내 거예요 💛',
+      '완벽해요! ' + ga(charName(0)) + ' 방방 뛰어요 🎉'
+    ];
+  }
   var closeMsgs = ['조금 다르게 들렸어요. 한 번 더 말해 볼까요?', '거의 다 왔어요! 천천히 또박또박 다시!'];
   var gentleMsgs = ['조금 다르게 들렸지만 괜찮아요! 다음에 한 번 더 말해 봐요 🌱', '소리 내어 말해 본 것만으로 충분해요 💛'];
 
@@ -204,7 +239,13 @@
     } catch (e) { return null; }
   }
   function inviteLink() {
-    var code = encCode({ n: [pname(0), pname(1)], l: S.lang, t: todayStr() });
+    var code = encCode({
+      n: [pname(0), pname(1)],
+      c: [charId(0), charId(1)],
+      cn: [charName(0), charName(1)],
+      l: S.lang,
+      t: todayStr()
+    });
     return location.origin + location.pathname + '#c=' + code;
   }
   function readHashInvite() {
@@ -212,6 +253,18 @@
     if (!m) return null;
     var obj = decCode(m[1]);
     if (!obj || !obj.n || !Array.isArray(obj.n) || obj.n.length < 2) return null;
+    /* 예전 링크(이름만 있는 코드)도 그대로 읽히도록 */
+    var ids = (window.Chars && window.Chars.ids) || ['mochi', 'coco'];
+    if (Array.isArray(obj.c) && obj.c.length >= 2 && ids.indexOf(obj.c[0]) >= 0 && ids.indexOf(obj.c[1]) >= 0) {
+      obj.c = [obj.c[0], obj.c[1]];
+    } else {
+      obj.c = null;
+    }
+    if (Array.isArray(obj.cn) && obj.cn.length >= 2) {
+      obj.cn = [String(obj.cn[0] || '').trim(), String(obj.cn[1] || '').trim()];
+    } else {
+      obj.cn = null;
+    }
     return obj;
   }
 
@@ -220,32 +273,92 @@
   var pendingInvite = null;
 
   /* ---------------- 온보딩 ---------------- */
-  function renderOnboard() {
+  var ob = null; /* 온보딩 중 임시 선택 (이름·캐릭터·별명) */
+
+  function obSeedName(idx) {
+    var v = S.names[idx] || '';
+    if (idx === 1 && v === '파트너') return '';
+    return v;
+  }
+
+  function obInit() {
     var inv = pendingInvite;
-    var n1 = inv ? inv.n[0] : S.names[0];
-    var n2 = inv ? inv.n[1] : (S.names[1] === '파트너' ? '파트너' : S.names[1]);
+    var chars = (inv && inv.c) ? [inv.c[0], inv.c[1]] : [charId(0), charId(1)];
+    ob = {
+      chars: chars,
+      names: [inv ? String(inv.n[0] || '') : obSeedName(0), inv ? String(inv.n[1] || '') : obSeedName(1)],
+      nicks: [
+        (inv && inv.cn && inv.cn[0]) || window.Chars.name(chars[0]),
+        (inv && inv.cn && inv.cn[1]) || window.Chars.name(chars[1])
+      ]
+    };
+  }
+
+  function obVal(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+
+  function obSync() {
+    if (!ob) return;
+    ob.names = [obVal('obName1'), obVal('obName2')];
+    ob.nicks = [obVal('obNick1'), obVal('obNick2')];
+  }
+
+  function obPickChar(p, id) {
+    if (!ob || !window.Chars.has(id)) return;
+    obSync();
+    var oldDefault = window.Chars.name(ob.chars[p]);
+    var wasDefault = !String(ob.nicks[p] || '').trim() || String(ob.nicks[p]).trim() === oldDefault;
+    ob.chars[p] = id;
+    if (wasDefault) ob.nicks[p] = window.Chars.name(id);
+    sfx('tap');
+    renderOnboard();
+  }
+
+  function chCards(p) {
+    return window.Chars.list().map(function (ch) {
+      var on = ob.chars[p] === ch.id;
+      return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="ob-pick" data-p="' + p + '" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + ch.defaultName + ' ' + ch.tag + '">' +
+        '<i class="cc-check">✓</i>' +
+        '<span class="cc-ava">' + window.Chars.svg(ch.id, 'happy') + '</span>' +
+        '<b>' + ch.defaultName + '</b><span>' + ch.tag + '</span></button>';
+    }).join('');
+  }
+
+  function obPerson(p) {
+    var dflt = window.Chars.name(ob.chars[p]);
+    return '' +
+      '<div class="ob-person">' +
+      '  <div class="ob-row">' +
+      '    <span class="ob-ava">' + window.Chars.svg(ob.chars[p], 'happy') + '</span>' +
+      '    <input id="obName' + (p + 1) + '" class="ob-input" maxlength="8" value="' + esc(ob.names[p]) + '" placeholder="' + (p === 0 ? '내 이름' : '파트너 이름') + '" />' +
+      '  </div>' +
+      '  <p class="ob-mini">캐릭터 고르기 · 별명</p>' +
+      '  <div class="ch-strip">' + chCards(p) + '</div>' +
+      '  <div class="nick-row">' +
+      '    <label for="obNick' + (p + 1) + '">별명</label>' +
+      '    <input id="obNick' + (p + 1) + '" class="ob-input" maxlength="8" value="' + esc(ob.nicks[p]) + '" placeholder="' + esc(dflt) + '" />' +
+      '  </div>' +
+      '</div>';
+  }
+
+  function renderOnboard() {
+    if (!ob) obInit();
     var box = $('#onboard');
     box.classList.remove('hidden');
+    var same = ob.chars[0] === ob.chars[1];
     box.innerHTML = '' +
       '<div class="onboard-inner">' +
       '  <div class="onboard-chars">' +
-      '    <div class="ob-char ob-a">' + window.Chars.svg('mochi', 'cheer') + '</div>' +
+      '    <div class="ob-char ob-a">' + window.Chars.svg(ob.chars[0], 'cheer') + '</div>' +
       '    <div class="ob-heart">💗</div>' +
-      '    <div class="ob-char ob-b">' + window.Chars.svg('coco', 'happy') + '</div>' +
+      '    <div class="ob-char ob-b">' + window.Chars.svg(ob.chars[1], 'happy') + '</div>' +
       '  </div>' +
-      '  <h1 class="onboard-title">모찌 &amp; 코코</h1>' +
+      '  <h1 class="onboard-title">' + esc(ob.nicks[0] || window.Chars.name(ob.chars[0])) + ' &amp; ' + esc(ob.nicks[1] || window.Chars.name(ob.chars[1])) + '</h1>' +
       '  <p class="onboard-sub">둘이 함께하는 <b>무료</b> 언어 학습<br/>매일 미션을 깨면 <b>오목 · 체스</b>가 열려요</p>' +
       '  <div class="onboard-card">' +
-      '    <label class="ob-label">두 사람의 이름을 알려 주세요</label>' +
-      '    <div class="ob-row">' +
-      '      <span class="ob-chip a">모찌</span>' +
-      '      <input id="obName1" class="ob-input" maxlength="8" value="' + esc(n1) + '" placeholder="이름" />' +
-      '    </div>' +
-      '    <div class="ob-row">' +
-      '      <span class="ob-chip b">코코</span>' +
-      '      <input id="obName2" class="ob-input" maxlength="8" value="' + esc(n2) + '" placeholder="이름" />' +
-      '    </div>' +
-      '    <label class="ob-label" style="margin-top:18px">먼저 배울 언어</label>' +
+      '    <label class="ob-label">두 사람의 이름과 캐릭터</label>' +
+      obPerson(0) + obPerson(1) +
+      (same ? '<p class="same-note">같은 캐릭터를 골랐어요. 별명을 다르게 하면 더 잘 구분돼요 😊</p>' : '') +
+      '    <label class="ob-label" style="margin-top:16px">먼저 배울 언어</label>' +
       '    <div class="lang-switch" id="obLang">' +
       '      <button class="lang-btn' + (S.lang === 'en' ? ' on' : '') + '" data-action="ob-lang" data-lang="en"><b class="lg en">EN</b> 영어</button>' +
       '      <button class="lang-btn' + (S.lang === 'ja' ? ' on' : '') + '" data-action="ob-lang" data-lang="ja"><b class="lg ja">JA</b> 일본어</button>' +
@@ -257,9 +370,19 @@
   }
 
   function startApp() {
-    var n1 = ($('#obName1') || {}).value;
-    var n2 = ($('#obName2') || {}).value;
+    obSync();
+    var n1 = ob ? ob.names[0] : '';
+    var n2 = ob ? ob.names[1] : '';
     S.names = [ (n1 && n1.trim()) || '진아', (n2 && n2.trim()) || '파트너' ];
+    S.chars = [
+      window.Chars.has(ob && ob.chars[0]) ? ob.chars[0] : 'mochi',
+      window.Chars.has(ob && ob.chars[1]) ? ob.chars[1] : 'coco'
+    ];
+    S.charNames = [
+      (ob && ob.nicks[0] && ob.nicks[0].trim()) || window.Chars.name(S.chars[0]),
+      (ob && ob.nicks[1] && ob.nicks[1].trim()) || window.Chars.name(S.chars[1])
+    ];
+    ob = null;
     S.onboarded = true;
     save();
     $('#onboard').classList.add('hidden');
@@ -267,6 +390,7 @@
     view = 'home';
     render();
     sfx('win');
+    if (pendingInvite) toast('초대 코드의 이름과 캐릭터를 불러왔어요 💌');
   }
 
   /* ---------------- 공통 조각 ---------------- */
@@ -287,7 +411,7 @@
   function topbar() {
     var p = S.active;
     return '<header class="topbar">' +
-      '<div class="brand"><span class="brand-mark">🐾</span><span class="brand-txt">모찌<span class="amp">&amp;</span>코코</span></div>' +
+      '<div class="brand"><span class="brand-mark">🐾</span><span class="brand-txt">' + esc(charName(0)) + '<span class="amp">&amp;</span>' + esc(charName(1)) + '</span></div>' +
       '<div class="top-stats">' +
       '<span class="pill-stat fire" title="연속 학습">🔥 <b>' + S.streak.n + '</b></span>' +
       '<span class="pill-stat star" title="내 XP">⭐ <b>' + S.xp[p] + '</b></span>' +
@@ -361,6 +485,7 @@
       '    <span class="hero-hi">안녕, ' + esc(pname(p)) + '! 🌷</span>' +
       '    <h1 class="hero-title">오늘도 한 입만<br/><span class="hl">같이 배워 볼까요?</span></h1>' +
       '    <p class="hero-sub">' + esc(track(S.lang).name) + ' · ' + esc(nl.unit.title) + ' · ' + esc(nl.lesson.title) + '</p>' +
+      '    <button class="hero-edit" data-action="edit-profile">✏️ 캐릭터·이름 바꾸기</button>' +
       '  </div>' +
       '</section>' +
       '<div class="free-badge"><span>♾️ 하트 무제한</span><span>🚫 광고 없음</span><span>💛 100% 무료</span></div>' +
@@ -504,7 +629,7 @@
       '  <h3 class="how-title">이렇게 놀아요</h3>' +
       '  <ul class="how-list">' +
       '    <li><b>2인 대결</b> — 한 폰을 번갈아 가며 둬요</li>' +
-      '    <li><b>코코 AI</b> — 귀여운 AI와 연습 대결</li>' +
+      '    <li><b>' + esc(charName(1)) + ' AI</b> — 귀여운 AI와 연습 대결</li>' +
       '    <li><b>무르기 · 다시</b> — 실수해도 괜찮아요</li>' +
       '  </ul>' +
       (S.demo && !S.daily.mission ? '<button class="btn-line btn-block" data-action="demo-off">데모 끄기</button>' : '') +
@@ -529,40 +654,79 @@
   }
 
   /* ---------------- 우리 ---------------- */
+  function charMeta(id) {
+    var arr = window.Chars.list();
+    for (var i = 0; i < arr.length; i++) { if (arr[i].id === id) return arr[i]; }
+    return arr[0];
+  }
+
+  function nmRow(idx) {
+    return '<div class="nm-row">' +
+      '  <span class="nm-ava">' + charSvg(idx, 'happy') + '</span>' +
+      '  <span class="nm-tag">' + esc(charName(idx)) + '</span>' +
+      '  <input id="nm' + idx + '" class="ob-input" maxlength="8" value="' + esc(pname(idx)) + '" placeholder="' + (idx === 0 ? '내 이름' : '파트너 이름') + '" />' +
+      '</div>';
+  }
+
+  function pickBlock(idx) {
+    var meta = charMeta(charId(idx));
+    return '<div class="pick-block">' +
+      '  <div class="pick-head"><span class="pick-who">' + esc(pname(idx)) + '의 캐릭터</span>' +
+      '  <span class="pick-note">' + esc(meta.desc) + '</span></div>' +
+      '  <div class="ch-grid">' + window.Chars.list().map(function (ch) {
+        var on = charId(idx) === ch.id;
+        return '<button class="ch-card' + (on ? ' on' : '') + '" data-action="pick-char" data-p="' + idx + '" data-char="' + ch.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<i class="cc-check">✓</i>' +
+          '<span class="cc-ava">' + window.Chars.svg(ch.id, 'happy') + '</span>' +
+          '<b>' + ch.defaultName + '</b><span>' + ch.tag + '</span></button>';
+      }).join('') + '</div>' +
+      '  <div class="nick-row">' +
+      '    <label for="cn' + idx + '">별명</label>' +
+      '    <input id="cn' + idx + '" class="ob-input" maxlength="8" value="' + esc(charName(idx)) + '" placeholder="' + esc(meta.defaultName) + '" />' +
+      '  </div>' +
+      '</div>';
+  }
+
   function renderUs() {
     var p = S.active;
-    var total = allLessons(S.lang).length;
+    var same = charId(0) === charId(1);
     return '' +
       '<section class="page-head">' +
       '  <h1 class="page-title">💞 우리</h1>' +
       '  <p class="page-sub">이름과 캐릭터, 기록을 관리해요</p>' +
       '</section>' +
+
+      '<section class="card set-card name-card" id="secName">' +
+      '  <div class="set-head"><h3 class="set-title">이름 설정</h3><span class="set-badge">바로 반영</span></div>' +
+      '  <p class="set-sub">레슨·미션·게임 어디에나 이 이름으로 불러요. (각 8자까지)</p>' +
+      nmRow(0) + nmRow(1) +
+      '  <div class="set-save"><button class="btn-primary btn-save" data-action="save-names">이름 저장</button></div>' +
+      '</section>' +
+
+      '<section class="card set-card" id="secChar">' +
+      '  <div class="set-head"><h3 class="set-title">캐릭터 설정</h3><span class="set-badge">6종</span></div>' +
+      '  <p class="set-sub">마음에 드는 캐릭터를 터치하면 바로 바뀨어요. 별명도 정해 보세요.</p>' +
+      '  <div class="ch-preview">' +
+      '    <div class="chp"><div class="chp-ava">' + charSvg(0, 'happy') + '</div><b>' + esc(pname(0)) + '</b><span>' + esc(charName(0)) + '</span></div>' +
+      '    <div class="chp-heart">💗</div>' +
+      '    <div class="chp"><div class="chp-ava">' + charSvg(1, 'happy') + '</div><b>' + esc(pname(1)) + '</b><span>' + esc(charName(1)) + '</span></div>' +
+      '  </div>' +
+      pickBlock(0) + pickBlock(1) +
+      (same ? '<p class="same-note">같은 캐릭터를 골랐어요. 별명을 다르게 하면 더 잘 구분돼요 😊</p>' : '') +
+      '  <div class="set-save"><button class="btn-soft" data-action="save-char-names">별명 저장</button></div>' +
+      '</section>' +
+
       '<section class="card couple-card">' +
+      '  <h3 class="how-title">함께 쓰는 설정</h3>' +
       '  <div class="couple-avatars">' +
       '    <div class="cp' + (S.active === 0 ? ' on' : '') + '">' +
       '      <div class="cp-ava">' + charSvg(0, 'happy') + '</div>' +
       '      <b>' + esc(pname(0)) + '</b><span>' + S.xp[0] + ' XP · ' + doneCount(S.lang, 0) + '레슨</span>' +
-      '      <div class="cp-pick">' +
-      '        <button class="cp-mini' + (S.chars[0] === 'mochi' ? ' on' : '') + '" data-action="pick-char" data-p="0" data-char="mochi">모찌</button>' +
-      '        <button class="cp-mini' + (S.chars[0] === 'coco' ? ' on' : '') + '" data-action="pick-char" data-p="0" data-char="coco">코코</button>' +
-      '      </div>' +
       '    </div>' +
       '    <div class="cp-heart">💗</div>' +
       '    <div class="cp' + (S.active === 1 ? ' on' : '') + '">' +
       '      <div class="cp-ava">' + charSvg(1, 'happy') + '</div>' +
       '      <b>' + esc(pname(1)) + '</b><span>' + S.xp[1] + ' XP · ' + doneCount(S.lang, 1) + '레슨</span>' +
-      '      <div class="cp-pick">' +
-      '        <button class="cp-mini' + (S.chars[1] === 'mochi' ? ' on' : '') + '" data-action="pick-char" data-p="1" data-char="mochi">모찌</button>' +
-      '        <button class="cp-mini' + (S.chars[1] === 'coco' ? ' on' : '') + '" data-action="pick-char" data-p="1" data-char="coco">코코</button>' +
-      '      </div>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div class="name-form">' +
-      '    <label>이름<small>(각 8자까지)</small></label>' +
-      '    <div class="name-row">' +
-      '      <input id="nm0" class="ob-input" maxlength="8" value="' + esc(pname(0)) + '" />' +
-      '      <input id="nm1" class="ob-input" maxlength="8" value="' + esc(pname(1)) + '" />' +
-      '      <button class="btn-soft" data-action="save-names">저장</button>' +
       '    </div>' +
       '  </div>' +
       '  <div class="tg-row">' +
@@ -591,7 +755,7 @@
 
       '<section class="card invite-card">' +
       '  <h3 class="how-title">다른 폰에서 함께하기</h3>' +
-      '  <p class="share-sub">초대 링크를 보내면 상대 폰에 같은 커플 이름으로 시작할 수 있어요. 진도는 각자 폰에 따로 저장돼요.</p>' +
+      '  <p class="share-sub">초대 링크를 보내면 상대 폰에 같은 커플 이름·캐릭터로 시작할 수 있어요. 진도는 각자 폰에 따로 저장돼요.</p>' +
       '  <div class="share-row">' +
       '    <input id="shareLink" class="ob-input" readonly value="' + esc(inviteLink()) + '" />' +
       '    <button class="btn-soft" data-action="copy-invite">복사</button>' +
@@ -607,7 +771,7 @@
       '  <p class="share-sub">XP, 레슨 기록, 오늘 미션이 모두 사라져요. 되돌릴 수 없어요.</p>' +
       '  <button class="btn-line btn-block" data-action="reset-arm">' + (resetArmed ? '정말 초기화할까요? 한 번 더 누르세요' : '기록 초기화') + '</button>' +
       '</section>' +
-      '<p class="foot-note">모찌 &amp; 코코 v1.0 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
+      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요 v1.1 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
   }
 
   var resetArmed = false;
@@ -855,7 +1019,7 @@
         var good = score >= th;
         L.spk = {
           st: 'heard', heard: heard, score: score, good: good,
-          msg: good ? pickMsg(praiseMsgs) : pickMsg(closeMsgs)
+          msg: good ? pickMsg(praiseMsgs()) : pickMsg(closeMsgs)
         };
         if (good) {
           setTimeout(function () {
@@ -875,7 +1039,7 @@
     L.phase = 'feedback';
     L.lastOk = true;
     L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + (good ? ' · 발음 좋아요!' : ' · 다음에 한 번 더 말해 봐요');
-    L.lastMsg = good ? pickMsg(praiseMsgs) : pickMsg(gentleMsgs);
+    L.lastMsg = good ? pickMsg(praiseMsgs()) : pickMsg(gentleMsgs);
     L.lastIcon = good ? '🎉' : '🌱';
     L.correct++;
     if (good) { L.gems++; sfx('ok'); } else { sfx('tap'); }
@@ -958,7 +1122,7 @@
     if (L.phase === 'feedback') {
       var ok = L.lastOk;
       var fbIcon = L.lastIcon || (ok ? '🎉' : '🌱');
-      var fbMsg = L.lastMsg || (ok ? pickMsg(okMsgs) : pickMsg(noMsgs));
+      var fbMsg = L.lastMsg || (ok ? pickMsg(okMsgs()) : pickMsg(noMsgs));
       foot = '<div class="feedback ' + (ok ? 'ok' : 'no') + '">' +
         '<div class="fb-inner">' +
         '<div class="fb-emoji">' + fbIcon + '</div>' +
@@ -997,7 +1161,14 @@
     }
   }
 
-  var okMsgs = ['정답이에요! 모찌가 방방 뛰어요 🐰', '완벽해요! 코코가 박수 쳐요 👏', '맞았어요! 오늘 감 좋은데요 ✨', '딩동댕! 이 표현은 이제 내 거예요 💛'];
+  function okMsgs() {
+    return [
+      '정답이에요! ' + ga(charName(0)) + ' 방방 뛰어요 🎉',
+      '완벽해요! ' + ga(charName(1)) + ' 박수 쳐요 👏',
+      '맞았어요! 오늘 감 좋은데요 ✨',
+      '딩동댕! 이 표현은 이제 내 거예요 💛'
+    ];
+  }
   var noMsgs = ['아쉬워요, 다 같이 한 번 더 볼까요?', '괜찮아요! 틀리면서 늘어요 🌱', '거의 다 왔어요, 다음엔 맞힐 수 있어요!'];
   function pickMsg(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -1128,10 +1299,11 @@
     var root = $('#gameRoot');
     $('#game').classList.remove('hidden');
     $('#game').classList.add('open');
-    root.innerHTML = '<div class="game-loading">' + window.Chars.svg(S.chars[0], 'happy') + '<span>준비 중…</span></div>';
+    root.innerHTML = '<div class="game-loading">' + charSvg(0, 'happy') + '<span>준비 중…</span></div>';
     var cfg = {
       names: [pname(0), pname(1)],
-      chars: [S.chars[0], S.chars[1]],
+      chars: [charId(0), charId(1)],
+      charNames: [charName(0), charName(1)],
       mode: 'duo',
       onExit: closeGame,
       onResult: function (game, winner, aiMode) {
@@ -1175,6 +1347,15 @@
       sfx('tap');
       render();
     }
+    else if (a === 'edit-profile') {
+      view = 'us';
+      sfx('tap');
+      render();
+      setTimeout(function () {
+        var el = document.getElementById('secChar');
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
     else if (a === 'lang') {
       S.lang = t.getAttribute('data-lang'); save(); render();
     }
@@ -1189,6 +1370,9 @@
     }
     else if (a === 'ob-start') {
       startApp();
+    }
+    else if (a === 'ob-pick') {
+      obPickChar(parseInt(t.getAttribute('data-p'), 10), t.getAttribute('data-char'));
     }
     else if (a === 'lesson') {
       startLesson(t.getAttribute('data-lang'), t.getAttribute('data-unit'), t.getAttribute('data-lesson'));
@@ -1229,15 +1413,26 @@
     else if (a === 'pick-char') {
       var pi = parseInt(t.getAttribute('data-p'), 10);
       var ch = t.getAttribute('data-char');
-      var otherIdx = pi === 0 ? 1 : 0;
-      if (S.chars[otherIdx] === ch) S.chars[otherIdx] = S.chars[pi] === 'mochi' ? 'coco' : 'mochi';
+      if (!window.Chars.has(ch)) return;
+      var oldDefault = window.Chars.name(charId(pi));
+      /* 별명을 따로 정하지 않았다면 캐릭터 기본 이름을 따라가요 */
+      if (charName(pi) === oldDefault) S.charNames[pi] = window.Chars.name(ch);
       S.chars[pi] = ch;
       save(); sfx('tap'); render();
+      toast(window.Chars.name(ch) + '로 바뀌었어요!' + (charId(0) === charId(1) ? ' 별명으로 구분해 보세요 😊' : ''));
     }
     else if (a === 'save-names') {
       var v0 = ($('#nm0') || {}).value, v1 = ($('#nm1') || {}).value;
       S.names = [ (v0 && v0.trim()) || '진아', (v1 && v1.trim()) || '파트너' ];
-      save(); toast('이름을 저장했어요'); render();
+      save(); sfx('ok'); toast('이름을 저장했어요!'); render();
+    }
+    else if (a === 'save-char-names') {
+      var c0 = ($('#cn0') || {}).value, c1 = ($('#cn1') || {}).value;
+      S.charNames = [
+        (c0 && c0.trim()) || window.Chars.name(charId(0)),
+        (c1 && c1.trim()) || window.Chars.name(charId(1))
+      ];
+      save(); sfx('ok'); toast('캐릭터 별명을 저장했어요!'); render();
     }
     else if (a === 'copy-invite') {
       var link = inviteLink();
@@ -1249,12 +1444,19 @@
     else if (a === 'apply-invite') {
       if (pendingInvite) {
         S.names = [pendingInvite.n[0], pendingInvite.n[1]];
-        save(); toast('커플 이름을 불러왔어요'); render();
+        if (pendingInvite.c) {
+          S.chars = [pendingInvite.c[0], pendingInvite.c[1]];
+          S.charNames = [
+            (pendingInvite.cn && pendingInvite.cn[0]) || window.Chars.name(S.chars[0]),
+            (pendingInvite.cn && pendingInvite.cn[1]) || window.Chars.name(S.chars[1])
+          ];
+        }
+        save(); toast('커플 이름과 캐릭터를 불러왔어요'); render();
       }
     }
     else if (a === 'reset-arm') {
       if (resetArmed) {
-        var keep = { names: S.names, chars: S.chars, sound: S.sound, onboarded: true };
+        var keep = { names: S.names, chars: S.chars, charNames: S.charNames, sound: S.sound, onboarded: true };
         S = Object.assign(freshState(), keep);
         save(); resetArmed = false; render();
         toast('기록을 초기화했어요');
@@ -1363,12 +1565,35 @@
     else if (q === 'go-special') { closeLesson(); view = 'special'; render(); }
   });
 
+  /* 설정 입력창에서 엔터를 누르면 바로 저장 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target || !e.target.id) return;
+    var id = e.target.id;
+    var btn = null;
+    if (id === 'nm0' || id === 'nm1') btn = document.querySelector('[data-action="save-names"]');
+    else if (id === 'cn0' || id === 'cn1') btn = document.querySelector('[data-action="save-char-names"]');
+    else if (id === 'obName1' || id === 'obName2' || id === 'obNick1' || id === 'obNick2') {
+      obSync();
+      return;
+    }
+    if (btn) { e.preventDefault(); btn.click(); }
+  });
+
   /* 처음 시작 */
   function boot() {
     load();
     ensureDaily();
     pendingInvite = readHashInvite();
-    if (pendingInvite && !S.onboarded) { S.names = [pendingInvite.n[0], pendingInvite.n[1]]; }
+    if (pendingInvite && !S.onboarded) {
+      S.names = [pendingInvite.n[0], pendingInvite.n[1]];
+      if (pendingInvite.c) {
+        S.chars = [pendingInvite.c[0], pendingInvite.c[1]];
+        S.charNames = [
+          (pendingInvite.cn && pendingInvite.cn[0]) || window.Chars.name(S.chars[0]),
+          (pendingInvite.cn && pendingInvite.cn[1]) || window.Chars.name(S.chars[1])
+        ];
+      }
+    }
     if (!S.onboarded) {
       $('#main').classList.add('hidden');
       renderOnboard();

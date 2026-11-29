@@ -20,7 +20,20 @@
     }
     return a;
   }
-  function charName(cfg, idx) { return cfg.names[idx] || (idx === 0 ? '플레이어 1' : '플레이어 2'); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function charName(cfg, idx) { return (cfg.names && cfg.names[idx]) || (idx === 0 ? '플레이어 1' : '플레이어 2'); }
+  function nickName(cfg, idx) {
+    try {
+      var n = cfg.charNames && cfg.charNames[idx];
+      if (n && String(n).trim()) return String(n).trim();
+      return window.Chars.name(cfg.chars && cfg.chars[idx]);
+    } catch (e) { return idx === 0 ? '모찌' : '코코'; }
+  }
+  function aiName(cfg) { return nickName(cfg, 1) + ' AI'; }
   function josaGa(name) {
     var s = String(name || '');
     if (!s) return s + '가';
@@ -171,7 +184,7 @@
         '    <button class="btn-ghost btn-sm" data-o="exit">← 나가기</button>' +
         '    <div class="seg" role="group" aria-label="대전 방식">' +
         '      <button class="seg-btn' + (st.aiMode ? '' : ' on') + '" data-o="mode" data-mode="duo">2인</button>' +
-        '      <button class="seg-btn' + (st.aiMode ? ' on' : '') + '" data-o="mode" data-mode="ai">코코 AI</button>' +
+        '      <button class="seg-btn' + (st.aiMode ? ' on' : '') + '" data-o="mode" data-mode="ai">' + esc(aiName(cfg)) + '</button>' +
         '    </div>' +
         '    <button class="btn-ghost btn-sm" data-o="restart">↺ 다시</button>' +
         '  </div>' +
@@ -193,7 +206,7 @@
         var active = (st.turn === idx + 1) && !st.over;
         return '<div class="gp' + (active ? ' on' : '') + ' ' + (idx === 0 ? 'side-a' : 'side-b') + '">' +
           '<div class="gp-ava">' + charSvg(cfg, idx, active ? 'happy' : 'idle') + '</div>' +
-          '<div class="gp-txt"><b>' + charName(cfg, idx) + '</b><span>' +
+          '<div class="gp-txt"><b>' + esc(charName(cfg, idx)) + '</b><span>' + esc(nickName(cfg, idx)) + ' · ' +
           (idx === 0 ? '검은 돌' : (st.aiMode ? '흰 돌 · AI' : '흰 돌')) + '</span></div>' +
           '<i class="stone stone-' + (idx === 0 ? 'b' : 'w') + '"></i>' +
           '</div>';
@@ -216,12 +229,12 @@
         boardEl.innerHTML = html;
         playersEl.innerHTML = playerChip(0) + playerChip(1);
         if (st.over) {
-          var txt = st.winner ? (charName(cfg, st.winner - 1) + ' 승리! 🎉') : '무승부예요';
+          var txt = st.winner ? (esc(charName(cfg, st.winner - 1)) + ' 승리! 🎉') : '무승부예요';
           statusEl.innerHTML = '<span class="status-big">' + txt + '</span>';
         } else {
-          var who = st.turn === 1 ? charName(cfg, 0) : (st.aiMode ? '코코 AI' : charName(cfg, 1));
-          var moodTxt = st.h.length ? '' : ' — 먼저 두는 사람은 ' + charName(cfg, 0) + '!';
-          statusEl.innerHTML = '<b>' + who + '</b> 차례' + moodTxt;
+          var who = st.turn === 1 ? charName(cfg, 0) : (st.aiMode ? aiName(cfg) : charName(cfg, 1));
+          var moodTxt = st.h.length ? '' : ' — 먼저 두는 사람은 ' + esc(charName(cfg, 0)) + '!';
+          statusEl.innerHTML = '<b>' + esc(who) + '</b> 차례' + moodTxt;
         }
       }
 
@@ -248,7 +261,7 @@
 
       function aiTurn() {
         if (st.over || st.turn !== 2 || !st.aiMode) return;
-        statusEl.innerHTML = '<b>코코 AI</b>가 고민 중<span class="dots"></span>';
+        statusEl.innerHTML = '<b>' + esc(aiName(cfg)) + '</b>가 고민 중<span class="dots"></span>';
         setTimeout(function () {
           if (st.over) return;
           var mv = omokAI(st);
@@ -695,7 +708,7 @@
         '    <button class="btn-ghost btn-sm" data-c="exit">← 나가기</button>' +
         '    <div class="seg" role="group" aria-label="대전 방식">' +
         '      <button class="seg-btn' + (aiMode ? '' : ' on') + '" data-c="mode" data-mode="duo">2인</button>' +
-        '      <button class="seg-btn' + (aiMode ? ' on' : '') + '" data-c="mode" data-mode="ai">코코 AI</button>' +
+        '      <button class="seg-btn' + (aiMode ? ' on' : '') + '" data-c="mode" data-mode="ai">' + esc(aiName(cfg)) + '</button>' +
         '    </div>' +
         '    <button class="btn-ghost btn-sm" data-c="restart">↺ 다시</button>' +
         '  </div>' +
@@ -777,34 +790,34 @@
         boardEl.innerHTML = html;
 
         var lost = capturedList();
-        capTopEl.innerHTML = '<span class="cap-label">' + josaGa(charName(cfg, 1)) + ' 잡은 기물</span>' + capRow(lost, 'w');
-        capBotEl.innerHTML = '<span class="cap-label">' + josaGa(charName(cfg, 0)) + ' 잡은 기물</span>' + capRow(lost, 'b');
+        capTopEl.innerHTML = '<span class="cap-label">' + esc(josaGa(charName(cfg, 1))) + ' 잡은 기물</span>' + capRow(lost, 'w');
+        capBotEl.innerHTML = '<span class="cap-label">' + esc(josaGa(charName(cfg, 0))) + ' 잡은 기물</span>' + capRow(lost, 'b');
 
         infoEl.innerHTML = '' +
           '<div class="gp' + (st.turn === 'w' && !overInfo ? ' on' : '') + '">' +
           '<div class="gp-ava">' + charSvg(cfg, 0, st.turn === 'w' && !overInfo ? 'happy' : 'idle') + '</div>' +
-          '<div class="gp-txt"><b>' + charName(cfg, 0) + '</b><span>백 · ' + (aiMode ? '나' : '선수') + '</span></div>' +
+          '<div class="gp-txt"><b>' + esc(charName(cfg, 0)) + '</b><span>' + esc(nickName(cfg, 0)) + ' · 백 · ' + (aiMode ? '나' : '선수') + '</span></div>' +
           '</div>' +
           '<div class="vs">vs</div>' +
           '<div class="gp' + (st.turn === 'b' && !overInfo ? ' on' : '') + '">' +
           '<div class="gp-ava">' + charSvg(cfg, 1, st.turn === 'b' && !overInfo ? 'happy' : 'idle') + '</div>' +
-          '<div class="gp-txt"><b>' + charName(cfg, 1) + '</b><span>흑 · ' + (aiMode ? 'AI' : '후수') + '</span></div>' +
+          '<div class="gp-txt"><b>' + esc(charName(cfg, 1)) + '</b><span>' + esc(nickName(cfg, 1)) + ' · 흑 · ' + (aiMode ? 'AI' : '후수') + '</span></div>' +
           '</div>';
 
         if (overInfo) {
           var msg;
-          if (overInfo.winner) msg = '<span class="status-big">' + charName(cfg, overInfo.winner === 'w' ? 0 : 1) + ' 승리! 🎉</span>' +
+          if (overInfo.winner) msg = '<span class="status-big">' + esc(charName(cfg, overInfo.winner === 'w' ? 0 : 1)) + ' 승리! 🎉</span>' +
             '<span class="status-sub">' + (overInfo.reason === 'checkmate' ? '체크메이트' : '기권승') + '</span>';
           else msg = '<span class="status-big">무승부 🤝</span><span class="status-sub">' +
             (overInfo.reason === 'stalemate' ? '스테일메이트' : overInfo.reason === 'fifty' ? '50수 규칙' : '기물 부족') + '</span>';
           statusEl.innerHTML = msg;
         } else if (thinking) {
-          statusEl.innerHTML = '<b>코코 AI</b>가 생각 중<span class="dots"></span>';
+          statusEl.innerHTML = '<b>' + esc(aiName(cfg)) + '</b>가 생각 중<span class="dots"></span>';
         } else if (aiMode && st.turn === 'b') {
-          statusEl.innerHTML = '<b>코코 AI</b> 차례';
+          statusEl.innerHTML = '<b>' + esc(aiName(cfg)) + '</b> 차례';
         } else {
           var who = st.turn === 'w' ? charName(cfg, 0) : charName(cfg, 1);
-          statusEl.innerHTML = '<b>' + who + '</b> 차례' + (inCheck(st, st.turn) ? ' <span class="chk-badge">체크!</span>' : '');
+          statusEl.innerHTML = '<b>' + esc(who) + '</b> 차례' + (inCheck(st, st.turn) ? ' <span class="chk-badge">체크!</span>' : '');
         }
       }
 

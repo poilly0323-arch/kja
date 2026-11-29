@@ -883,7 +883,8 @@
   }
   function brushBarHTML(plan, animate, st) {
     // 급수 획수와 그림 획 수가 다르면(艸·辶·廴·骨 셈법) 작게 알려 줍니다
-    var note = st && st !== plan.n ? '<span class="brush-note" title="급수 획수는 艸·辶·廴·骨을 더 세는 기준이에요">급수 ' + st + '획</span>' : '';
+    var stn = Number(st);
+    var note = stn && stn !== plan.n ? '<span class="brush-note" title="급수 획수는 艸·辶·廴·骨을 더 세는 기준이에요">급수 ' + stn + '획</span>' : '';
     return '<div class="brush-bar">' + brushCountText(animate ? 0 : plan.n, plan.n) + note +
       '<span class="brush-done">✓ 완성!</span>' +
       '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>';

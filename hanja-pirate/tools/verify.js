@@ -1429,6 +1429,7 @@
     var r = hp.brushReplay(box);
     eq(r, '日', '다시 보기 결과');
     assert(box.innerHTML.indexOf('<mask') > 0, '다시 보기가 애니메이션을 안 만듦');
+    assert(box.innerHTML.indexOf('brush-note') < 0, '획수가 같은데 급수 안내가 붙음');
     var gj = null;
     GRADES.forEach(function (g) { g.hanja.forEach(function (h) { if (h.c === '敎') gj = h; }); });
     assert(gj, '敎 데이터 없음');

@@ -109,6 +109,7 @@
     var st = null;
     if (raw) { try { st = JSON.parse(raw); } catch (e) { st = null; } }
     state = normalize(st || defaultState());
+    if (!state.testVoyage && !isUnlocked(state.island)) state.island = 'g8';
     blink.speed = state.blinkSpeed || 1500;
     window.HP_STATE = state;
     return state;
@@ -1023,6 +1024,11 @@
       window.scrollTo(0, 0);
     } else if (act === 'toggle-test') {
       state.testVoyage = !state.testVoyage;
+      if (!state.testVoyage) {
+        var fallback = 'g8';
+        window.HANJA_GRADES.forEach(function (gr) { if (isUnlocked(gr.key)) fallback = gr.key; });
+        if (!isUnlocked(state.island)) { state.island = fallback; ui.studyGrade = fallback; blinkReset(); }
+      }
       save();
       render();
       toast(state.testVoyage ? '🧪 테스트 항해 ON — 모든 섬이 열렸어요!' : '테스트 항해 OFF — 원래 잠금으로 돌아갔어요.');

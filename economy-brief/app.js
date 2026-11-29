@@ -327,6 +327,7 @@
       +   '</div>'
       +   (today
           ? '<div class="meal-today">'
+            + '<span class="mt-deco" aria-hidden="true">🍲</span>'
             + '<p class="mt-kicker">오늘의 추천 메뉴 · ' + esc(today.label) + '</p>'
             + '<h3 class="mt-menu">' + esc(today.menu) + '</h3>'
             + '<div class="mt-chips">'
@@ -335,7 +336,7 @@
             +   '<span class="mt-chip">👨‍👩‍👦 아이·어른 같이</span>'
             + '</div>'
             + '<p class="mt-fit">' + esc(today.fit) + '</p>'
-            + '<button class="mt-btn" type="button" data-meal-day="' + esc(today.id) + '">재료와 레시피 보기</button>'
+            + '<button class="mt-btn" type="button" data-meal-open="' + esc(today.id) + '">재료와 레시피 보기</button>'
             + '</div>'
           : '')
       +   '<ul class="meal-guides">' + (M.guides || []).map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>'
@@ -438,6 +439,12 @@
     if (mealBtn) {
       e.preventDefault();
       setMealDay(mealBtn.getAttribute('data-meal-day'), { toggle: true });
+      return;
+    }
+    var mealOpen = t.closest('[data-meal-open]');
+    if (mealOpen) {
+      e.preventDefault();
+      setMealDay(mealOpen.getAttribute('data-meal-open'), { toggle: false });
       return;
     }
     var act = t.closest('[data-action]');

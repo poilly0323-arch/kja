@@ -755,19 +755,15 @@ body::before {
   color: #6b4a3c;
 }
 .risk-list li::before {
-  content: "!";
+  content: "";
   position: absolute;
   left: 0;
-  top: 1px;
-  width: 11px;
-  height: 11px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #e9b7a3;
-  color: #7a3a22;
-  font-size: 8px;
-  font-weight: 900;
-  line-height: 11px;
-  text-align: center;
+  box-shadow: inset 0 0 0 2px #fdf8f5, inset 0 0 0 8px #e9b7a3;
 }
 
 /* ───────── 자산별 전략 ───────── */
@@ -884,7 +880,18 @@ body::before {
 }
 
 .meal-today::after {
-  content: "🍲";
+  content: "";
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 217, 165, .22), transparent 70%);
+  pointer-events: none;
+}
+
+.mt-deco {
   position: absolute;
   right: -6px;
   bottom: -14px;
@@ -892,6 +899,7 @@ body::before {
   opacity: .12;
   transform: rotate(-8deg);
   pointer-events: none;
+  line-height: 1;
 }
 
 .mt-kicker {

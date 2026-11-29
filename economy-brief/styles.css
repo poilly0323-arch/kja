@@ -1454,3 +1454,58 @@ body::before {
   .us-metrics { grid-template-columns: repeat(4, 1fr); }
 }
 
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; white-space: nowrap; }
+
+.cmp-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cmp-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #d5deef;
+  background: #fff;
+  color: #3a4a66;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cmp-pill.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.cmp-grid { display: grid; gap: 12px; margin-bottom: 14px; }
+.cmp-card {
+  background: #fff;
+  border: 1px solid #dde4f0;
+  border-radius: 16px;
+  padding: 15px 16px;
+}
+.cmp-card.kr { border-top: 3px solid #2b6cb0; }
+.cmp-card.us { border-top: 3px solid #c93b3b; }
+.cmp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.cmp-head h3 { margin: 0; font-size: 16px; color: var(--navy); }
+.cmp-num { text-align: right; }
+.cmp-num b { display: block; font-size: 16px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.cmp-chg { font-size: 11.5px; font-weight: 700; }
+.cmp-chg.up { color: #c93b3b; }
+.cmp-chg.down { color: #2463c9; }
+.cmp-stance { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #36496b; }
+.cmp-points { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: #2a364d; }
+.cmp-points li + li { margin-top: 5px; }
+.sim-box {
+  background: #fffaf0;
+  border: 1px solid #eddcb9;
+  border-radius: 16px;
+  padding: 15px 16px;
+}
+.sim-list { display: grid; gap: 10px; margin-top: 10px; }
+.sim-item {
+  background: #fff;
+  border: 1px solid #f0e4cc;
+  border-radius: 12px;
+  padding: 12px 13px;
+}
+.sim-item h4 { margin: 0 0 5px; font-size: 14.5px; color: var(--navy); }
+.sim-item p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #313e54; }
+.sim-study { margin-top: 7px !important; font-size: 12.5px !important; font-weight: 700; color: #8c5a17 !important; }
+@media (min-width: 620px) {
+  .cmp-grid { grid-template-columns: 1fr 1fr; }
+}
+

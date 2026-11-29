@@ -20,12 +20,13 @@
 
   var TABS = [
     { id: 'issues', icon: '📰', label: '주요 이슈' },
+    { id: 'compare', icon: '📊', label: '코스피·나스닥' },
     { id: 'outlook', icon: '🔭', label: '예상 흐름' },
     { id: 'strategy', icon: '🧭', label: '자산별 전략' },
     { id: 'meals', icon: '🍽️', label: '오늘 뭐 먹지' }
   ];
 
-  var state = { tab: 'issues', mealDay: null, installed: false };
+  var state = { tab: 'issues', compareView: 'all', mealDay: null, installed: false };
 
   /* ---------- 작은 도구들 ---------- */
   function esc(s) {
@@ -168,6 +169,56 @@
       +     '<p class="panel-sub">카드를 누르면 확인한 원문 기사가 새 창에서 열립니다.</p>'
       +   '</div>'
       +   '<div class="issue-list">' + list.map(renderIssue).join('') + '</div>'
+      + '</section>';
+  }
+
+  /* ---------- 탭 1-B: 코스피 · 나스닥 분리 & 유사점 공부 ---------- */
+  function renderMarketBox(m, cls) {
+    if (!m) return '';
+    return '<article class="cmp-card ' + cls + '">'
+      + '<div class="cmp-head"><h3>' + esc(m.title) + '</h3>'
+      + '<div class="cmp-num"><b>' + esc(m.value) + '</b><span class="cmp-chg ' + esc(m.dir || 'flat') + '">' + esc(m.change) + '</span></div></div>'
+      + '<p class="cmp-stance">' + esc(m.stance) + '</p>'
+      + '<ul class="cmp-points">' + (m.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'
+      + srcChips(m.sources)
+      + '</article>';
+  }
+
+  function renderCompare() {
+    var c = DATA.marketCompare || {};
+    var on = state.tab === 'compare';
+    var v = state.compareView || 'all';
+    var btns = [
+      { id: 'all', label: '전체 비교' },
+      { id: 'kospi', label: '🇰🇷 코스피만' },
+      { id: 'nasdaq', label: '🇺🇸 나스닥만' },
+      { id: 'sim', label: '🔗 유사점 공부' }
+    ].map(function (b) {
+      return '<button type="button" class="cmp-pill' + (v === b.id ? ' on' : '') + '" data-cmp="' + b.id + '">' + esc(b.label) + '</button>';
+    }).join('');
+    var showKospi = v === 'all' || v === 'kospi';
+    var showNasdaq = v === 'all' || v === 'nasdaq';
+    var showSim = v === 'all' || v === 'sim';
+    var sims = (c.similarities || []).map(function (s) {
+      return '<div class="sim-item">'
+        + '<h4>' + esc(s.title) + '</h4>'
+        + '<p>' + esc(s.desc) + '</p>'
+        + '<p class="sim-study">💡 ' + esc(s.study) + '</p>'
+        + '</div>';
+    }).join('');
+    return ''
+      + '<section class="panel' + (on ? ' on' : '') + '" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" data-panel="compare"'
+      +   (on ? '' : ' hidden') + '>'
+      +   '<div class="panel-head">'
+      +     '<h2 class="section-title">' + esc(c.headline || '코스피 · 나스닥 비교') + '</h2>'
+      +     '<p class="panel-sub">' + esc(c.lead || '') + '</p>'
+      +   '</div>'
+      +   '<div class="cmp-pills" role="group" aria-label="시장 보기 선택">' + btns + '</div>'
+      +   ((showKospi || showNasdaq) ? '<div class="cmp-grid">'
+          + (showKospi ? renderMarketBox(c.kospi, 'kr') : '')
+          + (showNasdaq ? renderMarketBox(c.nasdaq, 'us') : '')
+          + '</div>' : '')
+      +   (showSim ? '<div class="sim-box"><h3 class="mini-title">🔗 코스피 · 나스닥 유사점 & 연관성 공부</h3><div class="sim-list">' + sims + '</div></div>' : '')
       + '</section>';
   }
 
@@ -405,6 +456,7 @@
       + renderTabs()
       + '<main class="panels">'
       +   renderIssues()
+      +   renderCompare()
       +   renderOutlook()
       +   renderStrategies()
       +   renderMeals()
@@ -454,6 +506,13 @@
     if (tabBtn) {
       e.preventDefault();
       setTab(tabBtn.getAttribute('data-tab'), { hash: true });
+      return;
+    }
+    var cmpBtn = t.closest('[data-cmp]');
+    if (cmpBtn) {
+      e.preventDefault();
+      state.compareView = cmpBtn.getAttribute('data-cmp') || 'all';
+      render();
       return;
     }
     var mealBtn = t.closest('[data-meal-day]');

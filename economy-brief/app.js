@@ -26,7 +26,28 @@
     { id: 'meals', icon: '🍽️', label: '오늘 뭐 먹지' }
   ];
 
-  var state = { tab: 'issues', compareView: 'all', mealDay: null, installed: false };
+  var state = { tab: 'issues', compareView: 'all', mealDay: null, quoteIdx: 0, installed: false };
+  var PLEDGE_KEY = 'kja_brief_pledge_v1';
+
+  function loadPledge() {
+    try {
+      if (!G.localStorage) return '';
+      var raw = G.localStorage.getItem(PLEDGE_KEY);
+      if (!raw) return '';
+      var obj = JSON.parse(raw);
+      return (obj && obj.date === (DATA.forDate || '')) ? (obj.text || '') : (obj && obj.lastText || '');
+    } catch (e) { return ''; }
+  }
+  function savePledge(text) {
+    try {
+      if (!G.localStorage) return;
+      G.localStorage.setItem(PLEDGE_KEY, JSON.stringify({
+        date: DATA.forDate || '',
+        text: text,
+        lastText: text
+      }));
+    } catch (e) {}
+  }
 
   /* ---------- 작은 도구들 ---------- */
   function esc(s) {
@@ -61,6 +82,30 @@
     if (dir === 'up') return '▲';
     if (dir === 'down') return '▼';
     return '·';
+  }
+
+  /* ---------- 맨 위: 미라클 모닝 · 마음 단련 글귀 ---------- */
+  function renderMorningBanner() {
+    var mq = DATA.morningQuote || {};
+    var pool = mq.pool && mq.pool.length ? mq.pool : [{ quote: mq.quote || '', sub: mq.sub || '' }];
+    var cur = pool[state.quoteIdx % pool.length] || pool[0];
+    var pledge = loadPledge();
+    return ''
+      + '<section class="morning-banner" aria-label="오늘의 미라클 모닝 마음 단련">'
+      +   '<div class="mq-top">'
+      +     '<span class="mq-badge">' + esc(mq.badge || '🌅 오늘의 미라클 모닝 · 마음 단련') + '</span>'
+      +     '<button type="button" class="mq-flip" data-mq-next="1">다른 글귀 ↻</button>'
+      +   '</div>'
+      +   '<blockquote class="mq-quote">' + esc(cur.quote) + '</blockquote>'
+      +   (cur.sub ? '<p class="mq-sub">' + esc(cur.sub) + '</p>' : '')
+      +   '<div class="mq-write">'
+      +     '<label class="mq-label" for="pledgeInput">✍️ 오늘 내 마음 다짐 적기</label>'
+      +     '<div class="mq-row">'
+      +       '<input id="pledgeInput" class="mq-input" type="text" maxlength="120" value="' + esc(pledge) + '" placeholder="예: 서두르지 않고 친절하게, 오늘 운동하고 집밥 챙기기">'
+      +       '<button type="button" class="mq-save" data-mq-save="1">저장</button>'
+      +     '</div>'
+      +   '</div>'
+      + '</section>';
   }
 
   /* ---------- 머리말 ---------- */
@@ -451,6 +496,7 @@
     var app = G.document.getElementById('app');
     if (!app) return;
     app.innerHTML = ''
+      + renderMorningBanner()
       + renderHeader()
       + renderMetrics()
       + renderTabs()
@@ -502,6 +548,23 @@
   function onAppClick(e) {
     var t = e && e.target;
     if (!t || typeof t.closest !== 'function') return;
+    var mqNext = t.closest('[data-mq-next]');
+    if (mqNext) {
+      e.preventDefault();
+      var pool = (DATA.morningQuote && DATA.morningQuote.pool) || [];
+      if (pool.length) state.quoteIdx = (state.quoteIdx + 1) % pool.length;
+      render();
+      return;
+    }
+    var mqSave = t.closest('[data-mq-save]');
+    if (mqSave) {
+      e.preventDefault();
+      var inp = G.document && G.document.getElementById('pledgeInput');
+      var val = inp ? String(inp.value || '').trim() : '';
+      savePledge(val);
+      toast(val ? '오늘의 마음 다짐을 저장했어요 ✨' : '다짐 칸을 비웠어요');
+      return;
+    }
     var tabBtn = t.closest('[data-tab]');
     if (tabBtn) {
       e.preventDefault();

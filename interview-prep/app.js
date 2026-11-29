@@ -171,14 +171,15 @@
 
   function blankChipHTML(b) {
     var open = !!S.revealed[b.key];
+    var hint = open ? b.ans : b.hint;
     var inner = open
       ? '<span class="blank-ans">' + esc(b.ans) + '</span>'
       : '<span class="blank-hint">' + esc(b.hint) + '</span>';
     return '<button type="button" class="blank' + (open ? ' on' : '') + '"' +
       ' data-act="blank" data-key="' + esc(b.key) + '"' +
       ' aria-pressed="' + (open ? 'true' : 'false') + '"' +
-      ' aria-label="빈칸 ' + (open ? '펼쳐짐' : '가려짐') + '"' +
-      ' style="--n:' + Math.min(14, Math.max(2, b.len)) + '">' +
+      ' aria-label="' + (open ? '정답 ' : '빈칸 ') + esc(hint) + '"' +
+      ' style="--n:' + Math.min(8, Math.max(2, String(hint).length)) + '">' +
       inner +
       '</button>';
   }
@@ -511,7 +512,7 @@
       var open = !!S.revealed[key];
       el.className = 'blank' + (open ? ' on' : '');
       el.setAttribute('aria-pressed', open ? 'true' : 'false');
-      el.setAttribute('aria-label', '빈칸 ' + (open ? '펼쳐짐' : '가려짐'));
+      el.setAttribute('aria-label', (open ? '정답 ' : '빈칸 ') + it[open ? 'ans' : 'hint']);
       el.innerHTML = open
         ? '<span class="blank-ans">' + esc(it.ans) + '</span>'
         : '<span class="blank-hint">' + esc(it.hint) + '</span>';

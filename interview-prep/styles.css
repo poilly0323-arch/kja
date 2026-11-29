@@ -328,7 +328,7 @@ body {
   line-height: 1.5;
   margin: 1px 1px;
   padding: 2px 8px;
-  min-width: calc(var(--n, 2) * 0.45em + 1.2em);
+  min-width: 0;
   text-align: center;
   border: 0;
   border-radius: 7px;
@@ -339,6 +339,7 @@ body {
   vertical-align: baseline;
   transition: background .15s, color .15s, box-shadow .15s;
 }
+.blank:not(.on) { min-width: calc(var(--n, 2) * 0.5em + 1.1em); }
 .blank .blank-hint { display: inline; letter-spacing: .06em; font-size: .84em; }
 .blank .blank-ans { display: none; }
 .blank.on {

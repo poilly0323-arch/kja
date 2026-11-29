@@ -54,10 +54,10 @@ tools/make_icons.py   아이콘 다시 그리기
 ## 개발 메모
 
 - 저장은 브라우저 `localStorage`의 `hanjapirate_v1` 키 하나에 모입니다.
-- 섬 해금은 앞 섬 보스 격파 1회.
+- 섬 해금은 앞 섬 보스 격파 1회. 항해 지도·선원 설정의 **🧪 테스트 항해**를 켜면 8급~3급을 바로 열어 볼 수 있습니다.
 - 획수는 Unicode Unihan `kTotalStrokes`와 대조해 점검합니다.
 
 ```bash
 cd kja/hanja-pirate
-python3 tools/verify.py     # 33개 항목 점검
+python3 tools/verify.py     # 45개 항목 점검
 ```

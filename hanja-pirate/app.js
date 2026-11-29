@@ -976,6 +976,10 @@
       if (brushClock.node) brushClock.node.textContent = String(cur);
       if (t >= plan.total + 200) {
         if (brushClock.box && brushClock.box.classList) brushClock.box.classList.add('done');
+        // 도감 시트에서는 획순이 끝나면 확인 버튼을 강조합니다
+        var wrapEl = brushClock.box && brushClock.box.closest ? brushClock.box.closest('.sheet-brush-wrap') : null;
+        var okBtn = wrapEl && wrapEl.querySelector ? wrapEl.querySelector('.sheet-ok') : null;
+        if (okBtn && okBtn.classList) okBtn.classList.add('ready');
         brushClockStop();
       }
     }, 90);
@@ -2027,7 +2031,8 @@
       '<div class="sheet-head"><span class="sheet-hanja">' + h.c + '</span>' +
       '<div><b class="sheet-hun">' + esc(h.h) + '</b><span class="muted">' + g.label + ' · ' + h.st + '획</span></div></div>' +
       '<div class="sheet-pic">' + compareCardHTML(h) + '</div>' +
-      '<div class="sheet-brush-wrap">' + brushBoxHTML(h, { animate: true }) + '</div>' +
+      '<div class="sheet-brush-wrap">' + brushBoxHTML(h, { animate: true }) +
+      '<button class="btn btn-gold btn-big sheet-ok" data-act="close-sheet">✅ 확인 (이전 화면으로)</button></div>' +
       '<div class="sheet-words"><span>대표 단어</span>' +
       h.w.map(function (w) { return '<b>' + w[0] + '</b> <i>' + w[1] + '</i>'; }).join('') + '</div>' +
       '<div class="sheet-tip">🖌️ 붓이 쓰는 순서를 눈으로 따라가면 획순이 저절로 외워져요!</div>' +
@@ -2395,7 +2400,7 @@
     ownedCount: ownedCount, metricValue: metricValue, missionReady: missionReady,
     claimableCount: claimableCount, gradeState: gradeState, todayKey: todayKey,
     DAILY_MISSIONS: DAILY_MISSIONS, ACH_MISSIONS: ACH_MISSIONS, render: render,
-    openSheet: openSheet, voyageHTML: voyageHTML, studyHTML: studyHTML, shopHTML: shopHTML,
+    openSheet: openSheet, closeSheet: closeSheet, voyageHTML: voyageHTML, studyHTML: studyHTML, shopHTML: shopHTML,
     missionsHTML: missionsHTML, crewHTML: crewHTML, battleHTML: battleHTML,
     setTab: function (t) { ui.tab = t; render(); },
     clearQuiz: function () { quiz = null; },

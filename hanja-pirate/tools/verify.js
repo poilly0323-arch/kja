@@ -1463,8 +1463,14 @@
     assert(sh.indexOf('sheet-brush-wrap') > 0, '시트에 붓 획순 없음');
     assert(sh.indexOf('brush-svg') > 0, '시트 붓 svg 없음');
     assert(sh.indexOf('data-act="brush-replay"') > 0, '시트 다시 보기 없음');
+    assert(sh.indexOf('✅ 확인 (이전 화면으로)') > 0, '시트 확인 버튼 없음');
+    assert(sh.indexOf('sheet-ok') > 0, '시트 확인 버튼 위치');
     mustBeValid('<div>' + sh + '</div>', '한자 시트');
-    return '그림→한자→붓 획순 · 시트 포함';
+    // 확인 버튼은 시트를 닫아 도감(이전 화면)으로 돌아갑니다
+    hp.closeSheet();
+    eq(H.__els['sheet'].innerHTML, '', '확인 후 시트가 비워지지 않음');
+    eq(hp.ui.tab, 'study', '이전 화면(도감) 유지');
+    return '그림→한자→붓 획순 · 확인 버튼';
   });
 
   /* ---------- 22. 항해 · 섬 카드 순서 ---------- */

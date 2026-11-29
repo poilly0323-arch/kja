@@ -1063,3 +1063,12 @@ body.nk-lock { overflow: hidden; }
   border: 1px dashed rgba(255, 255, 255, .28); border-radius: 999px; padding: 2px 7px;
 }
 .sheet-brush-wrap .brush-note { color: #8a5a1f; border-color: rgba(42, 28, 13, .22); }
+
+/* 도감 시트 — 획순을 마치고 이전 화면으로 */
+.sheet-ok { width: 100%; margin-top: 12px; }
+.sheet-ok.ready { animation: sheetOkPulse 1.1s ease-in-out 2; box-shadow: 0 0 0 4px rgba(242, 193, 78, .35); }
+@keyframes sheetOkPulse {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.03); }
+}
+.sheet-card { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }

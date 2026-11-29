@@ -705,7 +705,7 @@
 
       '<section class="card set-card" id="secChar">' +
       '  <div class="set-head"><h3 class="set-title">캐릭터 설정</h3><span class="set-badge">6종</span></div>' +
-      '  <p class="set-sub">마음에 드는 캐릭터를 터치하면 바로 바뀨어요. 별명도 정해 보세요.</p>' +
+      '  <p class="set-sub">마음에 드는 캐릭터를 터치하면 바로 바뀌어요. 별명도 정해 보세요.</p>' +
       '  <div class="ch-preview">' +
       '    <div class="chp"><div class="chp-ava">' + charSvg(0, 'happy') + '</div><b>' + esc(pname(0)) + '</b><span>' + esc(charName(0)) + '</span></div>' +
       '    <div class="chp-heart">💗</div>' +
@@ -791,6 +791,16 @@
     var nav = $('#tabbarSlot');
     nav.innerHTML = tabbar();
     window.scrollTo(0, 0);
+  }
+
+  /* 설정 화면에서 값을 바꿀 때는 스크롤 위치를 지켜요 */
+  function renderKeep() {
+    var y = 0;
+    try {
+      y = window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0;
+    } catch (e) { /* 값을 못 읽으면 맨 위로 */ }
+    render();
+    try { window.scrollTo(0, y); } catch (e) { /* 무시 */ }
   }
 
   /* =========================================================
@@ -1388,15 +1398,15 @@
       startLesson(S.lang, nl.unit.id, nl.lesson.id);
     }
     else if (a === 'switch-player') {
-      S.active = S.active === 0 ? 1 : 0; save(); sfx('tap'); render();
+      S.active = S.active === 0 ? 1 : 0; save(); sfx('tap'); renderKeep();
       toast('이제 ' + pname(S.active) + ' 차례예요');
     }
     else if (a === 'toggle-together') {
-      S.together = !S.together; save(); sfx('tap'); render();
+      S.together = !S.together; save(); sfx('tap'); renderKeep();
       toast(S.together ? '함께 풀기 ON — 두 사람 모두 인정!' : '함께 풀기 OFF');
     }
     else if (a === 'toggle-sound') {
-      S.sound = !S.sound; save(); render();
+      S.sound = !S.sound; save(); renderKeep();
       if (S.sound) sfx('tap');
     }
     else if (a === 'demo') {
@@ -1418,13 +1428,13 @@
       /* 별명을 따로 정하지 않았다면 캐릭터 기본 이름을 따라가요 */
       if (charName(pi) === oldDefault) S.charNames[pi] = window.Chars.name(ch);
       S.chars[pi] = ch;
-      save(); sfx('tap'); render();
+      save(); sfx('tap'); renderKeep();
       toast(window.Chars.name(ch) + '로 바뀌었어요!' + (charId(0) === charId(1) ? ' 별명으로 구분해 보세요 😊' : ''));
     }
     else if (a === 'save-names') {
       var v0 = ($('#nm0') || {}).value, v1 = ($('#nm1') || {}).value;
       S.names = [ (v0 && v0.trim()) || '진아', (v1 && v1.trim()) || '파트너' ];
-      save(); sfx('ok'); toast('이름을 저장했어요!'); render();
+      save(); sfx('ok'); toast('이름을 저장했어요!'); renderKeep();
     }
     else if (a === 'save-char-names') {
       var c0 = ($('#cn0') || {}).value, c1 = ($('#cn1') || {}).value;
@@ -1432,7 +1442,7 @@
         (c0 && c0.trim()) || window.Chars.name(charId(0)),
         (c1 && c1.trim()) || window.Chars.name(charId(1))
       ];
-      save(); sfx('ok'); toast('캐릭터 별명을 저장했어요!'); render();
+      save(); sfx('ok'); toast('캐릭터 별명을 저장했어요!'); renderKeep();
     }
     else if (a === 'copy-invite') {
       var link = inviteLink();
@@ -1451,14 +1461,14 @@
             (pendingInvite.cn && pendingInvite.cn[1]) || window.Chars.name(S.chars[1])
           ];
         }
-        save(); toast('커플 이름과 캐릭터를 불러왔어요'); render();
+        save(); toast('커플 이름과 캐릭터를 불러왔어요'); renderKeep();
       }
     }
     else if (a === 'reset-arm') {
       if (resetArmed) {
         var keep = { names: S.names, chars: S.chars, charNames: S.charNames, sound: S.sound, onboarded: true };
         S = Object.assign(freshState(), keep);
-        save(); resetArmed = false; render();
+        save(); resetArmed = false; renderKeep();
         toast('기록을 초기화했어요');
       } else {
         resetArmed = true;

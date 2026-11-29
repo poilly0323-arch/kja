@@ -324,7 +324,7 @@
     h += '<div class="timer-top"><span class="card-h">🎤 말해보기</span>' +
       (micSupported() ? '' : '<span class="badge">이 브라우저는 미지원</span>') + '</div>';
     h += '<p class="hint-line">' + (micSupported()
-      ? '버튼을 누르고 실제 면접처럼 소리 내어 답해 보세요. 다 말하면 멈추면 점수를 알려 드려요.'
+      ? '버튼을 누르고 실제 면접처럼 소리 내어 답해 보세요. 다 말한 뒤 다시 누르면 점수를 알려 드려요.'
       : '음성인식은 크롬에서 지원돼요. 듣기·타이머로도 충분히 연습됩니다.') + '</p>';
     h += '<div class="row wrap">' +
       '<button type="button" class="btn ' + (S.listening ? 'warn' : 'primary') + '" data-act="mic">' +
@@ -511,6 +511,7 @@
       var open = !!S.revealed[key];
       el.className = 'blank' + (open ? ' on' : '');
       el.setAttribute('aria-pressed', open ? 'true' : 'false');
+      el.setAttribute('aria-label', '빈칸 ' + (open ? '펼쳐짐' : '가려짐'));
       el.innerHTML = open
         ? '<span class="blank-ans">' + esc(it.ans) + '</span>'
         : '<span class="blank-hint">' + esc(it.hint) + '</span>';
@@ -691,7 +692,14 @@
         var box = byId('transcriptLive');
         if (box) box.textContent = S.transcript;
       };
-      rec.onerror = function () { S.listening = false; stopMicUI(); };
+      rec.onerror = function (ev) {
+        S.listening = false;
+        S.rec = null;
+        if (ev && ev.error === 'not-allowed') toast('마이크 사용을 허용해 주셔야 말해보기를 쓸 수 있어요.');
+        else if (ev && ev.error === 'no-speech') toast('소리가 잘 들리지 않았어요. 다시 해 볼까요?');
+        else if (ev && ev.error !== 'aborted') toast('음성인식이 멈췄어요. 한 번 더 눌러 주세요.');
+        build();
+      };
       rec.onend = function () {
         S.listening = false;
         finishMic();
@@ -724,7 +732,6 @@
     }
     build();
   }
-
   function normalize(s) {
     return String(s || '').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎ]/g, '');
   }

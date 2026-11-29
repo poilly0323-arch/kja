@@ -442,13 +442,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 .battle-side .mini { background: rgba(255, 255, 255, .12); color: #e8d7d7; }
 
 .stage {
-  position: relative; height: 190px; margin: 10px 0;
+  position: relative; height: 200px; margin: 10px 0;
   border-radius: 16px; overflow: hidden;
   background: linear-gradient(180deg, #235f85 0%, #164a6b 55%, #0c2b40 100%);
   box-shadow: inset 0 0 40px rgba(0, 0, 0, .35);
 }
-.stage-ship { position: absolute; left: 50%; bottom: -26px; width: 78%; transform: translateX(-50%); }
-.stage-ship svg { width: 100%; height: auto; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .4)); }
+.stage-ship { position: absolute; left: 50%; bottom: -12px; height: 172px; transform: translateX(-50%); }
+.stage-ship svg { height: 100%; width: auto; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .4)); }
 .stage-boss {
   position: absolute; top: 12px; right: 11%; font-size: 54px; line-height: 1;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45));

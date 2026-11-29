@@ -825,10 +825,10 @@ svg { display: block; }
 
 /* 캐릭터 흔들림 */
 .char-svg { overflow: visible; }
-.room-char { animation: roomBob 4.2s ease-in-out infinite; transform-box: fill-box; }
+.room-char { animation: roomBob 4.2s ease-in-out infinite; }
 @keyframes roomBob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
+  50% { transform: translateY(-3px); }
 }
 
 @media (max-width: 360px) {

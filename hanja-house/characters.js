@@ -737,16 +737,16 @@
 
   // 방 안 좌표: viewBox 360×260, 벽 0~168, 바닥 168~260
   var ROOM_POS = {
-    furn_rug: { x: 180, y: 224, s: 1.5 },
-    furn_bed: { x: 300, y: 178, s: 1.05 },
-    furn_sofa: { x: 64, y: 188, s: 1.0 },
-    furn_desk: { x: 122, y: 150, s: 0.8 },
-    furn_shelf: { x: 246, y: 148, s: 0.8 },
-    furn_teddy: { x: 318, y: 108, s: 0.62 },
-    furn_table: { x: 180, y: 206, s: 0.8 },
-    furn_plant: { x: 28, y: 168, s: 0.72 },
-    furn_lamp: { x: 342, y: 156, s: 0.7 },
-    furn_curtain: { x: 56, y: 16, s: 0.95 }
+    furn_rug: { x: 180, y: 208, s: 1.4 },
+    furn_bed: { x: 300, y: 194, s: 1.0 },
+    furn_sofa: { x: 64, y: 198, s: 1.0 },
+    furn_desk: { x: 124, y: 158, s: 0.8 },
+    furn_shelf: { x: 246, y: 156, s: 0.8 },
+    furn_teddy: { x: 318, y: 112, s: 0.62 },
+    furn_table: { x: 180, y: 212, s: 0.8 },
+    furn_plant: { x: 30, y: 176, s: 0.72 },
+    furn_lamp: { x: 340, y: 166, s: 0.7 },
+    furn_curtain: { x: 56, y: 44, s: 0.95 }
   };
 
   function roomSVG(opts) {
@@ -778,7 +778,7 @@
 
     // 뒤쪽 가구 → 앞쪽 순서
     var placed = opts.furniture || [];
-    var behind = ['furn_curtain', 'furn_teddy', 'furn_desk', 'furn_shelf', 'furn_bed', 'furn_sofa', 'furn_rug', 'furn_table', 'furn_plant', 'furn_lamp'];
+    var behind = ['furn_rug', 'furn_curtain', 'furn_teddy', 'furn_desk', 'furn_shelf', 'furn_bed', 'furn_sofa', 'furn_table', 'furn_plant', 'furn_lamp'];
     behind.forEach(function (id) {
       if (placed.indexOf(id) < 0) return;
       var p = ROOM_POS[id];
@@ -789,7 +789,8 @@
 
     // 캐릭터
     var cs = 0.78;
-    out += '<g class="room-char" transform="translate(' + n1(180 - 60 * cs) + ' 116) scale(' + cs + ')">' + characterInner({ id: opts.charId, mood: opts.mood || 'happy' }) + '</g>';
+    out += '<g transform="translate(' + n1(180 - 60 * cs) + ' 116) scale(' + cs + ')">' +
+      '<g class="room-char">' + characterInner({ id: opts.charId, mood: opts.mood || 'happy' }) + '</g></g>';
 
     // 반려동물 (바닥 앞줄)
     var pets = opts.pets || [];
@@ -799,7 +800,7 @@
       if (n >= 5 && i % 2 === 1) px += 6;
       var ps = 0.62;
       var size = 80 * ps;
-      out += '<g class="room-pet" data-act="pet-open" data-id="' + pid + '" transform="translate(' + n1(px - size / 2) + ' ' + n1(242 - size / 2) + ') scale(' + ps + ')">' +
+      out += '<g class="room-pet" data-act="pet-open" data-id="' + pid + '" transform="translate(' + n1(px - size / 2) + ' ' + n1(233 - size / 2) + ') scale(' + ps + ')">' +
         '<g class="pet-hop" style="animation-delay:' + (i * 0.35) + 's">' + petInner(pid, 'happy') + '</g></g>';
     });
 

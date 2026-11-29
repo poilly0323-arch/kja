@@ -1719,7 +1719,7 @@
       '<p class="dc-note">' + note + '</p>' +
       '<div class="dc-bar"><span class="bar"><i style="width:' + Math.round(stage / total * 100) + '%;"></i></span>' +
       '<span class="dc-bar-label">' + stage + '/' + total + ' 단계 PASS</span></div>' +
-      '<button class="btn ' + (un && !allPass ? 'btn-gold' : 'btn-locked') + '" data-act="duel-open"' + (allPass ? ' disabled' : '') + '>' +
+      '<button class="btn ' + (un && !allPass ? 'btn-gold' : (allPass ? 'btn-locked' : 'btn-ghost')) + '" data-act="duel-open"' + (allPass ? ' disabled' : '') + '>' +
       btnTxt + '</button>' +
       '</div>';
   }

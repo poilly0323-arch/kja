@@ -931,7 +931,7 @@
     hp.usageTick();
     assert(hp.quiz === null, '한도 도달 시 퀴즈가 닫히지 않음');
     hp.state.dailyUsedSec = 1799;
-    hp.startDuel('zoro');
+    hp.startDuel(hp.duelStageRival().id);
     assert(hp.duel, '대결 시작');
     hp.state.dailyUsedSec = 1799;
     hp.usageTick();
@@ -972,46 +972,241 @@
     return '640초 유지';
   });
 
-  /* ---------- 17. ⚔️ 스페셜 대결 ---------- */
-  check('스페셜 대결 — 1단계 전에는 잠김 (0/1)', function () {
+  /* ---------- 17. ⚔️ 스페셜 대결 — 6단계 사다리 ---------- */
+  // 한 판을 끝까지 치르고 결과를 돌려줍니다 (win=true 면 전부 정답)
+  function playDuel(win) {
+    var d = hp.duel;
+    var guard = 0;
+    while (d && !d.finished && guard < 30) {
+      guard += 1;
+      if (!d.answered) {
+        var q = d.questions[d.idx];
+        hp.answerDuel(win ? q.answer : (q.answer + 1) % 4);
+      }
+      if (d.finished) break;
+      hp.nextDuelQuestion();
+    }
+    return hp.finishDuel();
+  }
+
+  check('스페셜 대결 — 1단계 전에는 잠김 (PASS 0/6)', function () {
     hp.state = hp.defaultState();
     hp.state.onboarded = true;
     hp.clearQuiz();
     hp.quitDuel();
     assert(!hp.duelUnlocked(), '아직 잠겨 있어야 함');
-    eq(hp.duelProgress(), 0, '진행 0/1');
-    assert(hp.startDuel('zoro') === null, '잠겼는데 대결이 시작됨');
+    eq(hp.duelStageIndex(), 0, '0단계');
+    eq(hp.duelProgress(), 0, '진행 0');
+    eq(hp.duelStageMax(), 6, '6단계');
+    eq(hp.duelStageRival().name, '나미', '1단계 상대');
+    assert(hp.startDuel(hp.duelStageRival().id) === null, '잠겼는데 대결이 시작됨');
     var card = hp.duelCardHTML();
-    assert(card.indexOf('0/1') > 0, '진행 표시 없음');
-    assert(card.indexOf('disabled') > 0, '잠긴 버튼이 아님');
+    assert(card.indexOf('PASS 0/6') > 0, '진행 표시 없음');
+    assert(card.indexOf('8급') > 0, '다음 급수 안내 없음');
     assert(card.indexOf('해금됨') < 0, '잠겼는데 해금 표시');
+    assert(card.indexOf('🔒') > 0, '잠금 표시 없음');
     mustBeValid('<div>' + card + '</div>', '대결 카드');
-    hp.setDuelPick(true);
-    var pick = H.__els.view.innerHTML;
-    assert(pick.indexOf('봉인이 풀리지 않았어요') > 0, '잠금 안내 없음');
+    var pick = hp.duelPickHTML();
+    assert(pick.indexOf('지금은 대결장이 잠겨 있어요') > 0, '잠금 안내 없음');
     assert(pick.indexOf('data-act="duel-start"') < 0, '잠겼는데 도전 버튼');
+    assert(pick.indexOf('8급(1단계) 학습 완료 후 열림') > 0, '1단계 잠금 안내 없음');
+    assert(pick.indexOf('이전 상대 PASS 후 도전') > 0, '이후 단계 잠금 안내 없음');
     mustBeValid('<div>' + pick + '</div>', '잠긴 도전장');
+    hp.setDuelPick(true);
+    var view = H.__els.view.innerHTML;
+    assert(view.indexOf('ladder-row') > 0, '사다리 목록 없음');
+    mustBeValid('<div>' + view + '</div>', '잠긴 도전장 화면');
     hp.setDuelPick(false);
-    return '0/1 잠금';
+    return 'PASS 0/6 잠금';
   });
 
-  check('스페셜 대결 — 8급(1단계) 격파하면 바로 해금 (1/1)', function () {
+  check('스페셜 대결 — 8급(1단계) 격파하면 1단계 상대가 열림', function () {
     hp.state = hp.defaultState();
-    eq(hp.duelUnlocked(), false, '0단계에서는 아직 잠김');
+    hp.state.onboarded = true;
+    hp.quitDuel();
     hp.gradeState('g8').clears = 1;
     eq(hp.clearedCount(), 1, '격파 단계');
     assert(hp.duelUnlocked(), '1단계 후에도 잠김');
-    eq(hp.duelProgress(), 1, '진행 1/1');
+    var rung = hp.duelStageRival();
+    eq(rung.stage, 1, '1단계 상대');
+    eq(rung.name, '나미', '1단계 상대 이름');
     var card = hp.duelCardHTML();
-    assert(card.indexOf('해금됨!') > 0, '해금 표시 없음');
+    assert(card.indexOf('PASS 0/6') > 0, '진행 표시');
     assert(card.indexOf('도전장 펼치기') > 0, '도전 버튼 없음');
-    var d = hp.startDuel('kaido');
-    assert(d && d.rivalId === 'kaido', '카이도 대결 시작 실패');
-    eq(d.rivalName, '카이도', '상대 이름');
-    eq(d.tierLabel, '사황급', '사황급 표시');
+    assert(card.indexOf('나미') > 0, '1단계 상대 안내 없음');
+    mustBeValid('<div>' + card + '</div>', '해금 카드');
+    var pick = hp.duelPickHTML();
+    eq((pick.match(/data-act="duel-start"/g) || []).length, 1, '도전 버튼은 한 개');
+    assert(pick.indexOf('data-id="nami"') > 0, '1단계 상대 버튼 없음');
+    assert(pick.indexOf('⚔️ 도전하기') > 0, '도전 문구 없음');
+    mustBeValid('<div>' + pick + '</div>', '도전장');
+    // 순서를 건너뛴 상대에게는 도전할 수 없습니다
+    assert(hp.startDuel('sanji') === null, '2단계 상대에게 먼저 도전됨');
+    assert(hp.startDuel('kaido') === null, '5단계 상대에게 먼저 도전됨');
+    var d = hp.startDuel('nami');
+    assert(d && d.rivalId === 'nami' && d.stage === 1, '1단계 대결 시작 실패');
+    eq(d.tierLabel, '동료 해적', '동료 해적 급');
     hp.quitDuel();
+    return '1단계 나미 해금';
+  });
+
+  check('스페셜 대결 — 1단계 승리하면 ✅ PASS · 곧바로 다시 잠김', function () {
     hp.state = hp.defaultState();
-    return '3/3 해금';
+    hp.state.onboarded = true;
+    hp.quitDuel();
+    hp.gradeState('g8').clears = 1;
+    assert(hp.startDuel('nami'), '대결 시작 실패');
+    var res = playDuel(true);
+    assert(res.victory, '전부 정답인데 승리하지 못함');
+    assert(res.passed, 'PASS 처리 안 됨');
+    eq(res.stage, 1, '결과 단계');
+    eq(hp.state.duelStage, 1, '단계 1 저장');
+    assert(!hp.duelUnlocked(), 'PASS 후에도 열려 있음');
+    var card = hp.duelCardHTML();
+    assert(card.indexOf('PASS 1/6') > 0, 'PASS 1/6 표시 없음');
+    assert(card.indexOf('7급') > 0, '다음 급수 안내 없음');
+    assert(card.indexOf('🔒') > 0, '잠금 안내 없음');
+    var pick = hp.duelPickHTML();
+    assert(pick.indexOf('✅ PASS') > 0, 'PASS 배지 없음');
+    assert(pick.indexOf('pass-badge') > 0, 'PASS 스타일 없음');
+    assert(pick.indexOf('data-act="duel-start"') < 0, '잠겼는데 도전 버튼');
+    assert(pick.indexOf('7급(2단계) 학습 완료 후 열림') > 0, '2단계 잠금 안내 없음');
+    mustBeValid('<div>' + pick + '</div>', 'PASS 사다리');
+    // 결과 화면은 PASS 안내와 잠금 안내를 함께 보여 줍니다
+    hp.render();
+    var resHtml = H.__els.view.innerHTML;
+    assert(resHtml.indexOf('1단계 PASS') > 0, '결과 화면 PASS 안내 없음');
+    assert(resHtml.indexOf('다음 상대 상디') > 0, '다음 상대 안내 없음');
+    assert(resHtml.indexOf('7급') > 0, '다음 급수 안내 없음');
+    mustBeValid('<div>' + resHtml + '</div>', '대결 결과');
+    // 한 번 더 finishDuel 을 불러도 단계가 두 번 오르지 않습니다
+    hp.finishDuel();
+    eq(hp.state.duelStage, 1, '단계 중복 증가');
+    hp.quitDuel();
+    return '나미 PASS → 잠김';
+  });
+
+  check('스페셜 대결 — 패배해도 기회 유지 · 같은 상대에게 재도전', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.quitDuel();
+    hp.gradeState('g8').clears = 1;
+    assert(hp.startDuel('nami'), '대결 시작 실패');
+    var res = playDuel(false);
+    assert(!res.victory, '오답만으로 승리함');
+    assert(!res.passed, '패배인데 PASS');
+    eq(hp.state.duelStage, 0, '패배로 단계가 올라감');
+    assert(hp.duelUnlocked(), '패배 후 잠김');
+    eq(hp.state.stats.duelWins, 0, 'duelWins 0');
+    hp.render();
+    var resHtml = H.__els.view.innerHTML;
+    assert(resHtml.indexOf('다시 도전') > 0, '재도전 버튼 없음');
+    assert(resHtml.indexOf('기회는 그대로') > 0, '기회 유지 안내 없음');
+    mustBeValid('<div>' + resHtml + '</div>', '패배 결과');
+    assert(hp.startDuel('nami'), '같은 상대 재도전 불가');
+    hp.quitDuel();
+    var pick = hp.duelPickHTML();
+    assert(pick.indexOf('⚔️ 도전하기') > 0, '패배 후 도전 버튼 없음');
+    assert(pick.indexOf('pass-badge') < 0, '패배인데 PASS 배지');
+    return '패배 → 기회 유지';
+  });
+
+  check('스페셜 대결 — 섬 하나당 한 단계씩 (해금 → PASS → 잠김 반복)', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.quitDuel();
+    var expect = ['나미', '상디', '조로', '빅맘', '카이도', '샹크스'];
+    var keys = ['g8', 'g7', 'g6', 'g5', 'g4', 'g3'];
+    var labels = ['8급', '7급', '6급', '5급', '4급', '3급'];
+    for (var i = 0; i < 6; i++) {
+      assert(!hp.duelUnlocked(), (i + 1) + '단계 전인데 열려 있음');
+      assert(hp.duelCardHTML().indexOf(labels[i]) > 0, labels[i] + ' 안내 없음');
+      hp.gradeState(keys[i]).clears = 1;
+      assert(hp.duelUnlocked(), keys[i] + ' 완료 후에도 잠김');
+      var rung = hp.duelStageRival();
+      eq(rung.name, expect[i], (i + 1) + '단계 상대');
+      var d = hp.startDuel(rung.id);
+      assert(d, (i + 1) + '단계 시작 실패');
+      var res = playDuel(true);
+      assert(res.passed, (i + 1) + '단계 PASS 실패');
+      eq(hp.state.duelStage, i + 1, '누적 단계');
+      assert(hp.duelPickHTML().indexOf('✅ PASS') > 0, 'PASS 배지 없음');
+      eq((hp.duelPickHTML().match(/pass-badge/g) || []).length, i + 1, 'PASS 배지 수');
+      hp.quitDuel();
+    }
+    eq(hp.duelStageIndex(), 6, '모두 PASS');
+    assert(hp.duelStageRival() === null, '모두 PASS 후 상대');
+    assert(!hp.duelUnlocked(), '모두 PASS 후 해금 상태');
+    var card = hp.duelCardHTML();
+    assert(card.indexOf('ALL PASS') > 0, 'ALL PASS 표시 없음');
+    assert(card.indexOf('disabled') > 0, '완주 후 버튼이 눌림');
+    mustBeValid('<div>' + card + '</div>', '완주 카드');
+    var pick = hp.duelPickHTML();
+    eq((pick.match(/pass-badge/g) || []).length, 6, 'PASS 배지 6개');
+    assert(pick.indexOf('data-act="duel-start"') < 0, '완주 후 도전 버튼');
+    mustBeValid('<div>' + pick + '</div>', '완주 사다리');
+    hp.state = hp.defaultState();
+    return '6섬 → 6단계';
+  });
+
+  check('스페셜 대결 — 내 캐릭터가 상대면 다른 해적으로 대체 · 6명 모두 다름', function () {
+    hp.state = hp.defaultState();
+    hp.state.charId = 'luffy';
+    var names = hp.duelLadder().map(function (r) { return r.name; }).join(',');
+    eq(names, '나미,상디,조로,빅맘,카이도,샹크스', '기본 사다리');
+    var tiers = hp.duelLadder().map(function (r) { return r.tier; }).join(',');
+    eq(tiers, 'mate,warlord,warlord,yonko,yonko,yonko', '단계별 급수');
+    hp.state.charId = 'nami';
+    eq(hp.duelLadder()[0].name, '우솝', '나미 대신 우솝');
+    ['luffy', 'nami', 'sanji', 'zoro', 'bigmom', 'kaido', 'shanks', 'robin', 'usopp', 'vivi'].forEach(function (cid) {
+      hp.state = hp.defaultState();
+      hp.state.charId = cid;
+      var ladder = hp.duelLadder();
+      eq(ladder.length, 6, cid + ' 단계 수');
+      var seen = {};
+      ladder.forEach(function (r) {
+        assert(r.id !== cid, cid + ' 이 자기 자신과 대결: ' + r.name);
+        assert(!seen[r.id], cid + ' 상대 중복: ' + r.name);
+        seen[r.id] = 1;
+        assert(r.stage >= 1 && r.stage <= 6, cid + ' 단계 번호');
+        eq(r.tierLabel, hp.duelTierOf(r.tier).label, cid + ' 급수 표시');
+      });
+      eq(hp.duelStageRival().id, ladder[0].id, cid + ' 1단계 상대');
+    });
+    hp.state = hp.defaultState();
+    return '자기 자신 제외 · 중복 없음';
+  });
+
+  check('스페셜 대결 — 단계는 사용자별로 저장 · 예전 저장본은 0단계', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.state.duelStage = 3;
+    hp.save();
+    hp.load();
+    eq(hp.state.duelStage, 3, '저장된 단계');
+    var old = hp.defaultState();
+    delete old.duelStage;
+    old.onboarded = true;
+    eq(hp.normalize(old).duelStage, 0, '예전 저장본 → 0단계');
+    var weird = hp.defaultState();
+    weird.duelStage = 99;
+    eq(hp.normalize(weird).duelStage, 6, '위로 자름');
+    weird.duelStage = -4;
+    eq(hp.normalize(weird).duelStage, 0, '아래로 자름');
+    weird.duelStage = 'x';
+    eq(hp.normalize(weird).duelStage, 0, '숫자가 아니면 0');
+    // 사용자를 바꾸면 그 사람의 단계가 따로 보입니다
+    hp.state = hp.defaultState();
+    hp.state.duelStage = 2;
+    var before = hp.state.duelStage;
+    var padd = hp.profileAdd('동생');
+    eq(padd.ok, true, '사용자 추가');
+    eq(hp.state.duelStage, 0, '새 사용자는 0단계');
+    hp.profileSwitch(hp.profiles.list[0].id);
+    eq(hp.state.duelStage, 2, '원래 사용자 단계 유지');
+    hp.state = hp.defaultState();
+    hp.state.duelStage = before;
+    return '저장 · 마이그레이션';
   });
 
   check('스페셜 대결 — 테스트 항해로 미리보기', function () {
@@ -1022,7 +1217,7 @@
     assert(pick.indexOf('🧪 테스트 미리보기') > 0, '미리보기 표시 없음');
     assert(pick.indexOf('data-act="duel-start"') > 0, '도전 버튼 없음');
     mustBeValid('<div>' + pick + '</div>', '도전장');
-    var d = hp.startDuel('zoro');
+    var d = hp.startDuel(hp.duelStageRival().id);
     assert(d, '미리보기 대결 시작 실패');
     hp.quitDuel();
     hp.setTestVoyage(false);
@@ -1030,10 +1225,10 @@
     return '미리보기 시작';
   });
 
-  check('스페셜 대결 — 라이벌 12명 · 내 캐릭터 제외 · 3단계 보상', function () {
+  check('스페셜 대결 — 상대 도감 12명 · 급수별 보상', function () {
     hp.state = hp.defaultState();
     hp.state.charId = 'luffy';
-    eq(hp.duelRivals().length, 12, '라이벌 수');
+    eq(hp.duelRivals().length, 12, '상대 수');
     var names = hp.duelRivals().map(function (r) { return H.characterById(r.id).name; }).join(',');
     ['조로', '나미', '상디', '카이도', '빅맘', '우타'].forEach(function (n) {
       assert(names.indexOf(n) >= 0, n + ' 없음');
@@ -1041,7 +1236,7 @@
     hp.state.charId = 'kaido';
     var ids = hp.duelRivals().map(function (r) { return r.id; });
     eq(ids.length, 11, '내 캐릭터 제외');
-    assert(ids.indexOf('kaido') < 0, '내 캐릭터가 라이벌에 있음');
+    assert(ids.indexOf('kaido') < 0, '내 캐릭터가 상대에 있음');
     var tiers = { mate: 0, warlord: 0, yonko: 0 };
     hp.DUEL_RIVALS.forEach(function (r) { tiers[r.tier] += 1; });
     eq(tiers.mate + tiers.warlord + tiers.yonko, 12, '티어 합');
@@ -1060,20 +1255,13 @@
     hp.state.equip = { pet: 'pet_lizard', weapon: 'weapon_sword', haki: 'haki_haoshoku', outfit: 'outfit_captain', ship: null };
     var beforeCoins = hp.state.coins;
     var beforeBounty = hp.bountyOf(hp.state);
-    var d = hp.startDuel('zoro');
+    var d = hp.startDuel(hp.duelStageRival().id);
     assert(d, '대결 시작 실패');
     eq(d.myHp, 100, '내 HP'); eq(d.rivalHp, 100, '상대 HP');
     eq(d.questions.length, hp.DUEL_LEN, '문제 수');
     eq(d.timer, hp.DUEL_TIME, '제한 시간');
     assert(hp.duelPlayerDamage() > 22, '장비 보정이 없음');
-    var guard = 0;
-    while (!d.finished && guard < 20) {
-      guard += 1;
-      hp.answerDuel(d.questions[d.idx].answer);
-      if (d.finished) break;
-      hp.nextDuelQuestion();
-    }
-    var res = hp.finishDuel();
+    var res = playDuel(true);
     assert(res.victory, '전부 정답인데 승리하지 못함');
     assert(d.rivalHp <= 0 || res.myHp > res.rivalHp, '상대 HP');
     eq(hp.state.stats.duelWins, 1, 'duelWins');
@@ -1090,9 +1278,11 @@
   check('스페셜 대결 — 오답·시간 초과 반격 · 패배', function () {
     hp.state = hp.defaultState();
     hp.state.onboarded = true;
+    hp.state.duelStage = 3;            // 4단계 빅맘과 대결
     hp.setTestVoyage(true);
     hp.state.equip = { pet: null, weapon: null, haki: null, outfit: null, ship: null };
     var d = hp.startDuel('bigmom');
+    assert(d && d.stage === 4, '4단계 빅맘 시작 실패');
     var tier = hp.duelTierOf('yonko');
     var myBefore = d.myHp;
     hp.answerDuel((d.questions[d.idx].answer + 1) % 4);
@@ -1103,17 +1293,12 @@
     for (var i = 0; i < hp.DUEL_TIME; i++) hp.duelTick();
     assert(d.answered, '시간 초과가 처리되지 않음');
     eq(d.myHp, my2 - tier.rivalDmg, '시간 초과 피해');
-    var guard = 0;
-    while (!d.finished && guard < 20) {
-      guard += 1;
-      if (!d.answered) hp.answerDuel((d.questions[d.idx].answer + 1) % 4);
-      else hp.nextDuelQuestion();
-    }
-    var res = hp.finishDuel();
+    var res = playDuel(false);
     assert(!res.victory, '오답만으로 승리함');
     eq(res.bonus, 0, '패배 보너스');
     eq(hp.state.stats.duelWins, 0, 'duelWins 0');
     eq(res.myHp, 0, '내 HP 0');
+    eq(hp.state.duelStage, 3, '패배로 단계가 바뀜');
     hp.quitDuel();
     hp.setTestVoyage(false);
     return '반격 · 패배';
@@ -1122,6 +1307,7 @@
   check('스페셜 대결 화면 — 1:1 무대 · HP 바 · 타이머', function () {
     hp.state = hp.defaultState();
     hp.state.onboarded = true;
+    hp.state.duelStage = 4;            // 5단계 카이도
     hp.setTestVoyage(true);
     hp.state.charId = 'luffy';
     hp.state.equip = { pet: null, weapon: 'weapon_sword', haki: null, outfit: null, ship: null };
@@ -1133,6 +1319,7 @@
     assert(html.indexOf('duel-vs') > 0, 'VS 없음');
     eq((html.match(/hpbar duel-hp/g) || []).length, 2, 'HP 바 2개');
     assert(html.indexOf('100/100') > 0, 'HP 수치 없음');
+    assert(html.indexOf('5단계') > 0, '단계 표시 없음');
     assert(html.indexOf('duelTimer') > 0, '타이머 없음');
     assert(html.indexOf('10초') > 0, '제한 시간 표시 없음');
     assert(html.indexOf('choices') > 0, '보기 없음');
@@ -1156,7 +1343,9 @@
     var res = H.__els.view.innerHTML;
     assert(res.indexOf('획득 동전') > 0, '동전 결과 없음');
     assert(res.indexOf('대결 승리') > 0, '대결 승리 수 없음');
+    assert(res.indexOf('5단계 PASS') > 0, 'PASS 안내 없음');
     mustBeValid('<div>' + res + '</div>', '대결 결과');
+    eq(hp.state.duelStage, 5, '5단계 PASS 저장');
     hp.quitDuel();
     hp.setTestVoyage(false);
     hp.state = hp.defaultState();
@@ -1170,10 +1359,10 @@
     var html = H.__els.view.innerHTML;
     assert(html.indexOf('스페셜 대결') > 0, '대결 카드 없음');
     assert(html.indexOf('duel-card') > 0, '카드 클래스 없음');
+    assert(html.indexOf('6단계 상대와 차례로') > 0, '단계 안내 없음');
     mustBeValid('<div>' + html + '</div>', '항해 화면');
     return '카드 표시';
   });
-
 
   /* ---------- 18. STEP 1 공부 → STEP 2 시험 ---------- */
   check('STEP 1 — 공부 10자를 채워야 STEP 2 시험이 열림', function () {

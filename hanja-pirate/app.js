@@ -14,7 +14,7 @@
   var COIN_PER_CORRECT = 3;
   var COIN_BOSS = 40;
   var DAILY_LIMIT_SEC = 1800;   // 하루 30분 = 1,800초
-  var DUEL_UNLOCK = 1;          // 1단계(8급) 격파 시 스페셜 대결 해금
+  var DUEL_UNLOCK = 1;          // 1단계(8급) 격파 시 스페셜 대결 해금 (예전 표기 — 지금은 단계별 해금)
   var DUEL_HP = 100;
   var DUEL_BASE_DMG = 22;
   var DUEL_TIME = 10;           // 문제당 10초
@@ -91,6 +91,7 @@
       grades: {},
       island: 'g8',
       testVoyage: false,
+      duelStage: 0,            // 스페셜 대결에서 PASS 한 단계 수 (0~6)
       blinkSpeed: 1500,
       stats: { correct: 0, wrong: 0, quizzes: 0, bestCombo: 0, bosses: 0, purchases: 0, learnedTotal: 0, duels: 0, duelWins: 0 },
       daily: { date: todayKey(), quiz: 0, comboBest: 0, learn: 0, correct: 0, buys: 0, claimed: {} },
@@ -110,6 +111,13 @@
     out.equip = out.equip || { pet: null, weapon: null, haki: null, outfit: null, ship: null };
     ['pet', 'weapon', 'haki', 'outfit', 'ship'].forEach(function (s) { if (out.equip[s] === undefined) out.equip[s] = null; });
     if (typeof out.testVoyage !== 'boolean') out.testVoyage = false;
+    // ⚔️ 스페셜 대결 단계 — 예전 저장본에는 없으므로 0(1단계부터)으로 옮겨 담습니다
+    var ds = out.duelStage;
+    if (typeof ds !== 'number' || !isFinite(ds)) ds = 0;
+    ds = Math.floor(ds);
+    if (ds < 0) ds = 0;
+    if (ds > DUEL_LADDER.length) ds = DUEL_LADDER.length;
+    out.duelStage = ds;
     if (typeof out.blinkSpeed !== 'number') out.blinkSpeed = 1500;
     out.stats = out.stats || d.stats;
     for (var sk in d.stats) if (out.stats[sk] === undefined) out.stats[sk] = 0;
@@ -1217,6 +1225,17 @@
     { id: 'bigmom', tier: 'yonko', taunt: '혼혼 열매의 여왕이 직접 상대해 주마.' }
   ];
 
+  /* 6단계 사다리 — 이 순서대로 한 명씩 상대합니다.
+     alts: 내 캐릭터가 그 상대와 같을 때 대신 나설 후보 (앞에서부터, 이미 쓴 상대는 건너뜀) */
+  var DUEL_LADDER = [
+    { id: 'nami', tier: 'mate', taunt: '항해술로 이겨 줄게.', alts: ['usopp', 'vivi', 'bonney', 'chopper'] },
+    { id: 'sanji', tier: 'warlord', taunt: '발차기 한 방이면 충분해.', alts: ['robin', 'jinbe', 'uta'] },
+    { id: 'zoro', tier: 'warlord', taunt: '삼도류로 승부다!', alts: ['jinbe', 'robin', 'sanji'] },
+    { id: 'bigmom', tier: 'yonko', taunt: '혼혼 열매의 여왕이 직접 상대해 주마.', alts: ['kaido', 'shanks'] },
+    { id: 'kaido', tier: 'yonko', taunt: '하늘을 나는 사황 앞에 무릎 꿇어라.', alts: ['shanks', 'bigmom'] },
+    { id: 'shanks', tier: 'yonko', taunt: '사황의 패기를 보여 주지.', alts: ['kaido', 'bigmom', 'jinbe'] }
+  ];
+
   var WEAPON_VERB = {
     weapon_sword: '해적 명검으로 바람을 가르며',
     weapon_twin: '쌍검을 회전시켜',
@@ -1236,8 +1255,58 @@
     for (var i = 0; i < DUEL_RIVALS.length; i++) if (DUEL_RIVALS[i].id === id) return DUEL_RIVALS[i];
     return null;
   }
-  function duelUnlocked() { return !!state.testVoyage || clearedCount() >= DUEL_UNLOCK; }
-  function duelProgress() { return Math.min(DUEL_UNLOCK, clearedCount()); }
+  function duelUnlocked() { return !!state.testVoyage || clearedCount() > duelStageIndex(); }
+  function duelProgress() { return duelStageIndex(); }
+  function duelStageMax() { return DUEL_LADDER.length; }
+  function duelStageIndex() {
+    var n = state && typeof state.duelStage === 'number' ? Math.floor(state.duelStage) : 0;
+    if (!isFinite(n) || n < 0) n = 0;
+    if (n > DUEL_LADDER.length) n = DUEL_LADDER.length;
+    return n;
+  }
+  function charExists(id) {
+    var list = window.CHARACTERS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return true;
+    return false;
+  }
+  // 1~6단계 상대 명단 — 내 캐릭터와 같은 상대는 다른 후보로 바꿔 한 번도 겹치지 않게 합니다
+  function duelLadder() {
+    var used = {};
+    if (state && state.charId) used[state.charId] = true;
+    var out = [];
+    for (var i = 0; i < DUEL_LADDER.length; i++) {
+      var L = DUEL_LADDER[i];
+      var cands = [L.id].concat(L.alts || []);
+      var pick = null;
+      for (var j = 0; j < cands.length; j++) {
+        if (!used[cands[j]] && charExists(cands[j])) { pick = cands[j]; break; }
+      }
+      if (!pick) pick = L.id;
+      used[pick] = true;
+      var c = window.characterById(pick);
+      var extra = duelRivalInfo(pick);
+      // 대체 선수로 바뀌면 그 선수의 원래 급수를 따릅니다 (예: 사황급 자리에 온 징베는 칠무해급)
+      var tierKey = (pick === L.id) ? L.tier : ((extra && extra.tier) || L.tier);
+      var tier = duelTierOf(tierKey);
+      out.push({
+        stage: i + 1, id: pick, name: c.name, role: c.role,
+        tier: tier.key, tierLabel: tier.label, reward: tier.reward, rivalDmg: tier.rivalDmg,
+        taunt: L.taunt || (extra && extra.taunt) || '', swapped: pick !== L.id
+      });
+    }
+    return out;
+  }
+  function duelStageRival() {
+    var idx = duelStageIndex();
+    var ladder = duelLadder();
+    return idx < ladder.length ? ladder[idx] : null;
+  }
+  // 다음 잠금을 풀어 줄 급수 — 지금까지 깬 섬 수만큼 앞의 급수가 필요합니다
+  function duelNeededGrade() {
+    var n = clearedCount();
+    var gs = window.HANJA_GRADES || [];
+    return n < gs.length ? gs[n] : null;
+  }
   function duelRivals() {
     return DUEL_RIVALS.filter(function (r) { return r.id !== state.charId; });
   }
@@ -1281,19 +1350,21 @@
   }
 
   function startDuel(rivalId) {
-    if (!duelUnlocked()) return null;
     if (usageLocked()) { openLimitModal(); return null; }
-    var info = duelRivalInfo(rivalId);
-    if (!info) return null;
-    if (rivalId === state.charId) return null;
-    var c = window.characterById(rivalId);
-    var tier = duelTierOf(info.tier);
+    if (!duelUnlocked()) return null;
+    var rung = duelStageRival();
+    if (!rung) return null;                          // 6단계까지 모두 PASS
+    if (rivalId && rivalId !== rung.id) return null; // 이번 단계 상대만 도전할 수 있습니다
+    var info = duelRivalInfo(rung.id);
+    var c = window.characterById(rung.id);
+    var tier = duelTierOf(rung.tier);
     var rnd = mulberry32(Date.now() % 2147483647);
     duel = {
-      rivalId: rivalId, rivalName: c.name, rivalRole: c.role, tier: tier.key, tierLabel: tier.label,
+      rivalId: rung.id, rivalName: c.name, rivalRole: c.role, tier: tier.key, tierLabel: tier.label,
+      stage: rung.stage, stageTotal: duelStageMax(), passed: false,
       rivalHp: DUEL_HP, myHp: DUEL_HP, idx: 0, answered: false, finished: false, victory: false,
       correct: 0, wrong: 0, combo: 0, bestCombo: 0, coins: 0, timer: DUEL_TIME,
-      lastOk: null, log: [], result: null, interval: null,
+      lastOk: null, log: [], result: null, interval: null, taunt: rung.taunt || (info && info.taunt) || '',
       questions: makeDuelQuestions(DUEL_LEN, rnd)
     };
     ui.tab = 'voyage';
@@ -1412,11 +1483,28 @@
     state.coins += bonus;
     state.stats.duels = (state.stats.duels || 0) + 1;
     if (duel.victory) state.stats.duelWins = (state.stats.duelWins || 0) + 1;
+    // 이번 단계 상대를 이기면 PASS — 단계를 하나 올리고 다음 섬을 깰 때까지 잠깁니다
+    var passed = false;
+    if (duel.victory && !duel.passed) {
+      var rung = duelStageRival();
+      if (rung && rung.id === duel.rivalId && duelStageIndex() < duelStageMax()) {
+        state.duelStage = duelStageIndex() + 1;
+        passed = true;
+      }
+      duel.passed = true;
+    }
+    var nextRung = duelStageRival();
+    var lockedNow = !duelUnlocked();
+    var need = duelNeededGrade();
     duel.result = {
       victory: duel.victory, coins: duel.coins + bonus, bonus: bonus,
       correct: duel.correct, total: duel.questions.length,
       myHp: duel.myHp, rivalHp: duel.rivalHp, bestCombo: duel.bestCombo,
-      duelWins: state.stats.duelWins || 0
+      duelWins: state.stats.duelWins || 0,
+      stage: duel.stage, stageTotal: duel.stageTotal, passed: passed,
+      rivalName: duel.rivalName, rivalId: duel.rivalId,
+      passCount: duelStageIndex(), nextName: nextRung ? nextRung.name : '',
+      lockedNow: lockedNow, needGrade: need ? need.label : ''
     };
     duel.finished = true;
     duelTimerStop();
@@ -1604,56 +1692,83 @@
   /* --- ⚔️ 스페셜 대결 카드 · 도전장 · 1:1 무대 --- */
   function duelCardHTML() {
     var un = duelUnlocked();
-    var prog = duelProgress();
+    var stage = duelStageIndex();
+    var total = duelStageMax();
     var test = !!state.testVoyage;
-    var note = un
-      ? (test && clearedCount() < DUEL_UNLOCK
-        ? '🧪 테스트 미리보기로 열려 있어요. 해적과 1:1 한자 승부!'
-        : '1단계(8급)를 깨고 열린 대결장이에요. 이기면 동전과 현상금이 올라요!')
-      : '8급 보스를 격파하면 바로 열려요. (' + prog + '/' + DUEL_UNLOCK + ' 단계 완료)';
-    return '<div class="duel-card' + (un ? ' on' : '') + '">' +
+    var rung = duelStageRival();
+    var allPass = stage >= total;
+    var need = duelNeededGrade();
+    var note;
+    if (allPass) {
+      note = '🏆 ' + total + '단계 상대를 모두 PASS! 스페셜 대결을 완주했어요.';
+    } else if (test && !un) {
+      note = '🧪 테스트 미리보기 — ' + (stage + 1) + '단계 ' + rung.name + '과 미리 겨뤄 볼 수 있어요.';
+    } else if (un) {
+      note = (stage + 1) + '단계 상대 ' + rung.name + '과 1:1 승부! 이기면 PASS, 다음 상대는 새 섬을 깨면 열려요.';
+    } else {
+      note = '🔒 ' + (need ? need.label + '(' + (stage + 1) + '단계)를 완료하면 ' + (stage + 1) + '단계 ' + rung.name + josa(rung.name, '이', '가') + ' 다시 열려요.' : '모든 섬을 깨면 열려요.');
+    }
+    var btnTxt = allPass ? '🏆 6단계 모두 PASS'
+      : (un ? '도전장 펼치기 →' : '진행 상황 보기 →');
+    return '<div class="duel-card' + (un ? ' on' : '') + (allPass ? ' done' : '') + '">' +
       '<div class="dc-top"><span class="dc-ico">⚔️</span>' +
-      '<div class="dc-txt"><b>스페셜 대결</b><i>다른 해적과 1:1 승부</i></div>' +
-      '<span class="dc-prog' + (un ? ' on' : '') + '">' + (un ? '해금됨!' : prog + '/' + DUEL_UNLOCK) + '</span></div>' +
+      '<div class="dc-txt"><b>스페셜 대결</b><i>6단계 상대와 차례로 1:1 승부</i></div>' +
+      '<span class="dc-prog' + (un ? ' on' : '') + '">' + (allPass ? 'ALL PASS' : 'PASS ' + stage + '/' + total) + '</span></div>' +
       '<p class="dc-note">' + note + '</p>' +
-      '<div class="dc-bar"><span class="bar"><i style="width:' + Math.round(prog / DUEL_UNLOCK * 100) + '%;"></i></span>' +
-      '<span class="dc-bar-label">' + prog + '/' + DUEL_UNLOCK + ' 단계</span></div>' +
-      '<button class="btn ' + (un ? 'btn-gold' : 'btn-locked') + '" data-act="duel-open"' + (un ? '' : ' disabled') + '>' +
-      (un ? '도전장 펼치기 →' : '🔒 1단계를 먼저 완료') + '</button>' +
+      '<div class="dc-bar"><span class="bar"><i style="width:' + Math.round(stage / total * 100) + '%;"></i></span>' +
+      '<span class="dc-bar-label">' + stage + '/' + total + ' 단계 PASS</span></div>' +
+      '<button class="btn ' + (un && !allPass ? 'btn-gold' : 'btn-locked') + '" data-act="duel-open"' + (allPass ? ' disabled' : '') + '>' +
+      btnTxt + '</button>' +
       '</div>';
   }
 
   function duelPickHTML() {
     var un = duelUnlocked();
-    var prog = duelProgress();
+    var stage = duelStageIndex();
+    var total = duelStageMax();
+    var need = duelNeededGrade();
     var head = '<div class="panel duel-pick-head">' +
-      '<div class="panel-head"><div><span class="chip chip-duel">⚔️ 스페셜</span><h2>도전할 해적을 고르세요</h2></div>' +
+      '<div class="panel-head"><div><span class="chip chip-duel">⚔️ 스페셜</span><h2>' + total + '단계 · 차례로 도전</h2></div>' +
       '<button class="mini" data-act="duel-close">✕ 닫기</button></div>' +
       '<p class="muted">1:1 승부 · 문제당 ' + DUEL_TIME + '초 · 정답이면 내 공격, 틀리거나 시간이 지나면 상대의 반격!</p>' +
-      '<div class="bar-row"><span class="bar"><i style="width:' + Math.round(prog / DUEL_UNLOCK * 100) + '%"></i></span>' +
-      '<span class="bar-label">' + (un ? '해금 완료' : prog + '/' + DUEL_UNLOCK + ' 단계') + '</span></div>' +
+      '<p class="muted">이긴 상대는 ✅ PASS로 남고, 다음 상대는 그 섬을 깨야 열려요.</p>' +
+      '<div class="bar-row"><span class="bar"><i style="width:' + Math.round(stage / total * 100) + '%"></i></span>' +
+      '<span class="bar-label">PASS ' + stage + '/' + total + ' 단계</span></div>' +
       (state.testVoyage ? '<span class="test-badge inline">🧪 테스트 미리보기</span>' : '') +
       '</div>';
-    if (!un) {
-      return '<section class="view view-duel">' + head +
-        '<div class="panel duel-locked"><div class="dl-ico">🔒</div><h3>아직 봉인이 풀리지 않았어요</h3>' +
-        '<p class="muted">8급 · 7급 · 6급 보스를 모두 격파하면 스페셜 대결이 열려요.</p>' +
-        '<p class="muted">지금 ' + prog + '/' + DUEL_UNLOCK + ' 단계 완료 · 🧪 테스트 항해를 켜면 미리 볼 수 있어요.</p>' +
-        '<button class="btn btn-ghost" data-act="duel-close">항해로 돌아가기</button></div></section>';
+    if (!un && !state.testVoyage) {
+      head += '<div class="panel duel-locked"><div class="dl-ico">🔒</div><h3>지금은 대결장이 잠겨 있어요</h3>' +
+        '<p class="muted">' + (need ? need.label + '(' + (stage + 1) + '단계) 보스를 격파하면 ' + (stage + 1) + '단계 상대가 열려요.' : '모든 섬을 깨면 열려요.') + '</p>' +
+        '<p class="muted">아직 ' + stage + '/' + total + ' 단계 PASS · 🧪 테스트 항해를 켜면 미리 볼 수 있어요.</p>' +
+        '<button class="btn btn-ghost" data-act="duel-close">항해로 돌아가기</button></div>';
     }
-    var cards = duelRivals().map(function (rv) {
-      var c = window.characterById(rv.id);
-      var t = duelTierOf(rv.tier);
-      return '<article class="rival-card" style="--t:' + t.color + '">' +
-        '<div class="rc-ava">' + window.characterSVG({ id: rv.id, equip: null, size: 84 }) + '</div>' +
-        '<div class="rc-body"><b>' + c.name + '</b><i>' + c.role + '</i>' +
-        '<span class="tier-chip">' + t.label + '</span>' +
-        '<span class="rc-taunt">“' + esc(rv.taunt) + '”</span>' +
-        '<span class="rc-reward">승리 +' + t.reward + '🪙</span></div>' +
-        '<button class="btn btn-gold rc-btn" data-act="duel-start" data-id="' + rv.id + '">⚔️</button>' +
-        '</article>';
+    var ladder = duelLadder();
+    var rows = ladder.map(function (r, idx) {
+      var cls = 'ladder-row';
+      var right;
+      if (idx < stage) {
+        cls += ' pass';
+        right = '<span class="pass-badge">✅ PASS</span>';
+      } else if (idx === stage && un) {
+        cls += ' now';
+        right = '<button class="btn btn-gold rc-btn" data-act="duel-start" data-id="' + r.id + '">⚔️ 도전하기</button>';
+      } else if (idx === stage) {
+        cls += ' now locked';
+        right = '<span class="lock-badge">🔒 ' + (need ? need.label : '다음 급수') + '(' + r.stage + '단계) 학습 완료 후 열림</span>';
+      } else {
+        cls += ' future';
+        right = '<span class="lock-badge">🔒 이전 상대 PASS 후 도전</span>';
+      }
+      return '<article class="' + cls + '" style="--t:' + duelTierOf(r.tier).color + '">' +
+        '<span class="ladder-no">' + r.stage + '</span>' +
+        '<div class="rc-ava">' + window.characterSVG({ id: r.id, equip: null, size: 84 }) + '</div>' +
+        '<div class="rc-body"><b>' + esc(r.name) + '</b><i>' + esc(r.role) + '</i>' +
+        '<span class="tier-chip">' + r.tierLabel + '</span>' +
+        '<span class="rc-taunt">“' + esc(r.taunt) + '”</span>' +
+        '<span class="rc-reward">승리 +' + r.reward + '🪙</span></div>' +
+        right + '</article>';
     }).join('');
-    return '<section class="view view-duel">' + head + '<div class="rival-grid">' + cards + '</div></section>';
+    return '<section class="view view-duel">' + head + '<div class="ladder-list">' + rows + '</div></section>';
   }
 
   function duelSideHTML(kind) {
@@ -1677,20 +1792,37 @@
     var t = duelTierOf(duel.tier);
     if (duel.result) {
       var r = duel.result;
+      var stageNote;
+      if (r.victory && r.passed) {
+        stageNote = '✅ ' + r.stage + '단계 PASS — ' + r.rivalName + '을(를) 이겼어요!' +
+          (r.passCount >= r.stageTotal
+            ? ' 🏆 6단계 상대를 모두 PASS했어요!'
+            : (r.lockedNow
+              ? ' 🔒 다음 상대 ' + r.nextName + '은 ' + (r.needGrade || '다음 급수') + '를 완료하면 다시 열려요.'
+              : ' ⚔️ 다음 상대 ' + r.nextName + '에게 바로 도전할 수 있어요.'));
+      } else if (r.victory) {
+        stageNote = '⚔️ 승리! 이미 PASS한 상대와 다시 겨뤄 동전을 벌었어요.';
+      } else {
+        stageNote = '💪 같은 상대에게 다시 도전할 수 있어요 — 기회는 그대로예요.';
+      }
+      var cta = r.victory
+        ? '<button class="btn btn-gold" data-act="duel-quit">대결장으로</button>'
+        : ('<button class="btn btn-gold" data-act="duel-again" data-id="' + duel.rivalId + '">다시 도전</button>' +
+          '<button class="btn btn-ghost" data-act="duel-quit">대결장으로</button>');
       return '<section class="view view-duel-battle">' +
         '<div class="result-card duel-result' + (r.victory ? ' win' : '') + '">' +
         '<div class="result-emoji">' + (r.victory ? '🏴‍☠️' : '💨') + '</div>' +
         '<h2>' + (r.victory ? '승리! ' + josa(rvC.name, '을', '를') + ' 이겼어요' : '패배… ' + rvC.name + '에게 졌어요') + '</h2>' +
-        '<p class="muted">' + rvC.name + ' · ' + t.label + ' 대결</p>' +
+        '<p class="muted">' + r.stage + '단계 · ' + rvC.name + ' · ' + t.label + ' 대결</p>' +
         '<div class="result-grid">' +
         '<div><span>명중</span><b>' + r.correct + '/' + r.total + '</b></div>' +
         '<div><span>획득 동전</span><b>+' + r.coins + '🪙</b></div>' +
         '<div><span>승리 보너스</span><b>' + (r.bonus ? '+' + r.bonus : '0') + '</b></div>' +
         '<div><span>남은 HP</span><b>' + r.myHp + ' / ' + DUEL_HP + '</b></div>' +
         '</div>' +
+        '<p class="unlock-note">' + stageNote + '</p>' +
         '<p class="unlock-note">🪙 대결 승리 ' + r.duelWins + '회 · 현상금이 올라갔어요!</p>' +
-        '<div class="cta-row"><button class="btn btn-gold" data-act="duel-again" data-id="' + duel.rivalId + '">다시 대결</button>' +
-        '<button class="btn btn-ghost" data-act="duel-quit">대결장으로</button></div>' +
+        '<div class="cta-row">' + cta + '</div>' +
         '</div></section>';
     }
     var q = duel.questions[duel.idx];
@@ -1711,7 +1843,7 @@
       '<div class="duel-vs">VS</div>' + duelSideHTML('foe') + '</div>' +
       '<div class="duel-timer-row">' +
       '<span id="duelTimer" class="duel-timer' + (duel.timer <= 3 ? ' warn' : '') + '">⏱️ ' + duel.timer + '초</span>' +
-      '<span class="duel-tname">' + rvC.name + ' · ' + t.label + '</span>' +
+      '<span class="duel-tname">' + duel.stage + '단계 · ' + rvC.name + ' · ' + t.label + '</span>' +
       '<button class="mini" data-act="duel-quit">그만두기</button></div>' +
       '<div class="qcard duel-qcard">' +
       '<div class="qmeta"><span class="chip">' + q.tag + '</span><span class="qnum">' + (duel.idx + 1) + ' / ' + duel.questions.length + '</span></div>' +
@@ -2172,7 +2304,6 @@
     } else if (act === 'study-need') {
       toast('STEP 1 — 이 급수 한자 ' + STUDY_NEED + '자를 외우면 시험을 볼 수 있어요.');
     } else if (act === 'duel-open') {
-      if (!duelUnlocked()) { openLimitModal(); return; }
       ui.duelPick = true;
       quiz = null;
       render();
@@ -2182,8 +2313,14 @@
       render();
       window.scrollTo(0, 0);
     } else if (act === 'duel-start') {
+      if (usageLocked()) { openLimitModal(); return; }
+      if (!duelUnlocked()) {
+        var dneed = duelNeededGrade();
+        toast(dneed ? dneed.label + ' 보스를 격파하면 이 상대가 열려요 🔒' : '아직 이 상대에게 도전할 수 없어요 🔒');
+        return;
+      }
       var dq = startDuel(id);
-      if (!dq) { toast('지금은 대결을 시작할 수 없어요.'); return; }
+      if (!dq) { toast('지금은 이 상대에게 도전할 수 없어요. 6단계 순서대로 도전해요 ⚔️'); return; }
       render();
       window.scrollTo(0, 0);
     } else if (act === 'duel-choice') {
@@ -2196,7 +2333,7 @@
       render();
       window.scrollTo(0, 0);
     } else if (act === 'duel-again') {
-      startDuel(id);
+      if (!startDuel(id)) { toast('다음 상대는 새 섬을 깨면 열려요 ⚔️'); return; }
       render();
       window.scrollTo(0, 0);
     } else if (act === 'duel-quit') {
@@ -2423,13 +2560,15 @@
     /* ⚔️ 스페셜 대결 */
     get duel() { return duel; },
     duelUnlocked: duelUnlocked, duelProgress: duelProgress, duelRivals: duelRivals,
+    duelLadder: duelLadder, duelStageRival: duelStageRival, duelStageIndex: duelStageIndex,
+    duelStageMax: duelStageMax, duelNeededGrade: duelNeededGrade,
     duelRivalInfo: duelRivalInfo, duelTierOf: duelTierOf, startDuel: startDuel,
     answerDuel: answerDuel, nextDuelQuestion: nextDuelQuestion, finishDuel: finishDuel,
     duelTick: duelTick, duelTimeUp: duelTimeUp, duelTimerStart: duelTimerStart, duelTimerStop: duelTimerStop,
     duelPlayerDamage: duelPlayerDamage, quitDuel: quitDuel, makeDuelQuestions: makeDuelQuestions,
     duelPickHTML: duelPickHTML, duelBattleHTML: duelBattleHTML, duelCardHTML: duelCardHTML,
     DUEL_RIVALS: DUEL_RIVALS, DUEL_TIERS: DUEL_TIERS, DUEL_HP: DUEL_HP, DUEL_TIME: DUEL_TIME,
-    DUEL_LEN: DUEL_LEN, DUEL_UNLOCK: DUEL_UNLOCK, josa: josa,
+    DUEL_LEN: DUEL_LEN, DUEL_UNLOCK: DUEL_UNLOCK, DUEL_LADDER: DUEL_LADDER, josa: josa,
     setDuelPick: function (v) { ui.duelPick = !!v; render(); },
     blink: blink, BLINK_SPEEDS: BLINK_SPEEDS, PHASES: PHASES,
     blinkHTML: blinkHTML, blinkStageHTML: blinkStageHTML, blinkDotsHTML: blinkDotsHTML,

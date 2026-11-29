@@ -390,8 +390,8 @@
     var brow = c.brow || 'calm';
     var skinDark = sh(c.skin, -0.28);
     // 눈
-    s += eyeSVG(c, 68, 61, -1);
-    s += eyeSVG(c, 92, 61, 1);
+    s += eyeSVG(c, 69, 60, -1);
+    s += eyeSVG(c, 91, 60, 1);
 
     // 눈썹 (각도로 성격을 만듭니다)
     var bc = sh(c.hair.color, -0.08);
@@ -460,24 +460,24 @@
     s += '<path d="M73,80 L87,80 L89,96 L71,96 Z" fill="' + c.skin + '"/>';
     s += '<path d="M73,80 L87,80 L87,86 C83,89 77,89 73,86 Z" fill="#000000" opacity="0.16"/>';
     // 귀
-    s += '<path d="M47,53 C42,53 40,60 41,66 C42,71 47,72 49,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
-    s += '<path d="M113,53 C118,53 120,60 119,66 C118,71 113,72 111,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
+    s += '<path d="M50,53 C45,53 43,60 44,66 C45,71 50,72 52,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
+    s += '<path d="M110,53 C115,53 117,60 116,66 C115,71 110,72 108,67 Z" fill="' + c.skin + '" stroke="' + skinDark + '" stroke-width="1.2"/>';
     // 얼굴 — 턱으로 좁아지는 만화풍 윤곽
     if (jaw === 'sharp') {
-      s += '<path d="M80,10 C97,10 109,19 111,42 C113,60 107,76 97,85 C91,90 85,92 80,92 C75,92 69,90 63,85 C53,76 47,60 49,42 C51,19 63,10 80,10 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,10 C96,10 107,19 109,42 C111,60 105,76 96,85 C90,90 85,92 80,92 C75,92 70,90 64,85 C55,76 49,60 51,42 C53,19 64,10 80,10 Z" fill="' + c.skin + '"/>';
     } else {
-      s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 C75,91 70,89 64,84 C54,76 48,61 50,42 C52,20 64,11 80,11 Z" fill="' + c.skin + '"/>';
+      s += '<path d="M80,11 C95,11 106,20 108,42 C110,61 104,76 95,84 C89,89 85,91 80,91 C75,91 71,89 65,84 C56,76 50,61 52,42 C54,20 65,11 80,11 Z" fill="' + c.skin + '"/>';
     }
     // 얼굴 오른쪽 면 음영
-    s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 L80,11 Z" fill="' + sh(c.skin, -0.16) + '" opacity="0.6"/>';
+    s += '<path d="M80,11 C95,11 106,20 108,42 C110,61 104,76 95,84 C89,89 85,91 80,91 L80,11 Z" fill="' + sh(c.skin, -0.16) + '" opacity="0.6"/>';
     // 얼굴 광택
     s += '<path d="M52,42 C55,27 65,18 78,15" stroke="#ffffff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.24"/>';
     s += faceSVG(c);
     // 만화풍 테두리
     if (jaw === 'sharp') {
-      s += '<path d="M80,10 C97,10 109,19 111,42 C113,60 107,76 97,85 C91,90 85,92 80,92 C75,92 69,90 63,85 C53,76 47,60 49,42 C51,19 63,10 80,10 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.5" opacity="0.55"/>';
+      s += '<path d="M80,10 C96,10 107,19 109,42 C111,60 105,76 96,85 C90,90 85,92 80,92 C75,92 70,90 64,85 C55,76 49,60 51,42 C53,19 64,10 80,10 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.5" opacity="0.55"/>';
     } else {
-      s += '<path d="M80,11 C96,11 108,20 110,42 C112,61 106,76 96,84 C90,89 85,91 80,91 C75,91 70,89 64,84 C54,76 48,61 50,42 C52,20 64,11 80,11 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.5"/>';
+      s += '<path d="M80,11 C95,11 106,20 108,42 C110,61 104,76 95,84 C89,89 85,91 80,91 C75,91 71,89 65,84 C56,76 50,61 52,42 C54,20 65,11 80,11 Z" fill="none" stroke="' + skinDark + '" stroke-width="1.4" opacity="0.5"/>';
     }
     return s;
   }
@@ -915,9 +915,9 @@
     // 뒤 레이어 (망토 · 깃발 · 패왕색 오라)
     for (i = 0; i < items.length; i++) s += drawLayer(items[i], uid, 'back');
     s += bodySVG(c);
-    s += hairBack(c, uid);
+    s += '<g transform="translate(0,-5)">' + hairBack(c, uid) + '</g>';
     s += headSVG(c);
-    s += hairFront(c);
+    s += '<g transform="translate(0,-5)">' + hairFront(c) + '</g>';
     s += extraSVG(c);
     s += hatSVG(c, { skipHat: wearHat });
     // 펫 · 무기 · 의상 앞면

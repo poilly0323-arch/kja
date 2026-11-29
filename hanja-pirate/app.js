@@ -213,6 +213,13 @@
   function usageTick() {
     if (!state || !state.onboarded) return null;
     if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return null;
+    // 켜 둔 채 자정을 넘기면 새 날 30분으로 다시 시작합니다
+    if (state.dailyUsedDate !== todayKey()) {
+      state.dailyUsedSec = 0;
+      state.dailyUsedDate = todayKey();
+      save();
+      usageRefresh();
+    }
     if (usageLocked()) { usageStop(); return null; }
     state.dailyUsedSec = usageUsed() + 1;
     if (state.dailyUsedSec % 5 === 0) save();

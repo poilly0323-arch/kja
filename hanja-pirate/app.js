@@ -195,10 +195,18 @@
   }
   function usageBadgeHTML() {
     var left = usageRemaining();
-    return '<span class="timer-pill' + (left <= 300 ? ' warn' : '') + '" title="오늘 남은 시간">⏱️ <b>' + usageClock(left) + '</b></span>';
+    return '<span class="timer-pill' + (left <= 300 ? ' warn' : '') + '" id="usagePill" title="오늘 남은 시간">⏱️ <b>' + usageClock(left) + '</b></span>';
   }
   function usageRefresh() {
     if (typeof document === 'undefined') { return; }
+    // 배지 숫자만 바꿔서 HUD 전체를 다시 그리지 않습니다
+    var pill = document.getElementById('usagePill');
+    var b = pill && pill.querySelector ? pill.querySelector('b') : null;
+    if (b) {
+      b.textContent = usageClock(usageRemaining());
+      if (usageRemaining() <= 300) pill.classList.add('warn'); else pill.classList.remove('warn');
+      return;
+    }
     var hud = document.getElementById('hud-slot');
     if (hud) hud.innerHTML = hudHTML();
   }

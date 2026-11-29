@@ -1016,8 +1016,8 @@
       }).join('') + '</div>' +
       '</div>' +
       '<div class="nk-phases">' + PHASES.map(function (ph, i) {
-        return '<span class="nk-phase' + (i === blink.phase ? ' on' : '') + '" data-ph="' + ph + '">' +
-          '<i>' + PHASE_ICON[ph] + '</i>' + PHASE_LABEL[ph] + '</span>';
+        return '<button class="nk-phase' + (i === blink.phase ? ' on' : '') + '" data-act="nk-phase" data-i="' + i + '" data-ph="' + ph + '">' +
+          '<i>' + PHASE_ICON[ph] + '</i>' + PHASE_LABEL[ph] + '</button>';
       }).join('<span class="nk-sep">→</span>') + '</div>' +
       '<div class="nk-hint">' + PHASE_HINT[act] + '</div>' +
       '<div class="nk-ctrl">' +
@@ -2130,6 +2130,13 @@
       beep(nl.fresh);
       toast(nl.msg);
       neukimRefresh();
+    } else if (act === 'nk-phase') {
+      var pi = parseInt(el.getAttribute('data-i'), 10);
+      if (pi >= 0 && pi < PHASES.length && pi !== blink.phase) {
+        blink.phase = pi;
+        nkLastAct = '';
+        neukimRefresh();
+      }
     } else if (act === 'brush-replay') {
       var bbox = el.closest ? el.closest('.brush-box') : null;
       if (bbox) brushReplay(bbox);

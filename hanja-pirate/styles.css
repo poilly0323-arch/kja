@@ -973,7 +973,8 @@ body.nk-lock { overflow: hidden; }
 .nk-words b { font-family: 'Batang', serif; }
 .nk-words i { font-style: normal; color: #a8c4d8; margin-left: 4px; }
 .nk-phases { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 10.5px; color: #7d9db3; margin: 2px 0 4px; }
-.nk-phase.on { color: var(--gold2); font-weight: 800; }
+.nk-phase { background: none; border: 0; color: inherit; font: inherit; padding: 2px 4px; border-radius: 8px; }
+.nk-phase.on { color: var(--gold2); font-weight: 800; background: rgba(242, 193, 78, .12); }
 .nk-sep { color: #4a6a80; }
 .nk-ctrl { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .nk-nav { width: 52px; height: 46px; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #eaf6ff; font-size: 16px; }

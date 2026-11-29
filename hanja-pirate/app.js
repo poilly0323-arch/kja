@@ -13,7 +13,17 @@
 
   var state = null;
   var quiz = null;          // 진행 중인 배틀
-  var ui = { tab: 'voyage', studyGrade: 'g8', shopCat: 'all', pickChar: null };
+  var ui = { tab: 'voyage', studyGrade: 'g8', shopCat: 'all', pickChar: null, studyMode: 'cards' };
+
+  /* ---------------- 깜빡이 공부 ---------------- */
+  var PHASES = ['pic', 'hanja', 'hun'];
+  var PHASE_LABEL = { pic: '그림', hanja: '한자', hun: '훈·음' };
+  var BLINK_SPEEDS = [
+    { ms: 2400, label: '느리게', sub: '2.4초' },
+    { ms: 1500, label: '보통', sub: '1.5초' },
+    { ms: 900, label: '빠르게', sub: '0.9초' }
+  ];
+  var blink = { idx: 0, phase: 0, playing: false, speed: 1500, timer: null };
 
   /* ---------------- 유틸 ---------------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -57,10 +67,12 @@
       charId: 'luffy',
       coins: STARTER_COINS,
       owned: {},
-      equip: { pet: null, weapon: null, haki: null, outfit: null },
+      equip: { pet: null, weapon: null, haki: null, outfit: null, ship: null },
       learned: {},
       grades: {},
       island: 'g8',
+      testVoyage: false,
+      blinkSpeed: 1500,
       stats: { correct: 0, wrong: 0, quizzes: 0, bestCombo: 0, bosses: 0, purchases: 0, learnedTotal: 0 },
       daily: { date: todayKey(), quiz: 0, comboBest: 0, learn: 0, correct: 0, buys: 0, claimed: {} },
       claimedAch: {},
@@ -74,8 +86,10 @@
     var out = d;
     for (var k in d) if (st[k] === undefined) st[k] = d[k];
     out = st;
-    out.equip = out.equip || { pet: null, weapon: null, haki: null, outfit: null };
-    ['pet', 'weapon', 'haki', 'outfit'].forEach(function (s) { if (out.equip[s] === undefined) out.equip[s] = null; });
+    out.equip = out.equip || { pet: null, weapon: null, haki: null, outfit: null, ship: null };
+    ['pet', 'weapon', 'haki', 'outfit', 'ship'].forEach(function (s) { if (out.equip[s] === undefined) out.equip[s] = null; });
+    if (typeof out.testVoyage !== 'boolean') out.testVoyage = false;
+    if (typeof out.blinkSpeed !== 'number') out.blinkSpeed = 1500;
     out.stats = out.stats || d.stats;
     for (var sk in d.stats) if (out.stats[sk] === undefined) out.stats[sk] = 0;
     out.owned = out.owned || {};
@@ -95,6 +109,7 @@
     var st = null;
     if (raw) { try { st = JSON.parse(raw); } catch (e) { st = null; } }
     state = normalize(st || defaultState());
+    blink.speed = state.blinkSpeed || 1500;
     window.HP_STATE = state;
     return state;
   }
@@ -115,6 +130,7 @@
     return state.grades[key];
   }
   function isUnlocked(key) {
+    if (state.testVoyage) return true;
     var i = gradeIndex(key);
     if (i === 0) return true;
     var prev = window.HANJA_GRADES[i - 1];
@@ -318,6 +334,133 @@
     return true;
   }
 
+  /* ---------------- 상형 그림 · 깜빡이 공부 ---------------- */
+  function compareCardHTML(h, cls) {
+    return '<div class="cmp-card' + (cls ? ' ' + cls : '') + '">' +
+      '<div class="cmp-pic">' + (h.pic || '') + '</div>' +
+      '<span class="cmp-arrow">↔</span>' +
+      '<div class="cmp-side"><span class="cmp-hanja">' + h.c + '</span>' +
+      '<b>' + esc(h.h) + '</b><em>' + h.st + '획</em></div></div>' +
+      '<p class="cmp-origin">📜 ' + esc(h.origin || '') + '</p>';
+  }
+
+  function blinkGrade() { return gradeOf(ui.studyGrade) || window.HANJA_GRADES[0]; }
+  function blinkList() { return blinkGrade().hanja; }
+  function blinkItem() {
+    var list = blinkList();
+    if (blink.idx < 0) blink.idx = 0;
+    if (blink.idx >= list.length) blink.idx = list.length - 1;
+    return list[blink.idx];
+  }
+  function blinkReset() { blink.idx = 0; blink.phase = 0; blink.playing = false; blinkTimerStop(); }
+
+  function blinkStageHTML() {
+    var h = blinkItem();
+    var act = PHASES[blink.phase];
+    var cells = [
+      { k: 'pic', inner: '<span class="bs-pic">' + (h.pic || '') + '</span>' },
+      { k: 'hanja', inner: '<span class="bs-hanja">' + h.c + '</span>' },
+      { k: 'hun', inner: '<b class="bs-hun">' + esc(h.h) + '</b><span class="bs-sub">' + h.st + '획</span>' }
+    ].map(function (t) {
+      return '<div class="bs-cell' + (t.k === act ? ' on' : '') + '" data-phase="' + t.k + '">' +
+        t.inner + '<span class="bs-label">' + PHASE_LABEL[t.k] + '</span></div>';
+    }).join('');
+    return '<div class="blink-stage' + (blink.playing ? ' playing' : '') + '" data-phase="' + act + '" style="--bspeed:' + blink.speed + 'ms">' + cells + '</div>';
+  }
+
+  function blinkPhaseDotsHTML() {
+    return PHASES.map(function (p, i) {
+      return '<span class="bphase' + (i === blink.phase ? ' on' : '') + '">' + PHASE_LABEL[p] + '</span>';
+    }).join('<span class="bphase-sep">→</span>');
+  }
+
+  function blinkDotsHTML() {
+    var g = blinkGrade();
+    return blinkList().map(function (it, i) {
+      var on = !!state.learned[g.key + ':' + it.c];
+      return '<i class="bdot' + (on ? ' on' : '') + (i === blink.idx ? ' here' : '') + '"></i>';
+    }).join('');
+  }
+
+  function blinkHTML() {
+    var g = blinkGrade();
+    var h = blinkItem();
+    var n = blinkList().length;
+    var learned = learnedIn(g.key);
+    var speeds = BLINK_SPEEDS.map(function (sp) {
+      return '<button class="speed-chip' + (blink.speed === sp.ms ? ' on' : '') + '" data-act="blink-speed" data-ms="' + sp.ms + '">' +
+        sp.label + ' <i>' + sp.sub + '</i></button>';
+    }).join('');
+    return '<div class="panel blink-panel">' +
+      '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
+      '<h2>✨ 상형·깜빡이 공부라인</h2></div>' +
+      '<div class="studied"><b>' + (blink.idx + 1) + '</b> / ' + n + '<br><span class="muted small">외움 ' + learned + '</span></div></div>' +
+      '<p class="muted">그림 ↔ 한자를 나란히 놓고, 그림 → 한자 → 훈·음을 리듬에 맞춰 깜빡이며 외워요.</p>' +
+      compareCardHTML(h) +
+      '<div id="blinkStage">' + blinkStageHTML() + '</div>' +
+      '<div class="blink-phases">' + blinkPhaseDotsHTML() + '</div>' +
+      '<div class="blink-dots">' + blinkDotsHTML() + '</div>' +
+      '<div class="blink-ctrl">' +
+      '<button class="btn btn-ghost" data-act="blink-prev">◀ 이전</button>' +
+      '<button class="btn btn-gold blink-play" data-act="blink-play">' + (blink.playing ? '⏸ 일시정지' : '▶ 자동 깜빡이') + '</button>' +
+      '<button class="btn btn-ghost" data-act="blink-next">다음 ▶</button>' +
+      '</div>' +
+      '<div class="blink-speed-row">' + speeds + '</div>' +
+      '<button class="btn btn-learn btn-big" data-act="blink-learn">⭕ 외웠어요!</button>' +
+      '</div>';
+  }
+
+  function blinkTimerStop() {
+    if (blink.timer && typeof clearInterval === 'function') clearInterval(blink.timer);
+    blink.timer = null;
+  }
+  function blinkTimerStart() {
+    blinkTimerStop();
+    if (typeof setInterval !== 'function') return;
+    blink.timer = setInterval(function () { blinkStep(); }, blink.speed);
+  }
+  function blinkStep() {
+    if (!blink.playing) return null;
+    blink.phase = (blink.phase + 1) % PHASES.length;
+    var stage = typeof document !== 'undefined' ? document.getElementById('blinkStage') : null;
+    if (stage) stage.innerHTML = blinkStageHTML();
+    var ph = typeof document !== 'undefined' ? document.querySelector('.blink-phases') : null;
+    if (ph) ph.innerHTML = blinkPhaseDotsHTML();
+    return blink.phase;
+  }
+  function blinkToggle() {
+    blink.playing = !blink.playing;
+    if (blink.playing) blinkTimerStart(); else blinkTimerStop();
+    return blink.playing;
+  }
+  function blinkGo(delta) {
+    var n = blinkList().length;
+    blink.idx = (blink.idx + delta + n) % n;
+    blink.phase = 0;
+    return blink.idx;
+  }
+  function blinkSetSpeed(ms) {
+    var ok = false;
+    for (var i = 0; i < BLINK_SPEEDS.length; i++) if (BLINK_SPEEDS[i].ms === ms) ok = true;
+    if (!ok) return blink.speed;
+    blink.speed = ms;
+    state.blinkSpeed = ms;
+    save();
+    if (blink.playing) blinkTimerStart();
+    return blink.speed;
+  }
+  function blinkLearn() {
+    var g = blinkGrade();
+    var h = blinkItem();
+    var isNew = learnHanja(g.key, h.c);
+    if (isNew) {
+      state.coins += 3;
+      save();
+      return { ok: true, fresh: true, msg: h.c + ' ' + h.h + ' 외웠어요! +3🪙' };
+    }
+    return { ok: true, fresh: false, msg: '이미 도감에 있는 글자예요.' };
+  }
+
   /* ---------------- 퀴즈 진행 ---------------- */
   function startQuiz(gradeKey) {
     if (!isUnlocked(gradeKey)) return null;
@@ -440,10 +583,38 @@
     g3: { x: 28, y: 17 }
   };
 
+  function coastHTML() {
+    var compass = '<circle cx="50" cy="50" r="38" fill="none" stroke="#f2c14e" stroke-width="1.4" opacity="0.5"/>' +
+      '<circle cx="50" cy="50" r="27" fill="none" stroke="#f2c14e" stroke-width="1" opacity="0.35"/>' +
+      '<path d="M50,8 L50,92 M8,50 L92,50 M20,20 L80,80 M80,20 L20,80" stroke="#f2c14e" stroke-width="1" opacity="0.28"/>' +
+      '<path d="M50,26 L56,50 L50,74 L44,50 Z" fill="#f2c14e" opacity="0.45"/>';
+    return '<div class="coast" aria-hidden="true">' +
+      '<div class="coast-sun"></div>' +
+      '<div class="coast-sky"></div>' +
+      '<svg class="coast-isles" viewBox="0 0 340 100" preserveAspectRatio="none">' +
+      '<path d="M0,100 L0,68 C24,50 44,44 62,56 C74,64 84,62 96,52 C112,40 128,44 138,58 L152,100 Z" fill="#0d3f5c" opacity="0.5"/>' +
+      '<path d="M186,100 C202,64 226,44 254,48 C282,52 300,72 312,100 Z" fill="#0a3049" opacity="0.6"/>' +
+      '<path d="M340,100 L340,70 C320,60 304,66 292,78 L284,100 Z" fill="#0d3f5c" opacity="0.45"/>' +
+      '<path d="M0,84 Q34,76 68,84 T136,84 T204,84 T272,84 T340,84" fill="none" stroke="#9fd8ea" stroke-width="2" opacity="0.35"/>' +
+      '</svg>' +
+      '<div class="coast-foam"></div>' +
+      '<svg class="coast-compass" viewBox="0 0 100 100">' + compass + '</svg>' +
+      '</div>';
+  }
+
+  function testToggleHTML() {
+    var on = !!state.testVoyage;
+    return '<button class="test-toggle' + (on ? ' on' : '') + '" data-act="toggle-test" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="tt-ico">🧪</span>' +
+      '<span class="tt-text"><b>테스트 항해</b><i>' + (on ? '모든 섬이 열려 있어요' : '잠긴 섬도 바로 항해') + '</i></span>' +
+      '<span class="sw' + (on ? ' on' : '') + '"></span></button>';
+  }
+
   function voyageHTML() {
     var g = gradeOf(state.island) || window.HANJA_GRADES[0];
     var gs = gradeState(g.key);
     var pos = ISLAND_POS[g.key] || ISLAND_POS.g8;
+    var test = !!state.testVoyage;
     var nodes = window.HANJA_GRADES.map(function (gr) {
       var st = gradeState(gr.key);
       var unlocked = isUnlocked(gr.key);
@@ -453,7 +624,7 @@
       return '<button class="island' + (unlocked ? '' : ' locked') + '" ' +
         'style="left:' + p.x + '%;top:' + p.y + '%" data-act="sail" data-key="' + gr.key + '" ' +
         (unlocked ? '' : 'data-locked="1"') + '>' +
-        '<span class="isle-emoji">' + (unlocked ? gr.emoji : '🔒') + '</span>' +
+        '<span class="isle-emoji' + (unlocked ? '' : ' isle-lock') + '">' + (unlocked ? gr.emoji : '🔒') + '</span>' +
         '<span class="isle-label">' + gr.label + '</span>' +
         (st.clears ? '<span class="isle-star">★' + (st.clears > 3 ? '3' : st.clears) + '</span>' : '') +
         '</button>';
@@ -472,8 +643,10 @@
     return '<section class="view view-voyage">' +
       '<div class="sea">' +
       '<div class="sea-sky"></div>' +
-      '<div class="sea-map">' + nodes + ship +
+      '<div class="sea-map">' + coastHTML() + nodes + ship +
       '<div class="wave wave1"></div><div class="wave wave2"></div><div class="wave wave3"></div>' +
+      '<div class="map-tools">' + testToggleHTML() + '</div>' +
+      (test ? '<span class="test-badge">🧪 테스트 항해 중</span>' : '') +
       '</div></div>' +
       '<div class="panel voyage-panel">' +
       '<div class="panel-head">' +
@@ -489,9 +662,12 @@
       '<span class="boss-clear">' + (gs.clears ? '격파 ' + gs.clears + '회' : '미격파') + '</span></div>' +
       '<div class="cta-row">' +
       (locked
-        ? '<p class="lock-note">🔒 앞 섬의 보스를 먼저 격파하면 이 섬에 닿을 수 있어요.</p>'
+        ? '<p class="lock-note">🔒 앞 섬의 보스를 먼저 격파하면 이 섬에 닿을 수 있어요.<span class="lock-tip">🧪 테스트 항해를 켜면 바로 갈 수 있어요.</span></p>'
         : '<button class="btn btn-gold btn-big" data-act="start-quiz" data-key="' + g.key + '">⚓ 출항! 퀴즈 배틀 시작</button>') +
+      '</div>' +
+      '<div class="cta-row">' +
       '<button class="btn btn-ghost" data-act="study-go" data-key="' + g.key + '">📖 도감 보기</button>' +
+      '<button class="btn btn-mint" data-act="blink-go" data-key="' + g.key + '">✨ 상형·깜빡이 공부</button>' +
       '</div></div>' +
       '</section>';
   }
@@ -517,8 +693,19 @@
         'data-act="grade" data-key="' + gr.key + '">' + (locked ? '🔒 ' : '') + gr.label + '</button>';
     }).join('');
 
-    return '<section class="view view-study">' +
-      '<div class="gchips">' + chips + '</div>' +
+    var modes = '<div class="study-modes">' +
+      '<button class="mode-chip' + (ui.studyMode === 'cards' ? ' on' : '') + '" data-act="study-mode" data-mode="cards">📇 한자 카드</button>' +
+      '<button class="mode-chip' + (ui.studyMode === 'blink' ? ' on' : '') + '" data-act="study-mode" data-mode="blink">✨ 상형·깜빡이</button>' +
+      '</div>';
+    var head = '<section class="view view-study"><div class="gchips">' + chips + '</div>' + modes;
+
+    if (ui.studyMode === 'blink') {
+      return head + blinkHTML() +
+        '<div class="cta-row study-cta"><button class="btn btn-gold" data-act="start-quiz" data-key="' + key + '">⚔️ 이 급수로 배틀</button></div>' +
+        '</section>';
+    }
+
+    return head +
       '<div class="panel">' +
       '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
       '<h2>' + g.emoji + ' ' + g.name + '</h2></div>' +
@@ -537,11 +724,11 @@
   /* --- 상점 --- */
   function shopHTML() {
     var eq = state.equip;
-    var eqChips = ['pet', 'weapon', 'haki', 'outfit'].map(function (s) {
+    var eqChips = ['pet', 'weapon', 'haki', 'outfit', 'ship'].map(function (s) {
       var id = eq[s];
       var it = id ? window.shopItem(id) : null;
       return it ? '<button class="eqchip on" data-act="unequip" data-slot="' + s + '">' + it.emoji + ' ' + it.name + ' ✕</button>'
-        : '<span class="eqchip">' + ({ pet: '🐾 동료', weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상' }[s]) + ' 없음</span>';
+        : '<span class="eqchip">' + ({ pet: '🐾 동료', weapon: '⚔️ 무기', haki: '🔥 패기', outfit: '👑 의상', ship: '🚢 해적선' }[s]) + ' 없음</span>';
     }).join('');
 
     var cats = window.SHOP_CATS.map(function (c) {
@@ -554,11 +741,13 @@
       var owned = window.shopOwns(state, it.id);
       var worn = window.shopEquippedSlot(state, it.id);
       var afford = state.coins >= it.price;
-      var thumbEquip = { pet: null, weapon: null, haki: null, outfit: null };
+      var thumbEquip = { pet: null, weapon: null, haki: null, outfit: null, ship: null };
       thumbEquip[it.cat] = it.id;
       var thumb = it.cat === 'pet'
         ? window.petOnlySVG(it.id)
-        : window.characterSVG({ id: state.charId, equip: thumbEquip, size: 92 });
+        : it.cat === 'ship'
+          ? window.shipOnlySVG(it.id)
+          : window.characterSVG({ id: state.charId, equip: thumbEquip, size: 92 });
       var btn;
       if (!owned) {
         btn = '<button class="btn btn-buy' + (afford ? '' : ' poor') + '" data-act="buy" data-id="' + it.id + '"' +
@@ -569,7 +758,7 @@
         btn = '<button class="btn btn-equip" data-act="equip" data-id="' + it.id + '">착용하기</button>';
       }
       return '<article class="shop-card' + (owned ? ' owned' : '') + '">' +
-        '<div class="shop-thumb">' + thumb + '</div>' +
+        '<div class="shop-thumb' + (it.cat === 'ship' ? ' ship-thumb' : '') + '">' + thumb + '</div>' +
         '<div class="shop-body"><h4>' + it.emoji + ' ' + it.name + '</h4>' +
         '<p class="shop-desc">' + esc(it.desc) + '</p>' + btn + '</div>' +
         '</article>';
@@ -623,10 +812,10 @@
         window.characterSVG({ id: ch.id, equip: null, size: 76 }) +
         '<span class="cp-name">' + ch.name + '</span></button>';
     }).join('');
-    var eqRows = ['pet', 'weapon', 'haki', 'outfit'].map(function (s) {
+    var eqRows = ['pet', 'weapon', 'haki', 'outfit', 'ship'].map(function (s) {
       var id = state.equip[s];
       var it = id ? window.shopItem(id) : null;
-      return '<li><span>' + ({ pet: '동물 동료', weapon: '무기', haki: '패기', outfit: '의상' }[s]) + '</span>' +
+      return '<li><span>' + ({ pet: '동물 동료', weapon: '무기', haki: '패기', outfit: '의상', ship: '해적선' }[s]) + '</span>' +
         '<b>' + (it ? it.emoji + ' ' + it.name : '—') + '</b>' +
         (it ? '<button class="mini" data-act="unequip" data-slot="' + s + '">해제</button>' : '') + '</li>';
     }).join('');
@@ -640,12 +829,15 @@
       '<div class="panel"><h3 class="panel-title">💰 내 기록</h3><div class="stats">' +
       stat('현상금', comma(bountyOf(state))) + stat('동전', comma(state.coins)) +
       stat('정답', state.stats.correct) + stat('정복한 섬', clearedCount() + '/6') +
-      stat('학습한 한자', state.stats.learnedTotal + '/120') + stat('보유 아이템', ownedCount() + '/22') +
+      stat('학습한 한자', state.stats.learnedTotal + '/120') + stat('보유 아이템', ownedCount() + '/' + window.SHOP_ITEMS.length) +
       '</div></div>' +
       '<div class="panel"><h3 class="panel-title">🧭 착용 중</h3><ul class="eqlist">' + eqRows + '</ul>' +
       '<button class="btn btn-ghost" data-act="tab" data-tab="shop">상점에서 꾸미기 →</button></div>' +
       '<div class="panel"><h3 class="panel-title">👒 캐릭터 고르기</h3>' +
       '<div class="chpicks">' + picker + '</div></div>' +
+      '<div class="panel"><h3 class="panel-title">🧪 테스트 항해</h3>' +
+      '<p class="muted">잠긴 섬(8급~3급)을 바로 열어 미리 항해해 봅니다. 끄면 원래 잠금으로 돌아가요.</p>' +
+      '<div class="crew-test">' + testToggleHTML() + '</div></div>' +
       '<div class="panel danger"><h3 class="panel-title">⚙️ 설정</h3>' +
       '<button class="btn btn-ghost" data-act="reset">처음부터 다시 시작</button></div>' +
       '</section>';
@@ -759,6 +951,7 @@
       '<button class="sheet-x" data-act="close-sheet">✕</button>' +
       '<div class="sheet-head"><span class="sheet-hanja">' + h.c + '</span>' +
       '<div><b class="sheet-hun">' + esc(h.h) + '</b><span class="muted">' + g.label + ' · ' + h.st + '획</span></div></div>' +
+      '<div class="sheet-pic">' + compareCardHTML(h) + '</div>' +
       '<div class="sheet-words"><span>대표 단어</span>' +
       h.w.map(function (w) { return '<b>' + w[0] + '</b> <i>' + w[1] + '</i>'; }).join('') + '</div>' +
       '<div class="sheet-tip">획순을 손으로 그려 보면 더 오래 기억나요. ✍️</div>' +
@@ -824,9 +1017,15 @@
 
     if (act === 'tab') {
       ui.tab = el.getAttribute('data-tab');
+      if (ui.tab !== 'study') { blink.playing = false; blinkTimerStop(); }
       if (ui.tab !== 'voyage' && quiz && quiz.result) quiz = null;
       render();
       window.scrollTo(0, 0);
+    } else if (act === 'toggle-test') {
+      state.testVoyage = !state.testVoyage;
+      save();
+      render();
+      toast(state.testVoyage ? '🧪 테스트 항해 ON — 모든 섬이 열렸어요!' : '테스트 항해 OFF — 원래 잠금으로 돌아갔어요.');
     } else if (act === 'sail') {
       if (el.getAttribute('data-locked')) { toast('앞 섬의 보스를 먼저 격파해야 해요 🔒'); return; }
       state.island = key;
@@ -837,10 +1036,40 @@
       if (!isUnlocked(key)) { toast('아직 잠긴 급수예요 🔒'); return; }
       ui.studyGrade = key;
       state.island = key;
+      blinkReset();
       save();
       render();
     } else if (act === 'study-go') {
-      ui.studyGrade = key; ui.tab = 'study'; render(); window.scrollTo(0, 0);
+      ui.studyGrade = key; ui.tab = 'study'; blink.playing = false; blinkTimerStop(); render(); window.scrollTo(0, 0);
+    } else if (act === 'blink-go') {
+      if (key) ui.studyGrade = key;
+      ui.tab = 'study';
+      ui.studyMode = 'blink';
+      blinkReset();
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'study-mode') {
+      ui.studyMode = el.getAttribute('data-mode') || 'cards';
+      blink.playing = false;
+      blinkTimerStop();
+      render();
+    } else if (act === 'blink-prev') {
+      blinkGo(-1);
+      render();
+    } else if (act === 'blink-next') {
+      blinkGo(1);
+      render();
+    } else if (act === 'blink-play') {
+      blinkToggle();
+      render();
+    } else if (act === 'blink-speed') {
+      blinkSetSpeed(parseInt(el.getAttribute('data-ms'), 10));
+      render();
+    } else if (act === 'blink-learn') {
+      var rb = blinkLearn();
+      beep(rb.fresh);
+      toast(rb.msg);
+      render();
     } else if (act === 'start-quiz') {
       if (!isUnlocked(key)) { toast('아직 잠긴 섬이에요 🔒'); return; }
       startQuiz(key);
@@ -955,8 +1184,15 @@
     missionsHTML: missionsHTML, crewHTML: crewHTML, battleHTML: battleHTML,
     setTab: function (t) { ui.tab = t; render(); },
     clearQuiz: function () { quiz = null; },
-    setStudyGrade: function (g) { ui.studyGrade = g; },
-    setShopCat: function (c) { ui.shopCat = c; }
+    setStudyGrade: function (g) { ui.studyGrade = g; blinkReset(); },
+    setShopCat: function (c) { ui.shopCat = c; },
+    setStudyMode: function (m) { ui.studyMode = m; render(); },
+    setTestVoyage: function (v) { state.testVoyage = !!v; save(); render(); },
+    blink: blink, BLINK_SPEEDS: BLINK_SPEEDS, PHASES: PHASES,
+    blinkHTML: blinkHTML, blinkStageHTML: blinkStageHTML, blinkDotsHTML: blinkDotsHTML,
+    blinkGo: blinkGo, blinkStep: blinkStep, blinkToggle: blinkToggle, blinkSetSpeed: blinkSetSpeed,
+    blinkLearn: blinkLearn, blinkReset: blinkReset, blinkItem: blinkItem,
+    compareCardHTML: compareCardHTML, coastHTML: coastHTML, testToggleHTML: testToggleHTML
   };
 
   if (typeof document !== 'undefined') {

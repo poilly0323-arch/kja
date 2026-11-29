@@ -8,7 +8,8 @@
     { key: 'pet', label: '동물 동료', emoji: '🐾' },
     { key: 'weapon', label: '무기', emoji: '⚔️' },
     { key: 'haki', label: '패기·오라', emoji: '🔥' },
-    { key: 'outfit', label: '의상·모자', emoji: '👑' }
+    { key: 'outfit', label: '의상·모자', emoji: '👑' },
+    { key: 'ship', label: '해적선', emoji: '🚢' }
   ];
 
   var ITEMS = [
@@ -40,10 +41,17 @@
     { id: 'outfit_cape', cat: 'outfit', name: '보물 망토', emoji: '🧥', price: 260, desc: '금실로 테두리를 두른 붉은 망토.' },
     { id: 'outfit_flag', cat: 'outfit', name: '해적 깃발', emoji: '🏴‍☠️', price: 150, desc: '등 뒤에 꽂는 해골 깃발. 멀리서도 나를 알아본다.' },
     { id: 'outfit_compass', cat: 'outfit', name: '황금 나침반', emoji: '🧭', price: 130, desc: '어디서든 보물 쪽을 가리키는 목걸이.' },
-    { id: 'outfit_crown', cat: 'outfit', name: '황금 왕관', emoji: '👑', price: 340, desc: '바다의 정점에 선 자만 쓸 수 있는 왕관.' }
+    { id: 'outfit_crown', cat: 'outfit', name: '황금 왕관', emoji: '👑', price: 340, desc: '바다의 정점에 선 자만 쓸 수 있는 왕관.' },
+
+    // ---- 해적선 업그레이드 ----
+    { id: 'ship_brig', cat: 'ship', name: '삼단 돛대 범선', emoji: '⛵', price: 260, desc: '돛대를 세 개로 늘린 빠른 범선. 바람을 세 갈래로 받습니다.' },
+    { id: 'ship_lion', cat: 'ship', name: '황금 사자 뱃머리', emoji: '🦁', price: 360, desc: '뱃머리에 금빛 사자를 세우고 난간을 황금으로 두른 배.' },
+    { id: 'ship_dragon', cat: 'ship', name: '용머리 사황 전함', emoji: '🐉', price: 480, desc: '용머리와 비늘 장식, 붉은 돛을 단 사황의 전함.' },
+    { id: 'ship_blackpearl', cat: 'ship', name: '흑진주 해적선', emoji: '🏴‍☠️', price: 420, desc: '검은 선체에 은빛 테두리, 흑진주를 얹은 밤의 해적선.' },
+    { id: 'ship_golden', cat: 'ship', name: '패왕의 황금 기함', emoji: '👑', price: 620, desc: '황금 선체와 왕관 뱃머리, 금빛 물결을 가르는 기함.' }
   ];
 
-  var SLOT_OF = { pet: 'pet', weapon: 'weapon', haki: 'haki', outfit: 'outfit' };
+  var SLOT_OF = { pet: 'pet', weapon: 'weapon', haki: 'haki', outfit: 'outfit', ship: 'ship' };
 
   function item(id) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];

@@ -1,7 +1,7 @@
 /* tools/verify.js — 앱 자체 점검 (quickjs에서 실행)
-   1) 11명 캐릭터 SVG  2) 6개 급수 120자 데이터 + 4지선다 생성
-   3) 상점 22종 레이어가 11명 모두에게 그려지는지  4) 구매·착용·미션·해금·저장
-   5) 모든 화면 렌더 + 마크업 짜임새
+   1) 13명 만화풍 캐릭터 SVG  2) 6개 급수 120자 데이터 + 상형 그림 + 4지선다 생성
+   3) 상점 27종(해적선 업그레이드 포함) 레이어가 13명 모두에게 그려지는지
+   4) 구매·착용·미션·해금·저장  5) 깜빡이 공부라인 · 테스트 항해 · 모든 화면 렌더
    결과는 globalThis.__report 문자열로 내보냅니다. */
 (function () {
   'use strict';
@@ -77,26 +77,28 @@
   var hp = H.__hp;
 
   /* ---------- 1. 캐릭터 ---------- */
-  check('캐릭터 11명 정의', function () {
-    eq(CHARS.length, 11, '캐릭터 수');
+  check('캐릭터 13명 정의', function () {
+    eq(CHARS.length, 13, '캐릭터 수');
     var names = CHARS.map(function (c) { return c.name; }).join(',');
-    var must = ['루피', '조로', '상디', '나미', '우솝', '초파', '징베', '니코 로빈', '우타', '비비', '보니'];
+    var must = ['루피', '조로', '상디', '나미', '우솝', '초파', '징베', '니코 로빈', '우타', '비비', '보니', '카이도', '빅맘'];
     must.forEach(function (n) { assert(names.indexOf(n) >= 0, '빠진 캐릭터: ' + n); });
     var ids = {};
     CHARS.forEach(function (c) {
       assert(!ids[c.id], '중복 id ' + c.id); ids[c.id] = 1;
       assert(c.skin && c.hair && c.hair.color && c.outfit && c.outfit.main, c.name + ' 팔레트 누락');
+      assert(c.jaw && c.brow && c.eye && c.eye.style, c.name + ' 만화풍 표정 설정 누락');
     });
-    return '11명';
+    return '13명';
   });
 
-  check('캐릭터 11명 SVG 렌더 + 서로 다름', function () {
+  check('캐릭터 13명 SVG 렌더 + 서로 다름', function () {
     var sigs = {};
     CHARS.forEach(function (c) {
       var svg = H.characterSVG({ id: c.id, equip: null });
       mustBeValid(svg, c.name);
       assert(svg.indexOf('viewBox="0 0 160 160"') > 0, c.name + ' viewBox');
-      assert(svg.length > 2500, c.name + ' SVG가 너무 짧음 (' + svg.length + ')');
+      assert(svg.length > 3000, c.name + ' SVG가 너무 짧음 (' + svg.length + ')');
+      assert(svg.indexOf('stroke-linecap') > 0, c.name + ' 만화풍 선화 없음');
       var sig = svg.replace(/\s+/g, ' ');
       assert(!sigs[sig], c.name + ' 가 다른 캐릭터와 완전히 같음');
       sigs[sig] = c.name;
@@ -109,13 +111,28 @@
 
   check('캐릭터 표정·머리·모자 구성', function () {
     var styles = {};
+    var eyes = {};
     CHARS.forEach(function (c) {
       styles[c.hair.style] = 1;
+      eyes[c.eye.style] = 1;
       var svg = H.characterSVG({ id: c.id, equip: null });
       mustBeValid(svg, c.name + ' 표정');
     });
-    assert(Object.keys(styles).length >= 7, '머리 스타일 다양성 부족: ' + Object.keys(styles).join(','));
-    return Object.keys(styles).join(',');
+    assert(Object.keys(styles).length >= 8, '머리 스타일 다양성 부족: ' + Object.keys(styles).join(','));
+    assert(Object.keys(eyes).length >= 4, '눈 스타일 다양성 부족: ' + Object.keys(eyes).join(','));
+    return Object.keys(styles).join(',') + ' / ' + Object.keys(eyes).join(',');
+  });
+
+  check('카이도 · 빅맘 전용 장식', function () {
+    var kaido = H.characterSVG({ id: 'kaido', equip: null });
+    mustBeValid(kaido, '카이도');
+    assert(kaido.indexOf('M56,26 C44,18 36,4 40,-2') > 0, '카이도 뿔이 없음');
+    assert(kaido.indexOf('mustache') < 0, '카이도 수염 마커가 남음');
+    var bigmom = H.characterSVG({ id: 'bigmom', equip: null });
+    mustBeValid(bigmom, '빅맘');
+    assert(bigmom.indexOf('7c1f38') > 0, '빅맘 모자가 없음');
+    assert(bigmom.indexOf('jewel') < 0, '빅맘 장신구 마커가 남음');
+    return '뿔 · 이각모';
   });
 
   /* ---------- 2. 한자 데이터 ---------- */
@@ -203,8 +220,8 @@
   });
 
   /* ---------- 4. 상점 ---------- */
-  check('상점 22종 카탈로그', function () {
-    assert(ITEMS.length >= 20 && ITEMS.length <= 24, '아이템 수 ' + ITEMS.length);
+  check('상점 ' + ITEMS.length + '종 카탈로그', function () {
+    assert(ITEMS.length >= 26 && ITEMS.length <= 30, '아이템 수 ' + ITEMS.length);
     var ids = {};
     var byCat = {};
     ITEMS.forEach(function (it) {
@@ -212,9 +229,13 @@
       assert(ids[it.id] === undefined, '중복 id ' + it.id);
       ids[it.id] = 1;
       assert(it.price > 0, it.id + ' 가격');
-      assert(['pet', 'weapon', 'haki', 'outfit'].indexOf(it.cat) >= 0, it.id + ' 분류');
-      assert(H.CHAR_LAYERS[it.id], it.id + ' 레이어 없음');
-      eq(H.CHAR_LAYERS[it.id].cat, it.cat, it.id + ' 레이어 분류');
+      assert(['pet', 'weapon', 'haki', 'outfit', 'ship'].indexOf(it.cat) >= 0, it.id + ' 분류');
+      if (it.cat === 'ship') {
+        assert(H.SHIP_STYLES[it.id], it.id + ' 해적선 스타일 없음');
+      } else {
+        assert(H.CHAR_LAYERS[it.id], it.id + ' 레이어 없음');
+        eq(H.CHAR_LAYERS[it.id].cat, it.cat, it.id + ' 레이어 분류');
+      }
       byCat[it.cat] = (byCat[it.cat] || 0) + 1;
     });
     var names = ITEMS.map(function (i) { return i.name; }).join(',');
@@ -222,15 +243,17 @@
       assert(names.indexOf(n) >= 0, '요청 아이템 없음: ' + n);
     });
     assert(byCat.pet >= 3 && byCat.weapon >= 4 && byCat.haki >= 2 && byCat.outfit >= 3, '분류별 수 ' + JSON.stringify(byCat));
-    return ITEMS.length + '종 (펫' + byCat.pet + '·무기' + byCat.weapon + '·패기' + byCat.haki + '·의상' + byCat.outfit + ')';
+    assert(byCat.ship >= 4 && byCat.ship <= 5, '해적선 업그레이드 수 ' + byCat.ship);
+    return ITEMS.length + '종 (펫' + byCat.pet + '·무기' + byCat.weapon + '·패기' + byCat.haki + '·의상' + byCat.outfit + '·배' + byCat.ship + ')';
   });
 
-  check('22종 × 11명 레이어 렌더 (모두 다르게 그려짐)', function () {
+  check('상점 장비 × 13명 레이어 렌더 (모두 다르게 그려짐)', function () {
     var n = 0;
+    var wearables = ITEMS.filter(function (i) { return i.cat !== 'ship'; });
     CHARS.forEach(function (c) {
       var base = H.characterSVG({ id: c.id, equip: null });
       mustBeValid(base, c.name + ' 기본');
-      ITEMS.forEach(function (it) {
+      wearables.forEach(function (it) {
         var equip = { pet: null, weapon: null, haki: null, outfit: null };
         equip[it.cat] = it.id;
         var svg = H.characterSVG({ id: c.id, equip: equip });
@@ -535,7 +558,7 @@
     return out.join(' ');
   });
 
-  check('상점 화면에 22종 카드', function () {
+  check('상점 화면에 모든 아이템 카드', function () {
     hp.state = hp.defaultState();
     hp.setTab('shop');
     var html = H.__els.view.innerHTML;
@@ -595,7 +618,7 @@
     assert(html.indexOf('한문 급수 대항해') >= 0, '온보딩 제목');
     CHARS.forEach(function (c) { assert(html.indexOf(c.name) >= 0, '온보딩에 ' + c.name + ' 없음'); });
     mustBeValid('<div>' + html + '</div>', '온보딩');
-    return '11명 선택';
+    return CHARS.length + '명 선택';
   });
 
   /* ---------- 11. 해적선 ---------- */
@@ -606,6 +629,208 @@
     var plain = H.shipSVG({ id: 'luffy', equip: null });
     assert(svg.length > plain.length, '착용 아이템이 배 위 캐릭터에 안 그려짐');
     return (svg.length / 1000).toFixed(1) + 'k자';
+  });
+
+
+  /* ---------- 12. 상형문자 그림 120자 ---------- */
+  check('상형 그림 · 유래 120자 완비', function () {
+    assert(H.HANJA_PICS, 'HANJA_PICS 없음');
+    var keys = Object.keys(H.HANJA_PICS);
+    eq(keys.length, 120, '상형 그림 수');
+    var sigs = {};
+    var total = 0;
+    GRADES.forEach(function (g) {
+      g.hanja.forEach(function (h) {
+        total += 1;
+        assert(h.pic, h.c + ' pic 없음');
+        assert(h.origin && h.origin.length >= 6, h.c + ' 유래 설명이 짧음');
+        eq(h.pic, H.hanjaPic(h.c), h.c + ' pic 연결');
+        eq(h.origin, H.hanjaOrigin(h.c), h.c + ' origin 연결');
+        mustBeValid(h.pic, h.c + ' 상형 그림');
+        assert(h.pic.indexOf('viewBox="0 0 100 100"') > 0, h.c + ' viewBox');
+        assert(h.pic.length > 220, h.c + ' 그림이 너무 단순 (' + h.pic.length + ')');
+        var shapes = ['<path', '<circle', '<rect', '<line', '<polygon', '<ellipse'];
+        var hasShape = shapes.some(function (t) { return h.pic.indexOf(t) > 0; });
+        assert(hasShape, h.c + ' 도형 없음');
+        var sig = h.pic.replace(/\s+/g, ' ');
+        assert(!sigs[sig], h.c + ' 가 ' + sigs[sig] + ' 와 같은 그림');
+        sigs[sig] = h.c;
+      });
+    });
+    eq(total, 120, '그림이 붙은 한자 수');
+    return total + '자 · 서로 다른 그림 ' + Object.keys(sigs).length + '개';
+  });
+
+  check('한자 상세 시트에 상형 대조 카드', function () {
+    hp.state = hp.defaultState();
+    hp.openSheet('g8', '日');
+    var html = H.__els.sheet.innerHTML;
+    assert(html.indexOf('cmp-card') > 0, '대조 카드 없음');
+    assert(html.indexOf('cmp-pic') > 0, '상형 그림 없음');
+    assert(html.indexOf('둥근 해의 모양을 그대로 본뜬 글자') > 0, '유래 설명 없음');
+    assert(html.indexOf('날 일') > 0, '훈음 없음');
+    mustBeValid('<div>' + html + '</div>', '시트 대조 카드');
+    return '日 대조 카드';
+  });
+
+  /* ---------- 13. 깜빡이 공부라인 ---------- */
+  check('깜빡이 공부라인 렌더', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    hp.setStudyGrade('g8');
+    hp.setStudyMode('blink');
+    hp.setTab('study');
+    var html = H.__els.view.innerHTML;
+    assert(html.indexOf('상형·깜빡이 공부라인') > 0, '공부라인 제목 없음');
+    assert(html.indexOf('blink-stage') > 0, '깜빡이 무대 없음');
+    assert(html.indexOf('data-phase="pic"') > 0, '그림 단계 없음');
+    assert(html.indexOf('data-phase="hanja"') > 0, '한자 단계 없음');
+    assert(html.indexOf('data-phase="hun"') > 0, '훈·음 단계 없음');
+    assert(html.indexOf('자동 깜빡이') > 0, '시작 버튼 없음');
+    assert(html.indexOf('외웠어요') > 0, '학습 버튼 없음');
+    assert(html.indexOf('느리게') > 0 && html.indexOf('빠르게') > 0, '속도 선택 없음');
+    mustBeValid('<div>' + html + '</div>', '깜빡이 화면');
+    return '그림·한자·훈음 3단';
+  });
+
+  check('깜빡이 진행 · 일시정지 · 속도', function () {
+    hp.state = hp.defaultState();
+    hp.setStudyGrade('g8');
+    hp.blinkReset();
+    var p0 = hp.blink.phase;
+    eq(p0, 0, '처음 단계');
+    assert(hp.blinkToggle() === true, '재생 시작');
+    var p1 = hp.blinkStep();
+    eq(p1, 1, '다음 단계');
+    hp.blinkStep();
+    eq(hp.blink.phase, 2, '훈·음 단계');
+    hp.blinkStep();
+    eq(hp.blink.phase, 0, '그림으로 순환');
+    assert(hp.blinkToggle() === false, '일시정지');
+    assert(hp.blinkStep() === null, '정지 중에는 진행 안 함');
+    eq(hp.blinkSetSpeed(900), 900, '빠르게');
+    eq(hp.state.blinkSpeed, 900, '속도 저장');
+    eq(hp.blinkSetSpeed(1234), 900, '없는 속도는 무시');
+    eq(hp.blinkSetSpeed(2400), 2400, '느리게');
+    return '그림→한자→훈음';
+  });
+
+  check('깜빡이 이전/다음 · 외웠어요 보상', function () {
+    hp.state = hp.defaultState();
+    hp.setStudyGrade('g8');
+    hp.blinkReset();
+    var first = GRADES[0].hanja[0];
+    eq(hp.blink.idx, 0, '처음 글자');
+    hp.blinkGo(1);
+    eq(hp.blink.idx, 1, '다음 글자');
+    hp.blinkGo(-1);
+    eq(hp.blink.idx, 0, '이전 글자');
+    hp.blinkGo(-1);
+    eq(hp.blink.idx, 19, '처음에서 이전은 마지막');
+    hp.blinkGo(1);
+    eq(hp.blink.idx, 0, '마지막에서 다음은 처음');
+    var before = hp.state.coins;
+    var r = hp.blinkLearn();
+    assert(r.ok && r.fresh, '학습 실패');
+    eq(hp.state.coins, before + 3, '학습 보상');
+    eq(hp.state.learned['g8:' + first.c], 1, '도감 기록');
+    var r2 = hp.blinkLearn();
+    assert(r2.ok && !r2.fresh, '중복 학습');
+    eq(hp.state.coins, before + 3, '중복 보상 없음');
+    var dots = hp.blinkDotsHTML();
+    eq((dots.match(/bdot/g) || []).length, 20, '진행 점 개수');
+    assert(dots.indexOf('bdot on') > 0, '외운 글자 표시');
+    return '1/20 → +3🪙';
+  });
+
+  /* ---------- 14. 테스트 항해 ---------- */
+  check('테스트 항해 모드 — 6개 섬 전부 개방', function () {
+    hp.state = hp.defaultState();
+    hp.clearQuiz();
+    assert(!hp.isUnlocked('g7'), '기본은 잠김');
+    hp.setTestVoyage(true);
+    assert(hp.state.testVoyage === true, '모드 저장');
+    GRADES.forEach(function (g) { assert(hp.isUnlocked(g.key), g.label + ' 이 잠겨 있음'); });
+    var html = hp.voyageHTML();
+    assert(html.indexOf('data-locked') < 0, '잠긴 섬 표시가 남음');
+    assert(html.indexOf('테스트 항해') > 0, '토글 없음');
+    assert(html.indexOf('test-badge') > 0, '테스트 배지 없음');
+    assert(html.indexOf('isle-lock') < 0, '잠금 메달이 남음');
+    mustBeValid('<div>' + html + '</div>', '테스트 항해 화면');
+    var q = hp.startQuiz('g3');
+    assert(q && q.grade === 'g3', '3급 바로 출항 실패');
+    hp.clearQuiz();
+    return '8급~3급 개방';
+  });
+
+  check('테스트 항해를 끄면 원래 잠금 복귀', function () {
+    hp.setTestVoyage(false);
+    assert(!hp.state.testVoyage, '모드 해제');
+    assert(hp.isUnlocked('g8'), '8급은 열림');
+    assert(!hp.isUnlocked('g7'), '7급 다시 잠김');
+    assert(!hp.isUnlocked('g3'), '3급 다시 잠김');
+    var html = hp.voyageHTML();
+    assert(html.indexOf('data-locked') > 0, '잠금 표시 복귀');
+    assert(html.indexOf('isle-lock') > 0, '잠금 메달 복귀');
+    assert(hp.startQuiz('g6') === null, '잠긴 섬 출항 차단');
+    hp.clearQuiz();
+    return '잠금 복귀';
+  });
+
+  /* ---------- 15. 해적선 업그레이드 ---------- */
+  check('해적선 업그레이드 5종 렌더', function () {
+    var ships = ITEMS.filter(function (i) { return i.cat === 'ship'; });
+    eq(ships.length, 5, '해적선 아이템 수');
+    var base = H.shipSVG({ id: 'luffy', equip: {} });
+    mustBeValid(base, '기본 해적선');
+    var sigs = {};
+    ships.forEach(function (it) {
+      var svg = H.shipSVG({ id: 'luffy', equip: { ship: it.id } });
+      mustBeValid(svg, it.name);
+      assert(svg.indexOf('data-ship="' + it.id + '"') > 0, it.name + ' 업그레이드가 안 그려짐');
+      assert(svg !== base, it.name + ' 가 기본 배와 같음');
+      assert(svg.length > base.length, it.name + ' 장식이 없음');
+      assert(!sigs[svg], it.name + ' 가 다른 배와 같음');
+      sigs[svg] = 1;
+      eq(H.shopItem(it.id).cat, 'ship', it.name + ' 분류');
+    });
+    return ships.length + '척';
+  });
+
+  check('해적선 구매 · 착용이 배 그림에 반영', function () {
+    var st = hp.defaultState();
+    st.coins = 3000;
+    var r = H.shopBuy(st, 'ship_golden');
+    assert(r.ok, '구매 실패: ' + r.msg);
+    eq(st.owned.ship_golden, 1, '보유');
+    var e = H.shopEquip(st, 'ship_golden');
+    assert(e.ok, '착용 실패');
+    eq(st.equip.ship, 'ship_golden', '해적선 슬롯');
+    eq(H.shopEquippedSlot(st, 'ship_golden'), 'ship', '슬롯 조회');
+    var plain = H.shipSVG({ id: 'luffy', equip: {} });
+    var gold = H.shipSVG({ id: 'luffy', equip: { ship: 'ship_golden' } });
+    assert(gold !== plain && gold.indexOf('data-ship="ship_golden"') > 0, '착용이 그림에 반영 안 됨');
+    var u = H.shopUnequip(st, 'ship');
+    assert(u.ok && st.equip.ship === null, '해제 실패');
+    return '+3000 → 2380 동전';
+  });
+
+  check('상점 해적선 썸네일', function () {
+    var ships = ITEMS.filter(function (i) { return i.cat === 'ship'; });
+    ships.forEach(function (it) {
+      var svg = H.shipOnlySVG(it.id);
+      mustBeValid(svg, it.name + ' 썸네일');
+      assert(svg.indexOf('viewBox="0 0 340 210"') > 0, it.name + ' viewBox');
+      assert(svg.indexOf('data-ship="' + it.id + '"') > 0, it.name + ' 썸네일 장식');
+    });
+    hp.state = hp.defaultState();
+    hp.setShopCat('ship');
+    hp.setTab('shop');
+    var html = H.__els.view.innerHTML;
+    ships.forEach(function (it) {
+      assert(html.indexOf(it.name) > 0, '상점에 ' + it.name + ' 없음');
+    });
+    return ships.length + '장';
   });
 
   /* ---------- 마무리 ---------- */

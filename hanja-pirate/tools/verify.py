@@ -4,9 +4,10 @@
     cd /workspace/kja/hanja-pirate && python3 tools/verify.py
 
 검사 항목
-- 11명 캐릭터 SVG (마크업 짜임새 · 서로 다름)
-- 8급~3급 120자 데이터(훈/음/획수/대표 단어)와 4지선다 생성
-- 상점 22종 레이어가 11명 모두에게 그려지는지, 구매·착용·미션·해금·저장
+- 13명 만화풍 캐릭터 SVG (마크업 짜임새 · 서로 다름 · 카이도/빅맘)
+- 8급~3급 120자 데이터(훈/음/획수/대표 단어) + 상형 그림 120장 + 4지선다 생성
+- 상점 27종(해적선 업그레이드 5척) 레이어가 13명 모두에게 그려지는지
+- 구매·착용·미션·해금·저장, 깜빡이 공부라인, 테스트 항해
 - 모든 화면 렌더 + 마크업 짜임새
 - 획수는 Unicode Unihan kTotalStrokes 값과 대조
 """
@@ -21,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = [
     "tools/dom-shim.js",
     "hanja_data.js",
+    "hanja_pics.js",
     "characters.js",
     "shop.js",
     "app.js",

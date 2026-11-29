@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=17';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=17';
-import { store, defaultLook } from './store.js?v=17';
-import { ui, josa } from './ui.js?v=17';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=17';
-import { createCharacter } from './character.js?v=17';
-import { buildWorld } from './world.js?v=17';
-import { createPlayer } from './player.js?v=17';
+import * as THREE from './vendor/three.module.js?v=18';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=18';
+import { store, defaultLook } from './store.js?v=18';
+import { ui, josa } from './ui.js?v=18';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=18';
+import { createCharacter } from './character.js?v=18';
+import { buildWorld } from './world.js?v=18';
+import { createPlayer } from './player.js?v=18';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -372,8 +372,10 @@ ui.el.setupStart.addEventListener('click', () => {
 });
 
 document.getElementById('setupCancel').addEventListener('click', () => {
+  const wasNew = ui.setupMode === 'new';
   ui.closeSetup();
   sfx.click();
+  if (wasNew) openProfile();
 });
 
 ui.el.setupName.addEventListener('keydown', (e) => {

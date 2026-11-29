@@ -300,6 +300,14 @@
     if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '과' : '와');
     return s + '와';
   }
+  /* 받침에 맞춰 '을/를' 붙이기 */
+  function eul(name) {
+    var s = String(name || '');
+    if (!s) return s;
+    var c = s.charCodeAt(s.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return s + ((c - 0xAC00) % 28 > 0 ? '을' : '를');
+    return s + '을';
+  }
   function track(lang) { return DATA[lang]; }
 
   /* ---------------- 리스닝 · 스피킹 ---------------- */
@@ -970,7 +978,7 @@
         return '<div class="stage-lang-row">' +
           '<span class="sl-name">' + flagOf(lg) + ' ' + esc(t.name) + '</span>' +
           '<div class="stage-mini">' + stagesOf(lg).map(function (st) {
-            return '<button class="stage-mini-chip' + (st.age === cur ? ' on' : '') + '" data-action="stage" data-lang="' + lg + '" data-age="' + st.age + '">' + esc(st.label) + '</button>';
+            return '<button class="stage-mini-chip' + (st.age === cur ? ' on' : '') + '" data-action="stage" data-lang="' + lg + '" data-age="' + st.age + '" aria-pressed="' + (st.age === cur ? 'true' : 'false') + '">' + esc(st.label) + '</button>';
           }).join('') + '</div>' +
           '</div>';
       }).join('') +
@@ -1010,7 +1018,7 @@
       '  <p class="share-sub">XP, 레슨 기록, 오늘 미션이 모두 사라져요. 되돌릴 수 없어요.</p>' +
       '  <button class="btn-line btn-block" data-action="reset-arm">' + (resetArmed ? '정말 초기화할까요? 한 번 더 누르세요' : '기록 초기화') + '</button>' +
       '</section>' +
-      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요 v2.0 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
+      '<p class="foot-note">모찌·코코·냥이·도리·퐁이·삐요 v3.0 · 7~12세 단계 학습 · 꾸미기 상점 50종 · 하루 40분 · 이 앱의 캐릭터·문장은 모두 오리지널이며 특정 작품과 무관해요.</p>';
   }
 
   var resetArmed = false;
@@ -1064,7 +1072,7 @@
     return '' +
       '<section class="page-head">' +
       '  <h1 class="page-title">🛍️ 꾸미기 상점</h1>' +
-      '  <p class="page-sub">코인으로 ' + esc(charName()) + '를 꾸며 보세요 · 50가지 아이템</p>' +
+      '  <p class="page-sub">코인으로 ' + esc(eul(charName())) + ' 꾸며 보세요 · 50가지 아이템</p>' +
       '</section>' +
 
       '<section class="card shop-hero">' +
@@ -1638,7 +1646,7 @@
       '<div class="lg-box"><b>40:00</b><span>오늘 채운 시간</span></div>' +
       '<div class="lg-box"><b>00:00</b><span>내일 다시 열리는 때</span></div>' +
       '</div>' +
-      '<p class="limit-note">내일 00:00에 40분이 새로 채워져요.<br/>지금은 상점에서 ' + esc(charName()) + '를 꾸며 볼 수 있어요 🛍️</p>' +
+      '<p class="limit-note">내일 00:00에 40분이 새로 채워져요.<br/>지금은 상점에서 ' + esc(eul(charName())) + ' 꾸며 볼 수 있어요 🛍️</p>' +
       '<button class="btn-primary btn-block" data-limit="close">확인했어요</button>' +
       '<button class="btn-soft btn-block" data-limit="shop">🛍️ 상점 구경하기</button>' +
       '</div>';
@@ -1767,7 +1775,7 @@
       equipItem(item);
       save();
       sfx('win');
-      toast(item.name + ' 을(를) 샀어요! 바로 착용했어요 🎉');
+      toast(eul(item.name) + ' 샀어요! 바로 착용했어요 🎉');
     }
     else if (a === 'shop-equip') {
       var eqId = t.getAttribute('data-id');
@@ -1782,7 +1790,7 @@
         save();
         sfx('tap');
         render();
-        toast(unItem.name + ' 을(를) 벗었어요');
+        toast(eul(unItem.name) + ' 벗었어요');
       }
     }
     else if (a === 'lang') {

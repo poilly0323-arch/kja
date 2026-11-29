@@ -447,11 +447,12 @@
   S.specialStage = 0;
   var houseMarkup = HH.houseHTML();
   var gradeAt = houseMarkup.indexOf('grade-panel');
+  var heroAt = houseMarkup.indexOf('house-hero');
   var specialAt = houseMarkup.indexOf('special-panel');
   if (specialAt < 0) bad('스페셜 카드', '우리 집 화면에 없음');
-  else if (!(specialAt > gradeAt)) bad('스페셜 카드 위치', 'grade-panel 위에 있음');
+  else if (!(gradeAt >= 0 && gradeAt < heroAt && heroAt < specialAt)) bad('스페셜 카드 위치', '공부 → 집 → 스페셜 순서가 아님');
   else if (houseMarkup.trim().slice(-10) !== '</section>') bad('스페셜 카드 위치', '화면 끝이 아님');
-  else ok('스페셜 카드 위치', '우리 집 맨 아래 (grade-panel 다음)');
+  else ok('화면 배치 순서', '공부(grade-panel) → 집·캐릭터 → 스페셜 맨 아래');
   if (houseMarkup.indexOf('🎈 스페셜 초대 손님 한자 놀이') < 0) bad('스페셜 카드 제목', '문구 없음');
   else ok('스페셜 카드 제목', '🎈 스페셜 초대 손님 한자 놀이');
   if (houseMarkup.indexOf('🔒') < 0) bad('스페셜 잠금 표시', '없음');

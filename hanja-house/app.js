@@ -1774,6 +1774,19 @@
     }).join('') + '</div>' : '<p class="muted small">상점에서 가구를 사면 바로 집에 놓여요. 아래에서 넣고 뺄 수 있어요.</p>';
 
     return '<section class="view view-house">' +
+      '<div class="panel grade-panel">' +
+      '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
+      '<h2>' + g.emoji + ' ' + g.name + '</h2></div>' +
+      '<span class="studied">도감 <b>' + learned + '</b>/' + total + '</span></div>' +
+      '<p class="muted">' + g.intro + '</p>' +
+      '<div class="bar-row"><span class="bar"><i style="width:' + pct + '%;background:' + g.color + '"></i></span>' +
+      '<span class="bar-label">' + learned + '/' + total + '자</span></div>' +
+      '<div class="exam-row"><span class="exam-face">' + g.bossEmoji + '</span>' +
+      '<span class="exam-name">' + g.boss + '</span>' +
+      '<span class="exam-clear">' + (gs.clears ? '합격 ' + gs.clears + '회' : '아직 시험 전') + '</span></div>' +
+      stepsHTML(g, !isUnlocked(g.key)) +
+      '</div>' +
+
       '<div class="house-hero">' +
       '<div class="hero-house">' + window.houseSVG({ level: lv }) + '</div>' +
       '<div class="house-plaque">' +
@@ -1789,19 +1802,6 @@
       '</div>' +
 
       petStripHTML() +
-
-      '<div class="panel grade-panel">' +
-      '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
-      '<h2>' + g.emoji + ' ' + g.name + '</h2></div>' +
-      '<span class="studied">도감 <b>' + learned + '</b>/' + total + '</span></div>' +
-      '<p class="muted">' + g.intro + '</p>' +
-      '<div class="bar-row"><span class="bar"><i style="width:' + pct + '%;background:' + g.color + '"></i></span>' +
-      '<span class="bar-label">' + learned + '/' + total + '자</span></div>' +
-      '<div class="exam-row"><span class="exam-face">' + g.bossEmoji + '</span>' +
-      '<span class="exam-name">' + g.boss + '</span>' +
-      '<span class="exam-clear">' + (gs.clears ? '합격 ' + gs.clears + '회' : '아직 시험 전') + '</span></div>' +
-      stepsHTML(g, !isUnlocked(g.key)) +
-      '</div>' +
       specialCardHTML() +
       '</section>';
   }

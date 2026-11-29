@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=21';
+import * as THREE from './vendor/three.module.js?v=22';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -378,11 +378,9 @@ function buildHair(style, m, head) {
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), starMat);
     star.position.set(hw * 0.6, hh + 0.92, 0.16);
     group.add(star);
-    [-1, 1].forEach(s => {
-      const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.0, 9), m);
-      strand.position.set(s * (hw + 0.02), -0.3, -0.06);
-      group.add(strand);
-    });
+    lock(-1, 0.92, 0.1, -0.2);
+    lock(1, 0.92, 0.1, -0.2);
+    backPanel(head.w * 0.9, 0.74, -0.22);
   } else if (style === 'street') {
     // 🎧 스트릿 걸 — 헤드폰 + 단발
     cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);

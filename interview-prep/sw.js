@@ -1,13 +1,13 @@
 /* sw.js — 면접 암기 노트 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지 자원은 캐시 우선이라
    고친 내용이 바로 반영되면서도 지하철에서도 열립니다. */
-var CACHE = 'kja-interview-prep-v4';
+var CACHE = 'kja-interview-prep-v5';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4',
-  './data.js?v=4',
-  './app.js?v=4',
+  './styles.css?v=5',
+  './data.js?v=5',
+  './app.js?v=5',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'

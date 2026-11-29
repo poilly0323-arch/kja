@@ -78,8 +78,9 @@ body {
   color: var(--navy);
 }
 .hero h1 span {
-  background: linear-gradient(transparent 62%, var(--mint-4) 62%);
-  padding: 0 2px;
+  background: linear-gradient(transparent 56%, #BCE0D0 56%, #BCE0D0 92%, transparent 92%);
+  padding: 0 3px;
+  border-radius: 4px;
 }
 .hero-sub {
   margin: 12px 0 20px;

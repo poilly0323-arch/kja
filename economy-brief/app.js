@@ -186,6 +186,26 @@
       + '</li>';
   }
 
+  function renderUsMarket() {
+    var u = DATA.usMarket;
+    if (!u) return '';
+    var ms = (u.metrics || []).map(function (m) {
+      return '<div class="us-m ' + esc(m.dir || 'flat') + '">'
+        + '<span class="us-ml">' + esc(m.label) + '</span>'
+        + '<b class="us-mv">' + esc(m.value) + '</b>'
+        + '<span class="us-mn">' + esc(m.note) + '</span>'
+        + '</div>';
+    }).join('');
+    var ps = (u.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    return '<div class="us-box">'
+      + '<div class="us-head"><h3 class="mini-title">' + esc(u.headline || '🇺🇸 미국 시장 · 나스닥 분석') + '</h3>'
+      + '<p class="us-stance">' + esc(u.stance || '') + '</p></div>'
+      + (ms ? '<div class="us-metrics">' + ms + '</div>' : '')
+      + (ps ? '<ul class="us-points">' + ps + '</ul>' : '')
+      + srcChips(u.sources)
+      + '</div>';
+  }
+
   function renderOutlook() {
     var o = DATA.outlook || {};
     var events = o.events || [];
@@ -199,6 +219,7 @@
       +     '<h2 class="section-title">' + esc(o.headline || '예상 흐름') + '</h2>'
       +     '<p class="panel-sub">' + esc(o.lead || '') + '</p>'
       +   '</div>'
+      +   renderUsMarket()
       +   '<ol class="timeline">' + events.map(renderEvent).join('') + '</ol>'
       +   (forecasts.length
           ? '<div class="forecast-box">'

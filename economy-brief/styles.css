@@ -1418,3 +1418,39 @@ body::before {
   * { animation: none !important; transition: none !important; }
   .issue:hover { transform: none; }
 }
+
+.us-box {
+  background: #f5f8ff;
+  border: 1px solid #d8e2f5;
+  border-radius: 16px;
+  padding: 15px 16px;
+  margin-bottom: 16px;
+}
+.us-head { margin-bottom: 10px; }
+.us-stance { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--navy); }
+.us-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.us-m {
+  background: #fff;
+  border: 1px solid #e1e8f6;
+  border-radius: 11px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.us-ml { font-size: 11px; color: #5b6a86; font-weight: 700; }
+.us-mv { font-size: 15px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.us-m.up .us-mv { color: #c93b3b; }
+.us-m.down .us-mv { color: #2463c9; }
+.us-mn { font-size: 11px; color: #677691; }
+.us-points { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: #28354d; }
+.us-points li + li { margin-top: 6px; }
+@media (min-width: 620px) {
+  .us-metrics { grid-template-columns: repeat(4, 1fr); }
+}
+

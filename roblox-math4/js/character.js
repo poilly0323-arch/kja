@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=9';
+import * as THREE from './vendor/three.module.js?v=10';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -342,12 +342,13 @@ export function createCharacter(look) {
   const headY = neckY + 0.1 + P.headH / 2;
 
   /* --- 다리 --- */
+  const mLegs = girl && look.skirt ? mSkin : mPants;
   const makeLeg = (side) => {
     const pivot = new THREE.Group();
     pivot.position.set(side * P.legX, hipY, 0);
-    const thigh = box(P.legW, P.legH * 0.52, P.legD, mPants);
+    const thigh = box(P.legW, P.legH * 0.52, P.legD, mLegs);
     thigh.position.y = -P.legH * 0.26;
-    const shin = box(P.legW * 0.92, P.legH * 0.5, P.legD * 0.94, mPants);
+    const shin = box(P.legW * 0.92, P.legH * 0.5, P.legD * 0.94, mLegs);
     shin.position.y = -P.legH * 0.74;
     const foot = box(P.legW * 0.98, 0.18, P.legD * 1.12, mat(girl ? '#f8fafc' : '#e2e8f0'));
     foot.position.set(0, -P.legH + 0.06, 0.04);
@@ -358,7 +359,7 @@ export function createCharacter(look) {
   const legL = makeLeg(-1), legR = makeLeg(1);
 
   /* --- 몸통 --- */
-  const hips = box(P.waistW + 0.08, 0.3, P.torsoD * 0.94, mPants);
+  const hips = box(P.waistW + 0.08, 0.3, P.torsoD * 0.94, girl && look.skirt ? mSkin : mPants);
   hips.position.y = hipY + 0.12;
   group.add(hips);
 
@@ -433,7 +434,7 @@ export function createCharacter(look) {
   let skirt = null;
   if (girl && look.skirt) {
     skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(P.waistW * 0.6, P.waistW * 0.74, 0.5, 14, 1, false),
+      new THREE.CylinderGeometry(P.waistW * 0.58, P.waistW * 0.7, 0.6, 14, 1, false),
       mat(look.pants || '#7c3aed')
     );
     skirt.position.y = hipY + 0.0;
@@ -462,7 +463,7 @@ export function createCharacter(look) {
     spike.position.set(Math.cos(a) * 0.4, 0.19, Math.sin(a) * 0.4);
     crown.add(spike);
   }
-  crown.position.y = P.headH / 2 + 0.2;
+  crown.position.y = P.headH / 2 + 0.12;
   crown.visible = false;
   accHead.add(crown);
 

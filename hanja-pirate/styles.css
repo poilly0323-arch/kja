@@ -387,6 +387,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .crew-figure svg { width: 128px; height: 128px; }
 .crew-meta { flex: 1; min-width: 0; }
+.crew-meta .muted { color: #b9d2e4; }
 .crew-meta h2 { font-size: 19px; margin: 2px 0; }
 .crew-meta .chip { background: rgba(242, 193, 78, .2); color: var(--gold2); }
 .name-edit { display: flex; gap: 6px; margin-top: 8px; }
@@ -623,4 +624,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   .view-wrap { max-width: 780px; }
   .sea-map { height: 430px; }
   .shop-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .chpicks { grid-template-columns: repeat(6, 1fr); }
+  .chpick svg { width: 72px; height: 72px; }
 }

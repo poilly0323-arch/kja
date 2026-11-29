@@ -339,12 +339,19 @@
 
   function has(id) { return !!(id && CHARS[id]); }
 
-  function svg(id, mood) {
+  /* 꾸미기 아이템: 캐릭터 뒤(배경·망토 등) → 캐릭터 → 앞(모자·얼굴 등) */
+  function layersOf(equipped) {
+    if (!equipped || !window.Shop) return { back: '', front: '' };
+    try { return window.Shop.layers(equipped); } catch (e) { return { back: '', front: '' }; }
+  }
+
+  function svg(id, mood, equipped) {
     if (!has(id)) id = 'mochi';
     if (MOODS.indexOf(mood) < 0) mood = 'default';
     var label = CHARS[id].defaultName;
+    var eq = layersOf(equipped);
     return '<svg class="char-svg char-' + id + ' char-' + mood + '" viewBox="0 0 120 120" role="img" aria-label="' + label + '">' +
-      DRAW[id](mood) + '</svg>';
+      eq.back + DRAW[id](mood) + eq.front + '</svg>';
   }
 
   function name(id) {

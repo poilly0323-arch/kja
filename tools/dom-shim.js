@@ -47,6 +47,7 @@
   var document = {
     readyState: 'complete',
     hidden: false,
+    visibilityState: 'visible',
     title: '',
     documentElement: makeEl('html'),
     body: makeEl('body'),
@@ -82,6 +83,19 @@
   /* 실제 타이머는 두지 않아요 — 테스트에서는 순서대로 진행되도록 쿠에만 담아 둡니다 */
   G.setTimeout = function () { return 0; };
   G.clearTimeout = function () {};
+  G.__intervals = [];
+  G.setInterval = function (fn) { G.__intervals.push(fn); return G.__intervals.length; };
+  G.clearInterval = function (id) { if (id) G.__intervals[id - 1] = null; };
+  /* 1초짜리 타이머를 n번 진행시킵니다 */
+  G.__tick = function (n) {
+    n = n || 1;
+    for (var i = 0; i < n; i++) {
+      G.__intervals.forEach(function (fn) {
+        if (!fn) return;
+        try { fn(); } catch (e) { G.__errs.push('tick -> ' + (e && e.message ? e.message : e)); }
+      });
+    }
+  };
   G.__errs = [];
   G.__store = store;
   G.__listeners = listeners;

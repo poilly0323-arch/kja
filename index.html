@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>모찌와 함께 — 무료 언어 학습</title>
-  <meta name="description" content="모찌·코코·냥이·도리·퐁이·삐요 중 마음에 드는 캐릭터와 함께하는 1인용 무료 언어 학습. 매일 레슨 1개를 완료하면 오목·체스 스페셜 스테이지가 열려요." />
+  <meta name="description" content="모찌·코코·냥이·도리·퐁이·삐요 중 마음에 드는 캐릭터와 함께하는 1인용 무료 언어 학습. 미국 영어·일본 일본어를 7세부터 12세까지 단계별로 배우고, 코인으로 캐릭터를 꾸며요. 매일 40분 학습 한도가 있어요." />
   <meta name="theme-color" content="#FFF7F0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="언어 학습" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <div id="app">
@@ -35,14 +35,19 @@
       <div id="gameRoot" class="game-root"></div>
     </section>
 
+    <!-- 오늘의 학습 시간 완료 (40분 한도) -->
+    <section id="limit" class="overlay hidden"></section>
+
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="data.js?v=14"></script>
-  <script src="characters.js?v=14"></script>
-  <script src="games.js?v=14"></script>
-  <script src="speech.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="curriculum.js?v=15"></script>
+  <script src="data.js?v=15"></script>
+  <script src="shop.js?v=15"></script>
+  <script src="characters.js?v=15"></script>
+  <script src="games.js?v=15"></script>
+  <script src="speech.js?v=15"></script>
+  <script src="app.js?v=15"></script>
   <script>
     /* 화면 오류를 조용히 모아 두는 안전장치 (사용자에게는 보이지 않아요) */
     window.__errs = [];

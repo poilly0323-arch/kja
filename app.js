@@ -24,16 +24,20 @@
 
   function freshState() {
     return {
-      v: 2,
+      v: 3,
       onboarded: false,
       name: '',            /* 내 이름 */
       char: 'mochi',       /* 내 캐릭터 */
       charName: '',        /* 캐릭터 별명 (비어 있으면 캐릭터 기본 이름) */
       lang: 'en',
+      age: { en: 7, ja: 7 },   /* 연령 단계 (7~12세) */
       xp: 0,
+      coins: 120,          /* 상점에서 쓰는 코인 (XP 와 따로!) */
+      owned: {},           /* 산 아이템 */
+      equip: { hat: null, face: null, outfit: null, prop: null, bg: null },
       streak: { n: 0, last: null },
       prog: { en: {}, ja: {} },
-      daily: { date: todayStr(), lessons: 0, mission: false, unlocked: false },
+      daily: { date: todayStr(), lessons: 0, mission: false, unlocked: false, usedSec: 0 },
       demo: false,
       sound: true,
       game: {
@@ -42,6 +46,10 @@
       }
     };
   }
+
+  /* 일일 학습 한도: 하루 40분 */
+  var LIMIT_SEC = 40 * 60;
+  var STARTER_COINS = 120;
 
   var S = freshState();
 
@@ -75,6 +83,30 @@
     s.onboarded = !!saved.onboarded;
     s.xp = Math.max(0, Math.round(num(firstOf(saved.xp, 0), 0)));
 
+    /* 코인·아이템은 XP 와 따로 저장해요 (사면 XP 가 줄지 않아요) */
+    s.coins = saved.coins == null ? STARTER_COINS : Math.max(0, Math.round(num(saved.coins, STARTER_COINS)));
+    if (saved.owned && typeof saved.owned === 'object' && !Array.isArray(saved.owned)) {
+      Object.keys(saved.owned).forEach(function (k) {
+        if (saved.owned[k] && window.Shop && window.Shop.byId(k)) s.owned[k] = true;
+      });
+    }
+    var eq = saved.equip;
+    if (eq && typeof eq === 'object' && !Array.isArray(eq)) {
+      ['hat', 'face', 'outfit', 'prop', 'bg'].forEach(function (slot) {
+        var id = eq[slot];
+        if (id && window.Shop && window.Shop.byId(id) && s.owned[id]) s.equip[slot] = id;
+      });
+    }
+
+    /* 연령 단계 (7~12세) */
+    var ages = saved.age;
+    if (ages && typeof ages === 'object' && !Array.isArray(ages)) {
+      ['en', 'ja'].forEach(function (k) {
+        var a = Math.round(num(ages[k], 7));
+        if (a >= 7 && a <= 12) s.age[k] = a;
+      });
+    }
+
     ['en', 'ja'].forEach(function (lang) {
       var src = saved.prog && saved.prog[lang];
       var mine = firstOf(src, null);
@@ -90,7 +122,8 @@
     if (d && typeof d === 'object' && d.date === todayStr()) {
       var lessons = Math.max(0, Math.round(num(firstOf(d.lessons, 0), 0)));
       var opened = !!(d.mission || d.unlocked) || lessons >= 1; /* 레슨 1개를 마쳤다면 오늘 미션도 채운 것 */
-      s.daily = { date: d.date, lessons: lessons, mission: opened, unlocked: opened };
+      var used = Math.max(0, Math.min(LIMIT_SEC, Math.round(num(d.usedSec, 0))));
+      s.daily = { date: d.date, lessons: lessons, mission: opened, unlocked: opened, usedSec: used };
     }
     s.demo = !!saved.demo;
 
@@ -123,8 +156,87 @@
   function ensureDaily() {
     var t = todayStr();
     if (!S.daily || S.daily.date !== t) {
-      S.daily = { date: t, lessons: 0, mission: false, unlocked: false };
+      S.daily = { date: t, lessons: 0, mission: false, unlocked: false, usedSec: 0 };
+      limitShown = false;
       save();
+    }
+    if (typeof S.daily.usedSec !== 'number' || !isFinite(S.daily.usedSec)) S.daily.usedSec = 0;
+  }
+
+  /* ---------------- 40분 일일 한도 ---------------- */
+  var limitShown = false;
+  var tickId = null;
+  var saveTick = 0;
+
+  function usedSec() { ensureDaily(); return Math.min(LIMIT_SEC, Math.max(0, S.daily.usedSec || 0)); }
+  function leftSec() { return Math.max(0, LIMIT_SEC - usedSec()); }
+  function limitReached() { return usedSec() >= LIMIT_SEC; }
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+  function mmss(sec) {
+    sec = Math.max(0, Math.round(sec));
+    return two(Math.floor(sec / 60)) + ':' + two(sec % 60);
+  }
+  function clockNow() {
+    var d = new Date();
+    return two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  function visibleNow() {
+    if (typeof document === 'undefined') return true;
+    if (document.hidden) return false;
+    if (document.visibilityState && document.visibilityState !== 'visible') return false;
+    return true;
+  }
+
+  function tick() {
+    if (!visibleNow()) return;
+    ensureDaily();
+    if (S.daily.usedSec >= LIMIT_SEC) { updateTimeBadge(); return; }
+    S.daily.usedSec = Math.min(LIMIT_SEC, (S.daily.usedSec || 0) + 1);
+    saveTick++;
+    if (saveTick % 5 === 0) save();
+    updateTimeBadge();
+    if (S.daily.usedSec >= LIMIT_SEC) reachLimit();
+  }
+
+  function startTimer() {
+    if (tickId != null) return;
+    if (typeof setInterval !== 'function') return;
+    tickId = setInterval(tick, 1000);
+  }
+
+  function reachLimit() {
+    if (limitShown) return;
+    limitShown = true;
+    save();
+    if (L) closeLesson();
+    if (gameApi) closeGame();
+    render();
+    showLimit();
+    sfx('tap');
+  }
+
+  function updateTimeBadge() {
+    var left = leftSec();
+    var pct = Math.min(100, (usedSec() / LIMIT_SEC) * 100);
+    var txt = mmss(left);
+    var v = document.getElementById('timeVal');
+    if (v) v.textContent = txt;
+    var hv = document.getElementById('homeTimeVal');
+    if (hv) hv.textContent = txt;
+    var f1 = document.getElementById('timeFill');
+    if (f1) f1.style.width = pct.toFixed(2) + '%';
+    var f2 = document.getElementById('homeTimeFill');
+    if (f2) f2.style.width = pct.toFixed(2) + '%';
+    var wrap = document.getElementById('timePill');
+    if (wrap) {
+      wrap.className = 'time-pill' + (left <= 0 ? ' over' : (left <= 300 ? ' warn' : ''));
+    }
+    var note = document.getElementById('homeTimeNote');
+    if (note) {
+      note.textContent = left <= 0
+        ? '오늘 40분을 모두 채웠어요 · 내일 00:00에 다시 채워져요'
+        : '남은 ' + txt + ' 동안 마음껏 공부해요 · 내일 00:00에 40분이 새로 채워져요';
     }
   }
 
@@ -170,7 +282,7 @@
     var v = txt(S.charName);
     return v || window.Chars.name(charId());
   }
-  function charSvg(mood) { return window.Chars.svg(charId(), mood); }
+  function charSvg(mood) { return window.Chars.svg(charId(), mood, equipped()); }
   function pname() { return txt(S.name) || DEFAULT_NAME; }
   /* 받침에 맞춰 '가/이' 붙이기 */
   function ga(name) {
@@ -250,9 +362,12 @@
     return allLessons(lang).filter(function (x) { return isDone(lang, x.lesson.id); }).length;
   }
   function nextLesson(lang) {
+    var age = (S.age && S.age[lang]) || 7;
+    var mine = stageLessons(lang, age);
+    for (var i = 0; i < mine.length; i++) if (!isDone(lang, mine[i].lesson.id)) return mine[i];
     var all = allLessons(lang);
-    for (var i = 0; i < all.length; i++) if (!isDone(lang, all[i].lesson.id)) return all[i];
-    return all[0];
+    for (var j = 0; j < all.length; j++) if (!isDone(lang, all[j].lesson.id)) return all[j];
+    return mine[0] || all[0];
   }
   function missionDone() { return S.daily.lessons >= 1; }
   function missionProgress() {
@@ -378,6 +493,7 @@
     var tabs = [
       { id: 'home', ico: '🏠', label: '홈' },
       { id: 'learn', ico: '📚', label: '학습' },
+      { id: 'shop', ico: '🛍️', label: '상점' },
       { id: 'special', ico: '🎮', label: '스페셜' },
       { id: 'me', ico: '🙂', label: '내 정보' }
     ];
@@ -389,17 +505,87 @@
   }
 
   function topbar() {
+    var left = leftSec();
+    var pct = Math.min(100, (usedSec() / LIMIT_SEC) * 100);
+    var state = left <= 0 ? ' over' : (left <= 300 ? ' warn' : '');
     return '<header class="topbar">' +
+      '<div class="top-row">' +
       '<div class="brand"><span class="brand-mark">🐾</span><span class="brand-txt">' + esc(charName()) + '</span></div>' +
       '<div class="top-stats">' +
       '<span class="pill-stat fire" title="연속 학습">🔥 <b>' + S.streak.n + '</b></span>' +
       '<span class="pill-stat star" title="내 XP">⭐ <b>' + S.xp + '</b></span>' +
+      '<span class="pill-stat coin" title="내 코인">🪙 <b>' + (S.coins || 0) + '</b></span>' +
       '</div>' +
       '<button class="who-chip" data-action="edit-profile" title="내 캐릭터·이름 바꾸기">' +
       '<span class="who-ava">' + charSvg('happy') + '</span>' +
       '<span class="who-name">' + esc(pname()) + '</span>' +
       '</button>' +
+      '</div>' +
+      '<div class="top-time">' +
+      '<span class="time-pill' + state + '" id="timePill" title="오늘 남은 학습 시간">' +
+      '<span class="tp-ico">⏱️</span><span class="tp-label">오늘 남은 시간</span>' +
+      '<b class="tp-val" id="timeVal">' + mmss(left) + '</b><span class="tp-max">/ 40:00</span>' +
+      '</span>' +
+      '<span class="time-track"><i id="timeFill" style="width:' + pct.toFixed(2) + '%"></i></span>' +
+      '</div>' +
       '</header>';
+  }
+
+  /* ---------------- 코인 · 꾸미기 ---------------- */
+  function equipped() { return S.equip || {}; }
+  function ownedCount() {
+    var n = 0;
+    Object.keys(S.owned || {}).forEach(function (k) { if (S.owned[k]) n++; });
+    return n;
+  }
+  function addCoins(n) {
+    S.coins = Math.max(0, Math.round((S.coins || 0) + n));
+    return S.coins;
+  }
+
+  function equipItem(item) {
+    if (!item) return;
+    if (!S.equip) S.equip = { hat: null, face: null, outfit: null, prop: null, bg: null };
+    S.equip[item.slot] = item.id;
+    save();
+    sfx('tap');
+    render();
+  }
+
+  /* ---------------- 연령 단계 ---------------- */
+  function stagesOf(lang) {
+    var t = track(lang);
+    return (t && t.stages) || [];
+  }
+  function stageMeta(lang, age) {
+    var list = stagesOf(lang);
+    for (var i = 0; i < list.length; i++) if (list[i].age === age) return list[i];
+    return list[0] || null;
+  }
+  function stageOf(lang) {
+    var want = S.age && S.age[lang];
+    return stageMeta(lang, want) || { age: 7, label: '7세', level: '입문', sub: '', desc: '' };
+  }
+  function stageUnits(lang, age) {
+    return track(lang).units.filter(function (u) { return (u.stage || 7) === age; });
+  }
+  function stageLessons(lang, age) {
+    var out = [];
+    stageUnits(lang, age).forEach(function (u) {
+      u.lessons.forEach(function (l) { out.push({ unit: u, lesson: l }); });
+    });
+    return out;
+  }
+  function stageDone(lang, age) {
+    return stageLessons(lang, age).filter(function (x) { return isDone(lang, x.lesson.id); }).length;
+  }
+  function flagOf(lang) {
+    var t = track(lang);
+    return (t && (t.flag || t.emoji)) || '🌍';
+  }
+  function stageBadge(lang, age) {
+    var m = stageMeta(lang, age);
+    return flagOf(lang) + ' ' + ((m && m.label) || (age + '세'));
   }
 
   function missionCard() {
@@ -442,6 +628,51 @@
       '</div>';
   }
 
+  /* ---------------- 오늘의 학습 시간 카드 ---------------- */
+  function timeCard() {
+    var left = leftSec();
+    var pct = Math.min(100, (usedSec() / LIMIT_SEC) * 100);
+    var over = left <= 0;
+    return '<section class="card time-card' + (over ? ' over' : '') + '">' +
+      '<div class="tc-head">' +
+      '<span class="tc-ico">' + (over ? '🌙' : '⏱️') + '</span>' +
+      '<div class="tc-copy">' +
+      '<h2 class="card-title">' + (over ? '오늘의 학습 시간 완료' : '오늘 학습 시간') + '</h2>' +
+      '<p class="card-sub">매일 40분 · 내일 00:00에 다시 채워져요</p>' +
+      '</div>' +
+      '<b class="tc-val" id="homeTimeVal">' + mmss(left) + '</b>' +
+      '</div>' +
+      '<div class="bar tc-bar"><i class="bar-fill" id="homeTimeFill" style="width:' + pct.toFixed(2) + '%"></i></div>' +
+      '<p class="tc-note" id="homeTimeNote">' + (over
+        ? '오늘 40분을 모두 채웠어요 · 내일 00:00에 다시 채워져요'
+        : '남은 ' + mmss(left) + ' 동안 마음껏 공부해요 · 내일 00:00에 40분이 새로 채워져요') + '</p>' +
+      '</section>';
+  }
+
+  /* ---------------- 연령 단계 고르기 ---------------- */
+  function stageStrip() {
+    var lang = S.lang;
+    var cur = stageOf(lang).age;
+    return '<section class="card stage-card">' +
+      '<div class="sc-head">' +
+      '<div><h2 class="card-title">연령 단계</h2>' +
+      '<p class="card-sub">' + esc(track(lang).sub || '') + ' · 7세부터 12세까지</p></div>' +
+      '<span class="sc-badge">' + stageBadge(lang, cur) + '</span>' +
+      '</div>' +
+      '<div class="stage-row">' + stagesOf(lang).map(function (st) {
+        var on = st.age === cur;
+        var done = stageDone(lang, st.age);
+        var total = stageLessons(lang, st.age).length;
+        return '<button class="stage-chip' + (on ? ' on' : '') + '" data-action="stage" data-lang="' + lang + '" data-age="' + st.age + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<b>' + esc(st.label) + '</b><span>' + esc(st.level) + '</span>' +
+          '<i class="st-dot" aria-hidden="true"></i>' +
+          '<em>' + done + '/' + total + '</em>' +
+          '</button>';
+      }).join('') + '</div>' +
+      '<p class="stage-desc">' + esc(stageOf(lang).desc || '') + '</p>' +
+      '</section>';
+  }
+
   /* ---------------- 홈 ---------------- */
   function renderHome() {
     ensureDaily();
@@ -459,13 +690,15 @@
       '  <div class="hero-copy">' +
       '    <span class="hero-hi">안녕, ' + esc(pname()) + '! 🌷</span>' +
       '    <h1 class="hero-title">오늘도 한 입만<br/><span class="hl">같이 배워 볼까요?</span></h1>' +
-      '    <p class="hero-sub">' + esc(track(S.lang).name) + ' · ' + esc(nl.unit.title) + ' · ' + esc(nl.lesson.title) + '</p>' +
+      '    <p class="hero-sub">' + stageBadge(S.lang, stageOf(S.lang).age) + ' · ' + esc(nl.unit.title) + ' · ' + esc(nl.lesson.title) + '</p>' +
       '    <button class="hero-edit" data-action="edit-profile">✏️ 내 캐릭터·이름 바꾸기</button>' +
       '  </div>' +
       '</section>' +
       '<div class="free-badge"><span>♾️ 하트 무제한</span><span>🚫 광고 없음</span><span>💛 100% 무료</span></div>' +
       langSwitch() +
+      timeCard() +
       missionCard() +
+      stageStrip() +
       '<section class="card quick">' +
       '  <div class="quick-top">' +
       '    <div class="quick-ava">' + charSvg('think') + '</div>' +
@@ -518,13 +751,40 @@
     var t = track(S.lang);
     var total = allLessons(S.lang).length;
     var done = doneCount(S.lang);
+    var age = stageOf(S.lang).age;
+    var units = stageUnits(S.lang, age);
+    var sd = stageDone(S.lang, age);
+    var stTotal = stageLessons(S.lang, age).length;
+    var locked = limitReached();
+
     return '' +
       '<section class="page-head">' +
       '  <h1 class="page-title">' + esc(t.name) + ' 학습</h1>' +
-      '  <p class="page-sub">' + esc(pname()) + ' · ' + done + '/' + total + ' 레슨 완료</p>' +
+      '  <p class="page-sub">' + esc(pname()) + ' · ' + done + '/' + total + ' 레슨 완료 · ' + esc(t.sub || '') + '</p>' +
       '</section>' +
       langSwitch() +
-      '<div class="unit-list">' + t.units.map(function (u, ui) {
+      (locked
+        ? '<section class="card lock-banner"><b>🌙 오늘 학습 시간을 다 채웠어요</b><p>내일 00:00에 다시 열려요. 지금은 상점에서 꾸미기를 즐겨 보세요!</p></section>'
+        : '') +
+      '<section class="card stage-card">' +
+      '  <div class="sc-head">' +
+      '    <div><h2 class="card-title">연령 단계</h2>' +
+      '    <p class="card-sub">' + esc(t.sub || '') + ' · 7세부터 12세까지</p></div>' +
+      '    <span class="sc-badge">' + stageBadge(S.lang, age) + '</span>' +
+      '  </div>' +
+      '  <div class="stage-row">' + stagesOf(S.lang).map(function (st) {
+        var on = st.age === age;
+        return '<button class="stage-chip' + (on ? ' on' : '') + '" data-action="stage" data-lang="' + S.lang + '" data-age="' + st.age + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<b>' + esc(st.label) + '</b><span>' + esc(st.level) + '</span>' +
+          '<i class="st-dot" aria-hidden="true"></i>' +
+          '<em>' + stageDone(S.lang, st.age) + '/' + stageLessons(S.lang, st.age).length + '</em>' +
+          '</button>';
+      }).join('') + '</div>' +
+      '  <p class="stage-desc"><b>' + esc(stageOf(S.lang).sub) + '</b><br/>' + esc(stageOf(S.lang).desc || '') + '</p>' +
+      '  <div class="stage-prog"><div class="bar"><i class="bar-fill" style="width:' + Math.round((sd / (stTotal || 1)) * 100) + '%"></i></div>' +
+      '  <span class="stage-prog-txt">' + esc(stageOf(S.lang).label) + ' 단계 ' + sd + '/' + stTotal + ' 레슨</span></div>' +
+      '</section>' +
+      '<div class="unit-list">' + units.map(function (u, ui) {
         var ud = u.lessons.filter(function (l) { return isDone(S.lang, l.id); }).length;
         var all = ud === u.lessons.length;
         return '<section class="card unit-card accent-' + u.accent + '">' +
@@ -539,16 +799,16 @@
           '<div class="lesson-list">' + u.lessons.map(function (l, li) {
             var d = isDone(S.lang, l.id);
             var rec = d ? S.prog[S.lang][l.id] : null;
-            return '<button class="lesson-item' + (d ? ' done' : '') + '" data-action="lesson" data-lang="' + S.lang + '" data-unit="' + u.id + '" data-lesson="' + l.id + '">' +
+            return '<button class="lesson-item' + (d ? ' done' : '') + (locked ? ' locked' : '') + '" data-action="lesson" data-lang="' + S.lang + '" data-unit="' + u.id + '" data-lesson="' + l.id + '">' +
               '<span class="li-ico">' + (d ? '✓' : l.icon) + '</span>' +
               '<span class="li-txt"><b>' + (li + 1) + '. ' + esc(l.title) + '</b>' +
-              '<i>' + (d ? (rec ? rec.correct + '/' + rec.total + ' 정답 · +' + rec.xp + ' XP' : '완료') : l.qs.length + '문제 · 약 1분') + '</i></span>' +
-              '<span class="li-go">' + (d ? '↻' : '▶') + '</span>' +
+              '<i>' + (d ? (rec ? rec.correct + '/' + rec.total + ' 정답 · +' + rec.xp + ' XP' : '완료') : l.qs.length + '문제 · 약 2분') + '</i></span>' +
+              '<span class="li-go">' + (locked ? '🌙' : (d ? '↻' : '▶')) + '</span>' +
               '</button>';
           }).join('') + '</div>' +
           '</section>';
       }).join('') + '</div>' +
-      '<p class="foot-note">레슨마다 🎧 리스닝 · 🎤 스피킹 문제가 들어 있어요. 언제든 다시 풀 수 있고, 틀려도 하트가 줄지 않아요 💛</p>';
+      '<p class="foot-note">단계를 바꾸면 그 나이에 맞는 레슨이 열려요. 레슨마다 🎧 리스닝 · 🎤 스피킹 문제가 들어 있고, 틀려도 하트가 줄지 않아요 💛</p>';
   }
 
   /* ---------------- 스페셜 ---------------- */
@@ -561,6 +821,20 @@
       '<h1 class="page-title">🎮 스페셜 스테이지</h1>' +
       '<p class="page-sub">오늘의 레슨을 마치면 열리는 나만의 놀이터</p>' +
       '</section>';
+
+    if (limitReached()) {
+      return head +
+        '<section class="card lock-card limit-card">' +
+        '  <div class="lock-art"><span class="lock-ico">🌙</span>' +
+        '    <div class="lock-chars">' + charSvg('sad') + '</div>' +
+        '  </div>' +
+        '  <h2 class="lock-title">오늘의 학습 시간 완료</h2>' +
+        '  <p class="lock-sub">오늘 40분 동안 열심히 공부했어요!<br/>눈을 쉬게 해 주고 내일 다시 만나요 🌙</p>' +
+        '  <div class="bar"><i class="bar-fill" style="width:100%"></i></div>' +
+        '  <p class="lock-note">오목·체스도 내일 00:00에 다시 열려요.</p>' +
+        '  <button class="btn-soft btn-block" data-action="nav" data-view="shop">🛍️ 상점 구경하기</button>' +
+        '</section>';
+    }
 
     if (!open) {
       return head +
@@ -687,15 +961,40 @@
       '  <div class="set-save"><button class="btn-soft" data-action="save-char-names">별명 저장</button></div>' +
       '</section>' +
 
+      '<section class="card set-card" id="secStage">' +
+      '  <div class="set-head"><h3 class="set-title">학습 단계</h3><span class="set-badge">7~12세</span></div>' +
+      '  <p class="set-sub">나이에 맞는 단계를 고르면 그 단계의 레슨이 학습 탭에 열려요.</p>' +
+      (['en', 'ja']).map(function (lg) {
+        var t = track(lg);
+        var cur = (S.age && S.age[lg]) || 7;
+        return '<div class="stage-lang-row">' +
+          '<span class="sl-name">' + flagOf(lg) + ' ' + esc(t.name) + '</span>' +
+          '<div class="stage-mini">' + stagesOf(lg).map(function (st) {
+            return '<button class="stage-mini-chip' + (st.age === cur ? ' on' : '') + '" data-action="stage" data-lang="' + lg + '" data-age="' + st.age + '">' + esc(st.label) + '</button>';
+          }).join('') + '</div>' +
+          '</div>';
+      }).join('') +
+      '</section>' +
+
+      '<section class="card set-card shop-mini">' +
+      '  <div class="set-head"><h3 class="set-title">꾸미기 상점</h3><span class="set-badge">' + ownedCount() + '/50</span></div>' +
+      '  <div class="mini-shop">' +
+      '    <div class="ms-ava">' + charSvg('happy') + '</div>' +
+      '    <div class="ms-txt"><b>🪙 ' + (S.coins || 0) + ' 코인</b>' +
+      '    <p>산 아이템 ' + ownedCount() + '개 · 레슨을 마치면 코인이 쌓여요</p></div>' +
+      '    <button class="btn-primary btn-sm" data-action="nav" data-view="shop">상점 가기</button>' +
+      '  </div>' +
+      '</section>' +
+
       '<section class="card stats-card">' +
       '  <h3 class="how-title">내 기록</h3>' +
       '  <div class="stat-grid">' +
       '    <div class="stat"><b>' + S.xp + '</b><span>모은 XP</span></div>' +
+      '    <div class="stat"><b>' + (S.coins || 0) + '</b><span>내 코인</span></div>' +
       '    <div class="stat"><b>' + S.streak.n + '</b><span>연속 학습일</span></div>' +
       '    <div class="stat"><b>' + (doneEn + doneJa) + '</b><span>완료 레슨</span></div>' +
-      '    <div class="stat"><b>' + wins + '</b><span>게임 승리</span></div>' +
       '  </div>' +
-      '  <p class="stat-note">영어 ' + doneEn + '/' + allLessons('en').length + ' · 일본어 ' + doneJa + '/' + allLessons('ja').length + ' 레슨 완료</p>' +
+      '  <p class="stat-note">영어 ' + doneEn + '/' + allLessons('en').length + ' · 일본어 ' + doneJa + '/' + allLessons('ja').length + ' 레슨 완료 · 게임 ' + wins + '승</p>' +
       '</section>' +
 
       '<section class="card couple-card">' +
@@ -716,6 +1015,84 @@
 
   var resetArmed = false;
 
+  /* ---------------- 🛍️ 상점 ---------------- */
+  var shopCat = 'all';
+  var shopArm = null;
+
+  function shopItems() { return (window.Shop && window.Shop.list()) || []; }
+  function shopSlotName(slot) {
+    var m = window.Shop && window.Shop.slotMeta(slot);
+    return m ? m.name : slot;
+  }
+
+  function shopCard(it) {
+    var owned = !!(S.owned && S.owned[it.id]);
+    var on = equipped()[it.slot] === it.id;
+    var one = {};
+    one[it.slot] = it.id;
+    var arm = shopArm === it.id;
+    var btn;
+    if (!owned) {
+      btn = '<button class="si-btn buy' + (arm ? ' arm' : '') + '" data-action="shop-buy" data-id="' + it.id + '">' +
+        (arm ? '한 번 더! 🪙 ' + it.price : '🪙 ' + it.price + ' 구매') + '</button>';
+    } else if (on) {
+      btn = '<button class="si-btn off" data-action="shop-unequip" data-id="' + it.id + '">벗기</button>';
+    } else {
+      btn = '<button class="si-btn wear" data-action="shop-equip" data-id="' + it.id + '">착용하기</button>';
+    }
+    return '<div class="shop-item' + (owned ? ' owned' : '') + (on ? ' on' : '') + '">' +
+      '<span class="si-ava">' + window.Chars.svg(charId(), 'happy', one) + '</span>' +
+      '<b class="si-name">' + esc(it.name) + '</b>' +
+      '<i class="si-slot">' + esc(shopSlotName(it.slot)) + '</i>' +
+      (on ? '<span class="si-on">착용 중</span>' : '') +
+      btn +
+      '</div>';
+  }
+
+  function renderShop() {
+    var all = shopItems();
+    var eq = equipped();
+    var cats = [{ id: 'all', name: '전체', ico: '✨' }].concat((window.Shop && window.Shop.SLOTS) || []);
+    var list = shopCat === 'all' ? all : all.filter(function (it) { return it.slot === shopCat; });
+    var worn = [];
+    ((window.Shop && window.Shop.SLOTS) || []).forEach(function (sl) {
+      var id = eq[sl.id];
+      if (id) worn.push({ slot: sl.name, name: window.Shop.nameOf(id) });
+    });
+    var ownN = ownedCount();
+
+    return '' +
+      '<section class="page-head">' +
+      '  <h1 class="page-title">🛍️ 꾸미기 상점</h1>' +
+      '  <p class="page-sub">코인으로 ' + esc(charName()) + '를 꾸며 보세요 · 50가지 아이템</p>' +
+      '</section>' +
+
+      '<section class="card shop-hero">' +
+      '  <div class="sh-preview">' + charSvg('happy') + '</div>' +
+      '  <div class="sh-info">' +
+      '    <div class="sh-coins"><span class="sh-coin-ico">🪙</span><b>' + (S.coins || 0) + '</b><span>코인</span></div>' +
+      '    <p class="sh-owned">산 아이템 <b>' + ownN + '</b>/50 개</p>' +
+      '    <div class="sh-worn">' + (worn.length
+        ? worn.map(function (w) { return '<span class="sh-chip">' + esc(w.name) + '</span>'; }).join('')
+        : '<span class="sh-chip empty">아직 아무것도 안 걸쳤어요</span>') + '</div>' +
+      '  </div>' +
+      '</section>' +
+
+      '<div class="shop-cats">' + cats.map(function (c) {
+        var cnt = c.id === 'all' ? all.length : all.filter(function (it) { return it.slot === c.id; }).length;
+        return '<button class="shop-cat' + (shopCat === c.id ? ' on' : '') + '" data-action="shop-cat" data-cat="' + c.id + '">' +
+          '<span>' + (c.ico || '✨') + '</span>' + esc(c.name) + '<i>' + cnt + '</i></button>';
+      }).join('') + '</div>' +
+
+      '<div class="shop-grid">' + list.map(shopCard).join('') + '</div>' +
+
+      '<section class="card shop-tip">' +
+      '  <b>🪙 코인은 이렇게 모아요</b>' +
+      '  <p>레슨을 마치면 <b>+20~40 코인</b>, 스페셜 게임을 하면 <b>+10~30 코인</b>을 받아요. XP 는 그대로 쌓이고, 코인만 따로 줄어들어요.</p>' +
+      '</section>' +
+      '<p class="foot-note">코인은 학습을 마칠수록 쌓여요 · 한 자리에는 하나만 착용할 수 있어요 💛</p>';
+  }
+
   /* ---------------- 렌더 ---------------- */
   function render() {
     ensureDaily();
@@ -723,6 +1100,7 @@
     var body = '';
     if (view === 'home') body = renderHome();
     else if (view === 'learn') body = renderLearn();
+    else if (view === 'shop') body = renderShop();
     else if (view === 'special') body = renderSpecial();
     else if (view === 'me') body = renderMe();
     box.innerHTML = '<div class="view-inner">' + body + '</div>';
@@ -730,6 +1108,7 @@
     tb.innerHTML = topbar();
     var nav = $('#tabbarSlot');
     nav.innerHTML = tabbar();
+    updateTimeBadge();
     try { document.title = wa(charName()) + ' 함께 — 무료 언어 학습'; } catch (e) { /* 무시 */ }
     window.scrollTo(0, 0);
   }
@@ -761,6 +1140,7 @@
   }
 
   function startLesson(lang, unitId, lessonId) {
+    if (limitReached()) { showLimit(); return; }
     var lesson = findLesson(lang, unitId, lessonId);
     if (!lesson) { toast('레슨을 찾지 못했어요'); return; }
     stopRecog();
@@ -1172,6 +1552,7 @@
 
     if (!S.prog[lang]) S.prog[lang] = {};
     var prev = S.prog[lang][L.lesson.id];
+    var firstTime = !prev;
     if (!prev || L.correct >= prev.correct) {
       S.prog[lang][L.lesson.id] = { correct: L.correct, total: L.total, xp: xp, at: Date.now() };
     } else if (prev) {
@@ -1196,6 +1577,13 @@
     }
     L.xpGained = xp;
     L.justUnlocked = justUnlocked;
+
+    /* 코인은 XP 와 따로 쌓여요 — 처음 푸는 레슨은 넉넉하게, 복습은 조금 */
+    var gainCoins = firstTime ? (12 + L.correct * 3) : 6;
+    if (justUnlocked) gainCoins += 10;
+    addCoins(gainCoins);
+    L.coinGained = gainCoins;
+
     save();
     sfx(justUnlocked ? 'win' : 'ok');
     renderResult();
@@ -1211,6 +1599,7 @@
       '<div class="result-stats">' +
       '  <div class="rs"><b>' + acc + '%</b><span>정답률</span></div>' +
       '  <div class="rs"><b>+' + L.xpGained + '</b><span>XP</span></div>' +
+      '  <div class="rs"><b>+' + (L.coinGained || 0) + '</b><span>🪙 코인</span></div>' +
       '  <div class="rs"><b>' + S.streak.n + '</b><span>연속일</span></div>' +
       '</div>' +
       (L.justUnlocked
@@ -1234,11 +1623,41 @@
   }
 
   /* =========================================================
+     오늘의 학습 시간 완료 (40분 한도)
+     ========================================================= */
+  function showLimit() {
+    var box = $('#limit');
+    if (!box) { toast('오늘 40분을 모두 채웠어요. 내일 다시 만나요 🌙'); return; }
+    box.classList.remove('hidden');
+    box.classList.add('open');
+    box.innerHTML = '<div class="limit-shell">' +
+      '<div class="limit-chars">' + charSvg('sad') + '</div>' +
+      '<h2 class="limit-title">오늘의 학습 시간 완료!</h2>' +
+      '<p class="limit-sub">오늘 40분 동안 열심히 공부했어요!<br/>눈을 쉬게 해 주고 내일 다시 만나요 🌙</p>' +
+      '<div class="limit-grid">' +
+      '<div class="lg-box"><b>40:00</b><span>오늘 채운 시간</span></div>' +
+      '<div class="lg-box"><b>00:00</b><span>내일 다시 열리는 때</span></div>' +
+      '</div>' +
+      '<p class="limit-note">내일 00:00에 40분이 새로 채워져요.<br/>지금은 상점에서 ' + esc(charName()) + '를 꾸며 볼 수 있어요 🛍️</p>' +
+      '<button class="btn-primary btn-block" data-limit="close">확인했어요</button>' +
+      '<button class="btn-soft btn-block" data-limit="shop">🛍️ 상점 구경하기</button>' +
+      '</div>';
+  }
+
+  function hideLimit() {
+    var box = $('#limit');
+    if (!box) return;
+    box.classList.add('hidden');
+    box.classList.remove('open');
+  }
+
+  /* =========================================================
      게임 화면
      ========================================================= */
   var gameApi = null;
 
   function openGame(kind) {
+    if (limitReached()) { showLimit(); return; }
     if (!specialOpen()) { toast('오늘의 레슨을 마치면 열려요!'); return; }
     var root = $('#gameRoot');
     $('#game').classList.remove('hidden');
@@ -1255,8 +1674,11 @@
         var rec = S.game[game];
         rec.plays++;
         if (winner === 0) rec.wins++;
+        var gain = winner === 0 ? 30 : 10;
+        addCoins(gain);
         save();
         sfx('win');
+        toast('🪙 +' + gain + ' 코인! 상점에서 써 보세요');
       }
     };
     var prevMode = (S.game[kind] && S.game[kind].mode) ? S.game[kind].mode : 'ai';
@@ -1300,6 +1722,68 @@
         var el = document.getElementById('secChar');
         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 90);
+    }
+    else if (a === 'stage') {
+      var lg = t.getAttribute('data-lang') === 'ja' ? 'ja' : 'en';
+      var age = parseInt(t.getAttribute('data-age'), 10);
+      if (age >= 7 && age <= 12) {
+        if (!S.age) S.age = { en: 7, ja: 7 };
+        S.age[lg] = age;
+        save();
+        sfx('tap');
+        render();
+        var sm = stageMeta(lg, age);
+        toast((sm ? sm.label : age + '세') + ' 단계' + (sm && sm.sub ? ' · ' + sm.sub : '') + ' 로 바꿨어요');
+      }
+    }
+    else if (a === 'shop-cat') {
+      shopCat = t.getAttribute('data-cat') || 'all';
+      sfx('tap');
+      render();
+    }
+    else if (a === 'shop-buy') {
+      var buyId = t.getAttribute('data-id');
+      var item = window.Shop && window.Shop.byId(buyId);
+      if (!item) return;
+      if (S.owned && S.owned[buyId]) { shopArm = null; equipItem(item); return; }
+      if ((S.coins || 0) < item.price) {
+        shopArm = null;
+        sfx('no');
+        render();
+        toast('코인이 모자라요 🪙 ' + (item.price - (S.coins || 0)) + '개 더 필요해요. 레슨을 마치면 코인이 쌓여요!');
+        return;
+      }
+      if (shopArm !== buyId) {
+        shopArm = buyId;
+        sfx('tap');
+        render();
+        toast('🪙 ' + item.price + ' 코인으로 살까요? 한 번 더 누르면 구매돼요');
+        return;
+      }
+      shopArm = null;
+      S.owned = S.owned || {};
+      S.owned[buyId] = true;
+      addCoins(-item.price);
+      equipItem(item);
+      save();
+      sfx('win');
+      toast(item.name + ' 을(를) 샀어요! 바로 착용했어요 🎉');
+    }
+    else if (a === 'shop-equip') {
+      var eqId = t.getAttribute('data-id');
+      var eqItem = window.Shop && window.Shop.byId(eqId);
+      if (eqItem && S.owned && S.owned[eqId]) { equipItem(eqItem); save(); }
+    }
+    else if (a === 'shop-unequip') {
+      var unId = t.getAttribute('data-id');
+      var unItem = window.Shop && window.Shop.byId(unId);
+      if (unItem && S.equip) {
+        S.equip[unItem.slot] = null;
+        save();
+        sfx('tap');
+        render();
+        toast(unItem.name + ' 을(를) 벗었어요');
+      }
     }
     else if (a === 'lang') {
       S.lang = t.getAttribute('data-lang'); save(); render();
@@ -1365,8 +1849,15 @@
     }
     else if (a === 'reset-arm') {
       if (resetArmed) {
-        var keep = { name: S.name, char: S.char, charName: S.charName, sound: S.sound, onboarded: true, lang: S.lang };
+        var keep = {
+          name: S.name, char: S.char, charName: S.charName, sound: S.sound,
+          onboarded: true, lang: S.lang, age: S.age,
+          coins: S.coins, owned: S.owned, equip: S.equip   /* 산 아이템은 그대로 */
+        };
+        var usedNow = usedSec();
         S = Object.assign(freshState(), keep);
+        S.daily.date = todayStr();
+        S.daily.usedSec = usedNow;   /* 오늘 쓴 시간은 초기화해도 그대로 */
         save(); resetArmed = false; renderKeep();
         toast('기록을 초기화했어요');
       } else {
@@ -1474,6 +1965,15 @@
     if (btn) { e.preventDefault(); btn.click(); }
   });
 
+  /* 【한도 안내】 닫기·상점 가기 */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-limit]') : null;
+    if (!t) return;
+    var k = t.getAttribute('data-limit');
+    if (k === 'close') { hideLimit(); return; }
+    if (k === 'shop') { hideLimit(); view = 'shop'; render(); return; }
+  });
+
   /* 처음 시작 */
   function boot() {
     load();
@@ -1486,7 +1986,23 @@
       $('#main').classList.remove('hidden');
       render();
     }
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureDaily(); });
+    startTimer();
+    updateTimeBadge();
+
+    /* 오늘 이미 40분을 다 쓴 상태로 다시 열면 한 번만 안내해요 */
+    if (limitReached() && S.onboarded) {
+      limitShown = true;
+      showLimit();
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { ensureDaily(); updateTimeBadge(); }
+      else save();
+    });
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', function () { save(); });
+      window.addEventListener('beforeunload', function () { save(); });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

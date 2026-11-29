@@ -9,8 +9,10 @@
   var EN = {
     id: 'en',
     name: '영어',
-    sub: 'English',
-    emoji: '🇬🇧',
+    sub: '미국 영어',
+    emoji: '🇺🇸',
+    flag: '🇺🇸',
+    region: '미국',
     accent: 'blue',
     units: [
       {
@@ -319,8 +321,8 @@
       },
       {
         id: 'en-u4',
-        title: '데이트 회화',
-        icon: '💕',
+        title: '약속과 대화',
+        icon: '💬',
         accent: 'pink',
         desc: '둘이 쓰는 말',
         lessons: [
@@ -425,8 +427,10 @@
   var JA = {
     id: 'ja',
     name: '일본어',
-    sub: '日本語',
+    sub: '일본 일본어',
     emoji: '🇯🇵',
+    flag: '🇯🇵',
+    region: '일본',
     accent: 'pink',
     units: [
       {
@@ -735,8 +739,8 @@
       },
       {
         id: 'ja-u4',
-        title: 'デート会話',
-        icon: '💕',
+        title: 'やくそく・かいわ',
+        icon: '💬',
         accent: 'pink',
         desc: '둘이 쓰는 말',
         lessons: [
@@ -926,6 +930,37 @@
       }
     }
   }
+
+  /* =========================================================
+     연령 단계(7~12세) 합치기
+     curriculum.js 의 단계 소개·새 유닛을 붙이고,
+     유닛을 단계 순서대로 정리합니다.
+     ========================================================= */
+  function applyStages(t, extra) {
+    if (!extra) return;
+    t.stages = extra.stages || [];
+    var stageMap = extra.stageMap || {};
+    var order = extra.order || [];
+
+    t.units.forEach(function (u) {
+      if (stageMap[u.id]) u.stage = stageMap[u.id];
+      if (!u.stage) u.stage = 7;
+    });
+    (extra.units || []).forEach(function (u) { t.units.push(u); });
+
+    t.units.sort(function (a, b) {
+      var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      if (ia < 0) ia = 999;
+      if (ib < 0) ib = 999;
+      return ia - ib;
+    });
+    if (!t.stages.length) {
+      t.stages = [{ age: 7, label: '7세', level: '입문', sub: '', desc: '' }];
+    }
+  }
+
+  applyStages(EN, window.STAGE_DATA && window.STAGE_DATA.en);
+  applyStages(JA, window.STAGE_DATA && window.STAGE_DATA.ja);
 
   augmentTrack(EN);
   augmentTrack(JA);

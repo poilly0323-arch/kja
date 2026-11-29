@@ -361,6 +361,8 @@
   log('\n[10] 모든 화면 렌더');
   HH.setTab('house');
   screen('우리 집 화면', HH.houseHTML());
+  if (HH.houseHTML().indexOf('house-panel') >= 0) bad('우리 집 화면', '집 업그레이드 카드가 남아 있음');
+  else ok('우리 집 화면 — 집 업그레이드 카드 제거됨');
   HH.setStudyGrade('g8');
   HH.setStudyMode('cards');
   screen('급수공부 (카드)', HH.studyHTML());

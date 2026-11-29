@@ -1030,7 +1030,7 @@
       var st = plan.steps[i];
       var anim = animate
         ? ' stroke-dasharray="' + st.len + '" stroke-dashoffset="' + st.len + '" class="brush-anim"' +
-          ' style="animation-duration:' + st.dur + 'ms;animation-delay:' + st.start + 'ms"'
+          ' style="--dash:' + st.len + ';animation-duration:' + st.dur + 'ms;animation-delay:' + st.start + 'ms"'
         : '';
       if (outline) {
         if (!animate) {
@@ -1448,22 +1448,6 @@
       '</div>' +
 
       petStripHTML() +
-
-      '<div class="panel house-panel">' +
-      '<div class="panel-head"><h2>🏡 집 업그레이드</h2><span class="muted small">Lv.' + lv + ' / 6</span></div>' +
-      (next
-        ? '<div class="upgrade-row">' +
-          '<div class="up-thumb">' + window.houseSVG({ level: Math.min(6, lv + 1) }) + '</div>' +
-          '<div class="up-body"><b>다음 집 · ' + next.name + '</b>' +
-          '<span class="muted small">' + next.desc + '</span>' +
-          '<span class="up-price">🪙 ' + comma(next.price) + (state.coins >= next.price ? ' · 살 수 있어요!' : ' · ' + comma(next.price - state.coins) + '개 더 모아요') + '</span></div>' +
-          '<button class="btn ' + (state.coins >= next.price ? 'btn-gold' : 'btn-locked') + '" data-act="buy" data-id="' + next.id + '"' + (state.coins >= next.price ? '' : ' disabled') + '>업그레이드</button>' +
-          '</div>'
-        : '<p class="up-done">🌈 무지개 구름 성까지 완성했어요. 최고의 집이에요!</p>') +
-      '<div class="wall-row"><span class="wall-label">벽지 테마</span><div class="wall-chips">' + walls +
-      '<button class="wall-chip shop" data-act="tab" data-tab="shop" data-cat="wall">+ 더 보기</button></div></div>' +
-      '<div class="furn-box"><span class="wall-label">집 안 가구 <b>' + placedFurniture().length + '</b>/' + (window.FURNITURE || []).length + '</span>' + furnRow + '</div>' +
-      '</div>' +
 
       '<div class="panel grade-panel">' +
       '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +

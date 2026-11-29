@@ -643,7 +643,7 @@
   function pickBlock() {
     var meta = charMeta(charId());
     return '<div class="pick-block">' +
-      '  <div class="pick-head"><span class="pick-who">내 캐릭터</span>' +
+      '  <div class="pick-head"><span class="pick-who">캐릭터 고르기</span>' +
       '  <span class="pick-note">' + esc(meta.desc) + '</span></div>' +
       '  <div class="ch-grid">' + window.Chars.list().map(function (ch) {
         var on = charId() === ch.id;

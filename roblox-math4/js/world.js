@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js?v=7';
+import * as THREE from './vendor/three.module.js?v=8';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -210,9 +210,9 @@ export function buildWorld(UNITS) {
     cl.position.set(cx, cy, cz);
     root.add(cl);
   };
-  // 코스 바로 아래 (가까이)
-  for (let i = 0; i < 90; i++) {
-    addCloudCluster((rndSea() - 0.5) * 190, -9 - rndSea() * 26, 90 - rndSea() * 320, 1);
+  // 코스 앞쪽 아래 (카메라 바로 옆에는 두지 않아요)
+  for (let i = 0; i < 80; i++) {
+    addCloudCluster((rndSea() - 0.5) * 200, -20 - rndSea() * 26, -25 - rndSea() * 280, 0.9 + rndSea() * 0.5);
   }
   // 멀리 펼쳐진 구름 바다
   for (let i = 0; i < 60; i++) {

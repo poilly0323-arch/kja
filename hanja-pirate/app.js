@@ -734,7 +734,16 @@
     var tb = document.getElementById('tab-slot');
     if (tb) tb.innerHTML = tabbarHTML();
     var ob = document.getElementById('onboard');
-    if (ob) ob.style.display = state.onboarded ? 'none' : 'flex';
+    if (ob) {
+      ob.style.display = state.onboarded ? 'none' : 'flex';
+      if (!state.onboarded) {
+        var curInput = document.getElementById('obName');
+        var typedName = curInput ? curInput.value : state.name;
+        ob.innerHTML = onboardHTML();
+        var nextInput = document.getElementById('obName');
+        if (nextInput && typedName !== undefined) nextInput.value = typedName;
+      }
+    }
   }
 
   /* ---------------- 시트(한자 상세) ---------------- */

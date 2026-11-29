@@ -144,6 +144,7 @@
   var SPEAK_UNSUP = '이 브라우저는 음성 인식을 지원하지 않아요. 크롬 최신 버전이나 아이폰(iOS 14.5 이상)에서 사용할 수 있어요.';
   var praiseMsgs = ['발음 좋아요! 코코가 박수 쳐요 👏', '잘 들려요! 이 표현은 이제 내 거예요 💛', '완벽해요! 모찌가 방방 뛰어요 🐰'];
   var closeMsgs = ['조금 다르게 들렸어요. 한 번 더 말해 볼까요?', '거의 다 왔어요! 천천히 또박또박 다시!'];
+  var gentleMsgs = ['조금 다르게 들렸지만 괜찮아요! 다음에 한 번 더 말해 봐요 🌱', '소리 내어 말해 본 것만으로 충분해요 💛'];
 
   function speakErrMsg(code) {
     if (code === 'not-allowed' || code === 'service-not-allowed') {
@@ -682,6 +683,8 @@
     L.wrongPair = null;
     L.autoSaid = false;
     L.saidOnce = false;
+    L.lastMsg = '';
+    L.lastIcon = '';
     L.spk = { st: 'idle' };
     if (q.type === 'build') {
       L.bank = q.answer.map(function (w) { return w; }).concat(q.extra || []);
@@ -871,8 +874,11 @@
     var q = L.qs[L.i];
     L.phase = 'feedback';
     L.lastOk = true;
-    L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + (good ? ' · 발음 좋아요!' : '');
-    if (good) { L.correct++; L.gems++; sfx('ok'); } else { sfx('tap'); }
+    L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + (good ? ' · 발음 좋아요!' : ' · 다음에 한 번 더 말해 봐요');
+    L.lastMsg = good ? pickMsg(praiseMsgs) : pickMsg(gentleMsgs);
+    L.lastIcon = good ? '🎉' : '🌱';
+    L.correct++;
+    if (good) { L.gems++; sfx('ok'); } else { sfx('tap'); }
     renderLesson();
   }
 
@@ -884,6 +890,8 @@
     L.lastOk = true;
     L.correct++;
     L.lastWhy = '“' + q.audio + '” — ' + (q.ko || '') + ' · 다음에 한 번 더 말해 봐요';
+    L.lastMsg = '건너뛰었어요 — 다음에 한 번 더 말해 봐요 🌱';
+    L.lastIcon = '🌱';
     sfx('tap');
     renderLesson();
   }
@@ -949,10 +957,12 @@
     var foot = '';
     if (L.phase === 'feedback') {
       var ok = L.lastOk;
+      var fbIcon = L.lastIcon || (ok ? '🎉' : '🌱');
+      var fbMsg = L.lastMsg || (ok ? pickMsg(okMsgs) : pickMsg(noMsgs));
       foot = '<div class="feedback ' + (ok ? 'ok' : 'no') + '">' +
         '<div class="fb-inner">' +
-        '<div class="fb-emoji">' + (ok ? '🎉' : '🌱') + '</div>' +
-        '<div class="fb-txt"><b>' + (ok ? pickMsg(okMsgs) : pickMsg(noMsgs)) + '</b>' +
+        '<div class="fb-emoji">' + fbIcon + '</div>' +
+        '<div class="fb-txt"><b>' + fbMsg + '</b>' +
         '<p>' + esc(L.lastWhy || '') + '</p></div>' +
         '</div>' +
         (q.audio ? sayRow(q.audio, { cls: 'fb-say', label: '문장 듣기' }) : '') +

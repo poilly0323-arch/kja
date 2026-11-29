@@ -1047,7 +1047,7 @@
         render();
         setTimeout(function () {
           if (resetArmed) { resetArmed = false; if (view === 'us') render(); }
-        }, 4000);
+        }, 8000);
       }
     }
   });

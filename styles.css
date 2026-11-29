@@ -470,7 +470,7 @@ h1, h2, h3, p { margin: 0; }
 .tab-dot { position: absolute; top: -2px; right: -6px; width: 7px; height: 7px; border-radius: 50%; background: #FF7FA6; box-shadow: 0 0 0 2px #fff; }
 
 /* ---------------- 온보딩 ---------------- */
-.onboard { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 18px 36px; }
+.onboard { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 18px 36px; }
 .onboard-inner { width: 100%; max-width: 460px; text-align: center; animation: fadeUp 0.4s ease both; }
 .onboard-chars { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 8px; }
 .ob-char { width: 118px; height: 118px; }
@@ -501,7 +501,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------------- 레슨 ---------------- */
 .lesson-shell {
-  max-width: 580px; margin: 0 auto; min-height: 100vh;
+  max-width: 580px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
   display: flex; flex-direction: column;
   padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
 }
@@ -614,7 +614,7 @@ h1, h2, h3, p { margin: 0; }
 .game-wrap {
   max-width: 580px; margin: 0 auto;
   padding: 10px 12px calc(20px + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; min-height: 100vh;
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
 }
 .game-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding-bottom: 8px; }
 .seg { display: inline-flex; padding: 3px; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-sm); }

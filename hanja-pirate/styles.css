@@ -1015,7 +1015,6 @@ body.nk-lock { overflow: hidden; }
 }
 .brush-again:active { transform: scale(.97); }
 .brush-box.done .brush-again { background: rgba(242, 193, 78, .2); border-color: rgba(242, 193, 78, .5); color: #ffe6a8; }
-.brush-box.playing .brush-count b { color: #ffe6a8; }
 
 /* 전체화면 뇌새김 3단계 — 붓 획순이 나올 때 */
 .nk-brush-wrap { display: none; width: 100%; }
@@ -1059,3 +1058,8 @@ body.nk-lock { overflow: hidden; }
   font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 999px;
   background: rgba(255, 255, 255, .12); color: #dbeaf5; border: 1px solid rgba(255, 255, 255, .16);
 }
+.brush-note {
+  font-size: 10px; font-weight: 700; color: #9fb8c9;
+  border: 1px dashed rgba(255, 255, 255, .28); border-radius: 999px; padding: 2px 7px;
+}
+.sheet-brush-wrap .brush-note { color: #8a5a1f; border-color: rgba(42, 28, 13, .22); }

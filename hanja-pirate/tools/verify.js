@@ -1389,7 +1389,13 @@
     var still = hp.brushBoxHTML(ri, {});
     assert(still.indexOf('<mask') < 0, '정지 상태에 마스크');
     assert(still.indexOf('4</b> / 4획') > 0, '정지 상태 카운터');
-    return '日 4획 · 4 mask';
+    // 급수 획수와 그림 획 수가 다른 글자(花 8획 / 그림 7획)는 작게 안내
+    var hwa = null;
+    GRADES.forEach(function (g) { g.hanja.forEach(function (h) { if (h.c === '花') hwa = h; }); });
+    var hwaHtml = hp.brushBoxHTML(hwa, { animate: true });
+    assert(hwaHtml.indexOf('0</b> / 7획') > 0, '花 그림 획 수');
+    assert(hwaHtml.indexOf('급수 8획') > 0, '급수 획수 안내 없음');
+    return '日 4획 · 4 mask · 花 급수 8획 안내';
   });
 
   check('붓 획순 — 획이 많은 글자도 6초 안에 · 순서대로', function () {

@@ -881,8 +881,10 @@
   function brushCountText(cur, total) {
     return '<span class="brush-count"><b>' + cur + '</b> / ' + total + '획</span>';
   }
-  function brushBarHTML(plan, animate) {
-    return '<div class="brush-bar">' + brushCountText(animate ? 0 : plan.n, plan.n) +
+  function brushBarHTML(plan, animate, st) {
+    // 급수 획수와 그림 획 수가 다르면(艸·辶·廴·骨 셈법) 작게 알려 줍니다
+    var note = st && st !== plan.n ? '<span class="brush-note" title="급수 획수는 艸·辶·廴·骨을 더 세는 기준이에요">급수 ' + st + '획</span>' : '';
+    return '<div class="brush-bar">' + brushCountText(animate ? 0 : plan.n, plan.n) + note +
       '<span class="brush-done">✓ 완성!</span>' +
       '<button class="brush-again" data-act="brush-replay">🖌️ 획순 다시 보기</button></div>';
   }
@@ -897,9 +899,9 @@
         '<div class="brush-missing">🖌️ ' + esc(c) + ' — 획순 자료를 찾지 못했어요</div></div>';
     }
     return '<div class="' + cls + '" data-brush="' + esc(c) + '" data-total="' + plan.n + '"' +
-      (opts.bare ? ' data-bare="1"' : '') + '>' +
+      (opts.bare ? ' data-bare="1"' : '') + (h && h.st ? ' data-st="' + h.st + '"' : '') + '>' +
       brushInnerHTML(c, plan, !!opts.animate) +
-      (opts.bare ? '' : brushBarHTML(plan, !!opts.animate)) +
+      (opts.bare ? '' : brushBarHTML(plan, !!opts.animate, h && h.st)) +
       '</div>';
   }
   function brushInnerHTML(c, plan, animate) {
@@ -947,7 +949,7 @@
     var plan = brushPlan(c);
     if (!plan) return null;
     var bare = box.getAttribute('data-bare') === '1';
-    box.innerHTML = brushInnerHTML(c, plan, true) + (bare ? '' : brushBarHTML(plan, true));
+    box.innerHTML = brushInnerHTML(c, plan, true) + (bare ? '' : brushBarHTML(plan, true, box.getAttribute('data-st')));
     if (box.classList && box.classList.add) { box.classList.add('playing'); box.classList.remove('done'); }
     brushClockStart(box, plan);
     return c;
@@ -1997,13 +1999,15 @@
     if (tb) tb.innerHTML = tabbarHTML();
     var ob = document.getElementById('onboard');
     if (ob) {
+      // 이미 열려 있던 이름 입력값만 이어받습니다 (다른 사용자의 이름이 새 사용자에게 새지 않게)
+      var wasOpen = ob.style.display === 'flex';
       ob.style.display = state.onboarded ? 'none' : 'flex';
       if (!state.onboarded) {
-        var curInput = document.getElementById('obName');
-        var typedName = curInput ? curInput.value : state.name;
+        var curInput = wasOpen ? document.getElementById('obName') : null;
+        var typedName = curInput && curInput.value ? curInput.value : '';
         ob.innerHTML = onboardHTML();
         var nextInput = document.getElementById('obName');
-        if (nextInput && typedName !== undefined) nextInput.value = typedName;
+        if (nextInput && typedName) nextInput.value = typedName;
       }
     }
   }
@@ -2336,8 +2340,6 @@
     window.__errs = window.__errs || [];
     load();
     if (typeof document === 'undefined') return;
-    var ob = document.getElementById('onboard');
-    if (ob) ob.innerHTML = onboardHTML();
     document.addEventListener('click', onClick);
     // 하루 30분 사용 시간 — 보이는 동안에만 1초씩
     usageStart();

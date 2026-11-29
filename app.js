@@ -352,7 +352,7 @@
       '<section class="card together-card">' +
       '  <div class="tg-row">' +
       '    <div><h3 class="tg-title">함께 풀기 모드</h3><p class="tg-sub">한 레슨을 둘이 같이 풀면 두 사람 모두 미션 인정!</p></div>' +
-      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기 모드"><i></i></button>' +
+      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기 모드" aria-pressed="' + (S.together ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '</section>' +
       '<p class="foot-note">모찌와 코코는 이 앱만의 오리지널 캐릭터예요 · 인사·카페·여행 회화를 저작권 걱정 없이 🐾</p>';
@@ -524,15 +524,15 @@
       '  </div>' +
       '  <div class="tg-row">' +
       '    <div><b>내 차례: ' + esc(pname(p)) + '</b><p class="tg-sub">레슨을 풀 사람을 바꿔요</p></div>' +
-      '    <button class="switch' + (p === 1 ? ' on' : '') + '" data-action="switch-player" aria-label="차례 바꾸기"><i></i></button>' +
+      '    <button class="switch' + (p === 1 ? ' on' : '') + '" data-action="switch-player" aria-label="차례 바꾸기" aria-pressed="' + (p === 1 ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '  <div class="tg-row">' +
       '    <div><b>함께 풀기 모드</b><p class="tg-sub">둘이 함께 풀면 두 사람 모두 인정</p></div>' +
-      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기"><i></i></button>' +
+      '    <button class="switch' + (S.together ? ' on' : '') + '" data-action="toggle-together" aria-label="함께 풀기" aria-pressed="' + (S.together ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '  <div class="tg-row">' +
       '    <div><b>효과음</b><p class="tg-sub">정답·돌 놓는 소리</p></div>' +
-      '    <button class="switch' + (S.sound ? ' on' : '') + '" data-action="toggle-sound" aria-label="효과음"><i></i></button>' +
+      '    <button class="switch' + (S.sound ? ' on' : '') + '" data-action="toggle-sound" aria-label="효과음" aria-pressed="' + (S.sound ? 'true' : 'false') + '"><i></i></button>' +
       '  </div>' +
       '</section>' +
 
@@ -979,7 +979,7 @@
     }
     else if (a === 'mission-start') {
       var mp = missionProgress();
-      if (mp.done >= 2 || specialOpen()) { view = 'special'; render(); return; }
+      if (mp.done >= 2) { view = 'special'; render(); return; }
       var pl = S.active;
       if (S.daily.lessons[pl] >= 1) pl = pl === 0 ? 1 : 0;
       var nl = nextLesson(S.lang, pl);

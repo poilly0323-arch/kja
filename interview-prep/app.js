@@ -273,6 +273,16 @@
       ? '숫자·기관명·핵심 낱말이 가려져 있어요. 빈칸을 누르면 답이 보여요.'
       : '문장 절반이 가려져 있어요. 첫 단어 힌트만 보고 말해 본 뒤 빈칸을 눌러 확인하세요.') + '</p>';
 
+    if (plan.total === 0) {
+      h += '<p class="hint-line warn">지금 문구에서는 가릴 핵심 표현을 찾지 못했어요. 읽기 단계에서 <b>원본으로 되돌리기</b>를 누르면 빈칸 연습을 할 수 있어요.</p>';
+      for (var p0 = 0; p0 < plan.htmls.length; p0++) {
+        h += '<p class="read-p blanked">' + plan.htmls[p0] + '</p>';
+      }
+      h += '</section>';
+      h += '<div class="cta-row"><button type="button" class="btn soft wide" data-act="step" data-step="1">← 읽기로 돌아가기</button></div>';
+      return h;
+    }
+
     for (var p = 0; p < plan.htmls.length; p++) {
       h += '<p class="read-p blanked">' + plan.htmls[p] + '</p>';
     }

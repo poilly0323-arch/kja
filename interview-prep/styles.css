@@ -306,6 +306,8 @@ body {
   color: var(--ink-3);
 }
 .hint-line b { color: var(--ink-2); }
+.hint-line.warn { color: #A8642F; background: #FDF1E5; padding: 10px 12px; border-radius: 12px; }
+.hint-line.warn b { color: #8B4F22; }
 
 /* ============ 읽기 ============ */
 .read-p {

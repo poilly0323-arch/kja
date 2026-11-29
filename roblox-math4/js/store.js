@@ -174,6 +174,7 @@ export const store = {
       if (!list.includes(p.look.hair)) p.look.hair = list[0];
     }
     if (patch.gender === 'male') p.look.skirt = false;
+    if (patch.gender === 'female' && patch.skirt === undefined) p.look.skirt = true;
     this.save();
   },
 

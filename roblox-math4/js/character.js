@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=4';
+import * as THREE from './vendor/three.module.js?v=5';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -195,7 +195,7 @@ function buildHair(style, m, head) {
     lock(-1, 0.28, 0.08, hh - 0.22);
     lock(1, 0.28, 0.08, hh - 0.22);
     for (let i = 0; i < 7; i++) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.56, 4), m);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.44, 4), m);
       const a = (i / 7) * Math.PI * 2;
       spike.position.set(Math.cos(a) * hw * 0.62, hh + 0.2, Math.sin(a) * hd * 0.64);
       spike.rotation.z = Math.cos(a) * 0.4;
@@ -454,15 +454,15 @@ export function createCharacter(look) {
   // 왕관
   const crown = new THREE.Group();
   const gold = new THREE.MeshLambertMaterial({ color: '#facc15', emissive: '#4a3400' });
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.16, 16), gold);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 16), gold);
   crown.add(band);
   for (let i = 0; i < 5; i++) {
     const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 4), gold);
     const a = (i / 5) * Math.PI * 2;
-    spike.position.set(Math.cos(a) * 0.46, 0.2, Math.sin(a) * 0.46);
+    spike.position.set(Math.cos(a) * 0.4, 0.19, Math.sin(a) * 0.4);
     crown.add(spike);
   }
-  crown.position.y = P.headH / 2 + 0.06;
+  crown.position.y = P.headH / 2 + 0.2;
   crown.visible = false;
   accHead.add(crown);
 
@@ -477,7 +477,7 @@ export function createCharacter(look) {
     inner.rotation.z = s * -0.2;
     catEars.add(ear, inner);
   });
-  catEars.position.y = P.headH / 2 + 0.04;
+  catEars.position.y = P.headH / 2 + 0.14;
   catEars.visible = false;
   accHead.add(catEars);
 
@@ -489,7 +489,7 @@ export function createCharacter(look) {
   const star = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.03), gold);
   star.position.set(0, 0.44, 0.52);
   tophat.add(brim, tube, star);
-  tophat.position.y = P.headH / 2 + 0.12;
+  tophat.position.y = P.headH / 2 + 0.18;
   tophat.visible = false;
   accHead.add(tophat);
 
@@ -640,7 +640,7 @@ export class CharacterStudio {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    this.camera.position.set(0, 3.0, 10.2);
+    this.camera.position.set(0, 3.05, 10.9);
     this.camera.lookAt(0, 2.35, 0);
 
     this.scene.add(new THREE.HemisphereLight('#eaf6ff', '#4b6b4f', 1.35));

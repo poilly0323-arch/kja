@@ -866,7 +866,7 @@
       '<button class="btn btn-ghost" data-act="blink-next">다음 ▶</button>' +
       '</div>' +
       '<div class="blink-speed-row">' + speeds + '</div>' +
-      '<button class="btn btn-learn btn-big" data-act="blink-learn">⭕ 외웠어요!</button>' +
+      '<button class="btn btn-learn btn-big" data-act="blink-learn">' + (state.learned[g.key + ':' + h.c] ? '✓ 외운 글자 · 다음' : '⭕ 외웠어요!') + '</button>' +
       '</div>';
   }
 
@@ -2039,9 +2039,12 @@
       blinkSetSpeed(parseInt(el.getAttribute('data-ms'), 10));
       render();
     } else if (act === 'blink-learn') {
-      var rb = blinkLearn();
+      // 이미 외운 글자라도 다음 글자로 넘어가게 합니다
+      var before = blinkItem().c;
+      var rb0 = blinkLearn();
+      var rb = rb0.fresh ? rb0 : blinkLearnAndNext();
       beep(rb.fresh);
-      toast(rb.msg);
+      toast(rb.fresh ? rb.msg : before + '은(는) 이미 도감에 있어요. 다음 글자로 넘어갈게요.');
       render();
     } else if (act === 'start-quiz') {
       if (!isUnlocked(key)) { toast('아직 잠긴 급수예요 🔒'); return; }

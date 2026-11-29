@@ -563,6 +563,11 @@
     else if (HH.specialUnlocked(2)) bad('PASS 후 다시 잠금', '2단계가 열려 버림');
     else ok('PASS 후 다시 잠김', '1단계 ✅ PASS · 2단계는 7급 합격 후');
     HH.specialShowResult();
+    var celebH = HH.specialHTML();
+    if (celebH.indexOf('sp-celeb-room') < 0 || celebH.indexOf('방에서 만나 반가워해요') < 0) {
+      bad('스페셜 성공 방 만남', '3초 만남 연출이 안 보임');
+    } else ok('스페셜 성공 방 만남', '두 캐릭터 방 만남 3초 연출 표시');
+    HH.specialSkipCeleb();
     var winH = HH.specialHTML();
     screen('스페셜 결과(PASS)', winH);
     if (winH.indexOf('PASS') < 0 || winH.indexOf('다시 잠겨요') < 0) bad('PASS 결과 화면', 'PASS·잠금 안내 없음');

@@ -926,3 +926,39 @@ svg { display: block; }
 .view-house .house-plaque { padding: 7px 10px; }
 .view-house .room-card { padding: 6px; }
 .view-house .room-card .room-svg { max-height: 190px; }
+
+/* 스페셜 성공 방 만남 3초 연출 */
+.sp-celeb-card {
+  background: #fff; border: 2px solid #ffd5e3; border-radius: 24px;
+  padding: 18px 14px; text-align: center; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.sp-celeb-badge {
+  display: inline-block; padding: 5px 12px; border-radius: 999px;
+  background: linear-gradient(135deg, #ffe7f0, #fff4d6); color: #9c4a6b;
+  font-size: 12px; font-weight: 800;
+}
+.sp-celeb-room {
+  position: relative; width: 100%; border-radius: 18px; padding: 26px 12px 14px; overflow: hidden;
+  background: linear-gradient(180deg, var(--w1, #fff4f8) 0%, var(--w2, #ffeef4) 68%, var(--fl, #ead8c4) 68%, #dfc9b2 100%);
+  border: 1px solid #f2e1e8;
+}
+.sp-celeb-hearts {
+  position: absolute; inset: 8px 10px auto; display: flex; justify-content: space-around;
+  font-size: 20px; pointer-events: none;
+}
+.sp-celeb-hearts span { animation: celebFloat 1.2s ease-in-out infinite alternate; }
+.sp-celeb-hearts span:nth-child(2) { animation-delay: .2s; }
+.sp-celeb-hearts span:nth-child(3) { animation-delay: .4s; }
+.sp-celeb-hearts span:nth-child(4) { animation-delay: .6s; }
+.sp-celeb-hearts span:nth-child(5) { animation-delay: .8s; }
+.sp-celeb-pair { display: flex; justify-content: center; align-items: flex-end; gap: 16px; position: relative; z-index: 1; }
+.sp-celeb-char { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: celebBounce .7s ease-in-out infinite alternate; }
+.sp-celeb-char.fr { animation-delay: .25s; }
+.sp-celeb-char span {
+  font-size: 11.5px; font-weight: 800; color: #5b4652;
+  background: rgba(255,255,255,.88); padding: 2px 9px; border-radius: 999px;
+}
+.sp-celeb-card h2 { margin: 2px 0 0; font-size: 19px; color: #5b3b4b; }
+@keyframes celebBounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-9px) scale(1.04); } }
+@keyframes celebFloat { from { transform: translateY(4px) scale(.92); opacity: .7; } to { transform: translateY(-8px) scale(1.15); opacity: 1; } }

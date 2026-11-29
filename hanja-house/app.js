@@ -1556,14 +1556,37 @@
     save();
     return special.result;
   }
+  var specialCelebTimer = null;
+  function specialStopCeleb() {
+    if (specialCelebTimer && typeof clearTimeout === 'function') clearTimeout(specialCelebTimer);
+    specialCelebTimer = null;
+  }
   function specialShowResult() {
     if (!special || !special.result) return null;
     special.resultShown = true;
     specialStopTimer();
+    specialStopCeleb();
+    if (special.result.victory) {
+      special.celebrating = true;
+      if (typeof setTimeout === 'function' && typeof requestAnimationFrame === 'function') {
+        specialCelebTimer = setTimeout(function () {
+          specialCelebTimer = null;
+          if (special && special.celebrating) {
+            special.celebrating = false;
+            render();
+          }
+        }, 3000);
+      }
+    }
     return special.result;
+  }
+  function specialSkipCeleb() {
+    specialStopCeleb();
+    if (special) special.celebrating = false;
   }
   function specialClose() {
     specialStopTimer();
+    specialStopCeleb();
     special = null;
     return null;
   }
@@ -1571,6 +1594,23 @@
   function specialHTML() {
     if (!special) return houseHTML();
     var pet = special.petId ? window.petById(special.petId) : null;
+    if (special.result && special.resultShown && special.celebrating) {
+      var cr = special.result;
+      var wall = activeWallpaper();
+      return '<section class="view view-special">' +
+        '<div class="sp-celeb-card" style="--w1:' + wall.wall1 + ';--w2:' + wall.wall2 + ';--fl:' + wall.floor + ';--acc:' + wall.accent + '">' +
+        '<div class="sp-celeb-badge">🎉 스페셜 스테이지 성공! · 3초 만남</div>' +
+        '<div class="sp-celeb-room">' +
+        '<div class="sp-celeb-hearts" aria-hidden="true"><span>💗</span><span>✨</span><span>💖</span><span>🌟</span><span>🎈</span></div>' +
+        '<div class="sp-celeb-pair">' +
+        '<div class="sp-celeb-char me">' + window.characterSVG({ id: state.charId, size: 110, mood: 'joy' }) + '<span>' + esc(state.name) + '</span></div>' +
+        '<div class="sp-celeb-char fr">' + window.characterSVG({ id: cr.friendId, size: 110, mood: 'joy' }) + '<span>' + esc(cr.friendName) + '</span></div>' +
+        '</div></div>' +
+        '<h2>방에서 만나 반가워해요!</h2>' +
+        '<p class="muted">' + esc(state.name) + '와 ' + esc(josa(cr.friendName, '이가', '가')) + ' 함께 기뻐하며 춤추고 있어요 💗</p>' +
+        '<button class="btn btn-ghost btn-small" data-act="special-skip-celeb">결과 바로 보기</button>' +
+        '</div></section>';
+    }
     if (special.result && special.resultShown) {
       var r = special.result;
       return '<section class="view view-special">' +
@@ -1996,11 +2036,6 @@
       '<h2>' + esc(state.name) + '</h2><p class="muted">' + c.tag + '</p>' +
       '<div class="name-edit"><input id="nameInput" maxlength="10" value="' + esc(state.name) + '" aria-label="내 이름">' +
       '<button class="btn btn-small" data-act="set-name">저장</button></div></div></div>' +
-      '<div class="panel"><h3 class="panel-title">👥 함께 쓰는 사용자 (' + profiles.list.length + '/' + MAX_PROFILES + ')</h3>' +
-      '<p class="muted">이 기기를 여러 명이 쓸 때, 사용자마다 이름·캐릭터·동전·집·도감 진행이 따로 저장돼요.</p>' +
-      '<ul class="proflist">' + profs + '</ul>' +
-      '<button class="btn btn-mint" data-act="prof-add">+ 새 사용자 추가</button>' +
-      '<p class="muted small">추가하면 그 사용자의 준비(이름·캐릭터 고르기)로 넘어가요.</p></div>' +
       '<div class="panel"><h3 class="panel-title">💰 내 기록</h3><div class="stats">' +
       stat('동전', comma(state.coins)) + stat('학습한 한자', state.stats.learnedTotal + '/120') +
       stat('정답', state.stats.correct) + stat('합격한 급수', clearedCount() + '/6') +
@@ -2590,7 +2625,7 @@
     specialCardHTML: specialCardHTML, specialHTML: specialHTML, specialStart: specialStart,
     specialAnswer: specialAnswer, specialTimeout: specialTimeout, specialNext: specialNext,
     specialFinish: specialFinish, specialClose: specialClose, specialResolve: specialResolve,
-    specialShowResult: specialShowResult,
+    specialShowResult: specialShowResult, specialSkipCeleb: specialSkipCeleb,
     specialTick: specialTick, specialNextGradeLabel: specialNextGradeLabel,
     get special() { return special; },
     EXAM_HP: EXAM_HP, QUIZ_LEN: QUIZ_LEN, STARTER_COINS: STARTER_COINS, MAX_PROFILES: MAX_PROFILES

@@ -737,17 +737,19 @@
 
   // 방 안 좌표: viewBox 360×260, 벽 0~168, 바닥 168~260
   var ROOM_POS = {
-    furn_rug: { x: 180, y: 208, s: 1.4 },
-    furn_bed: { x: 300, y: 194, s: 1.0 },
-    furn_sofa: { x: 64, y: 198, s: 1.0 },
-    furn_desk: { x: 124, y: 158, s: 0.8 },
-    furn_shelf: { x: 246, y: 156, s: 0.8 },
-    furn_teddy: { x: 318, y: 112, s: 0.62 },
-    furn_table: { x: 180, y: 212, s: 0.8 },
-    furn_plant: { x: 30, y: 176, s: 0.72 },
-    furn_lamp: { x: 340, y: 166, s: 0.7 },
+    furn_rug: { x: 180, y: 205, s: 1.5 },
+    furn_bed: { x: 298, y: 192, s: 1.15 },
+    furn_sofa: { x: 66, y: 194, s: 1.15 },
+    furn_desk: { x: 124, y: 160, s: 0.95 },
+    furn_shelf: { x: 246, y: 158, s: 0.95 },
+    furn_teddy: { x: 318, y: 112, s: 0.7 },
+    furn_table: { x: 180, y: 212, s: 0.95 },
+    furn_plant: { x: 32, y: 206, s: 0.9 },
+    furn_lamp: { x: 340, y: 172, s: 0.85 },
     furn_curtain: { x: 56, y: 44, s: 0.95 }
   };
+  // 반려동물이 서는 자리 — 가운데 캐릭터와 겹치지 않게 양옆으로
+  var PET_SPOTS = [254, 104, 294, 66, 226, 134, 180, 90];
 
   function roomSVG(opts) {
     opts = opts || {};
@@ -788,19 +790,18 @@
     });
 
     // 캐릭터
-    var cs = 0.78;
-    out += '<g transform="translate(' + n1(180 - 60 * cs) + ' 116) scale(' + cs + ')">' +
+    var cs = 1.02;
+    out += '<g transform="translate(' + n1(180 - 60 * cs) + ' 112) scale(' + cs + ')">' +
       '<g class="room-char">' + characterInner({ id: opts.charId, mood: opts.mood || 'happy' }) + '</g></g>';
 
     // 반려동물 (바닥 앞줄)
     var pets = opts.pets || [];
     var n = pets.length;
     pets.forEach(function (pid, i) {
-      var px = n === 1 ? 180 : 60 + (240 * i) / Math.max(1, n - 1);
-      if (n >= 5 && i % 2 === 1) px += 6;
-      var ps = 0.62;
+      var px = PET_SPOTS[i % PET_SPOTS.length];
+      var ps = 0.72;
       var size = 80 * ps;
-      out += '<g class="room-pet" data-act="pet-open" data-id="' + pid + '" transform="translate(' + n1(px - size / 2) + ' ' + n1(233 - size / 2) + ') scale(' + ps + ')">' +
+      out += '<g class="room-pet" data-act="pet-open" data-id="' + pid + '" transform="translate(' + n1(px - size / 2) + ' ' + n1(232 - size / 2) + ') scale(' + ps + ')">' +
         '<g class="pet-hop" style="animation-delay:' + (i * 0.35) + 's">' + petInner(pid, 'happy') + '</g></g>';
     });
 

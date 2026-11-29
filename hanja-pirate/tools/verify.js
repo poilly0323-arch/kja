@@ -1957,6 +1957,11 @@
     var iPet = svg.indexOf('data-ship-pet="pet_lizard"');
     assert(iRail > 0 && iPet > iRail, '펫이 선체에 가려짐');
     eq((svg.match(/data-item="pet_lizard"/g) || []).length, 1, '펫 중복 렌더');
+    // 펫 발끝이 갑판 선(y=146)에 닿도록 y 를 올렸는지
+    var pm = svg.match(/data-ship-pet="pet_lizard" transform="translate\([-0-9.]+,([-0-9.]+)\) scale\(([0-9.]+)\)/);
+    assert(pm, '펫 변환식 없음');
+    var petFeet = parseFloat(pm[1]) + 238 * parseFloat(pm[2]);
+    assert(petFeet > 140 && petFeet < 152, '펫 발끝이 갑판 위가 아님 (' + petFeet + ')');
     mustBeValid(svg, '배 위 캐릭터');
     assert(!H.__errs || H.__errs.length === 0, 'JS 오류: ' + JSON.stringify(H.__errs));
     return 'scale ' + sc + ' · 정수리 y=' + ty + ' · 발끝 y=' + feet.toFixed(1);

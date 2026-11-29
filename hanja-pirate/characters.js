@@ -1164,9 +1164,10 @@
     // 난간
     s += '<rect x="62" y="140" width="232" height="6" rx="3" fill="' + st.trim + '"/>';
 
-    // 갑판 위 펫 — 난간 앞에 서서 같이 항해합니다
+    // 갑판 위 펫 — 난간 앞에 서서 같이 항해합니다 (발끝을 갑판 선 y=146 에 맞춤)
     if (petId && crewXf) {
-      s += '<g class="ship-pet" data-ship-pet="' + petId + '" transform="' + crewXf + '">' + drawLayer(petId, uid, 'front') + '</g>';
+      var petXf = 'translate(' + (245 - 80 * 0.62).toFixed(1) + ',' + (152 - 232 * 0.62 - 10).toFixed(1) + ') scale(0.62)';
+      s += '<g class="ship-pet" data-ship-pet="' + petId + '" transform="' + petXf + '">' + drawLayer(petId, uid, 'front') + '</g>';
     }
 
     s += shipUpgrade(up, uid, 'front');

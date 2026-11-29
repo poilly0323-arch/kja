@@ -2116,6 +2116,35 @@
     return 'pet → [pet]';
   });
 
+  check('🐾 대결 — 동료가 늘면 공격력도 오르고 함께 달려듭니다', function () {
+    hp.state = hp.defaultState();
+    hp.state.onboarded = true;
+    var d0 = hp.duelPlayerDamage();
+    eq(d0, 22, '동료 없을 때 기본 공격력 (DUEL_BASE_DMG)');
+    hp.state.equip.pets = ['pet_lizard', 'pet_dog', 'pet_cat'];
+    var d3 = hp.duelPlayerDamage();
+    assert(d3 > d0, '동료가 공격력에 반영되지 않음');
+    hp.state.equip.pets = ['pet_lizard', 'pet_dog', 'pet_cat', 'pet_parrot', 'pet_turtle', 'pet_chicken', 'pet_panda'];
+    var d7 = hp.duelPlayerDamage();
+    assert(d7 - d0 <= 6, '동료 보정이 너무 큼 (' + (d7 - d0) + ')');
+    // 대결 문구에도 함께 달려든 동료 이름이 나옵니다
+    hp.state.equip = { pets: ['pet_lizard', 'pet_dog', 'pet_cat'], pet: 'pet_lizard', weapon: 'weapon_sword', haki: null, outfit: null, ship: null };
+    hp.setTestVoyage(true);
+    var d = hp.startDuel(hp.duelStageRival().id);
+    assert(d, '대결 시작 실패');
+    hp.answerDuel(d.questions[d.idx].answer);
+    hp.render();
+    var html = H.__els.view.innerHTML;
+    ['개코도마뱀', '강아지', '검은 고양이'].forEach(function (nm) {
+      assert(html.indexOf(nm) >= 0, nm + ' 가 대결 문구에 없음');
+    });
+    mustBeValid('<div>' + html + '</div>', '동료 3마리 대결');
+    hp.quitDuel();
+    hp.setTestVoyage(false);
+    hp.state = hp.defaultState();
+    return '기본 ' + d0 + ' → 3마리 ' + d3 + ' → 7마리 ' + d7;
+  });
+
   /* ---------- 마무리 ---------- */
   var head = '===== 한문 급수 대항해 자체 점검 =====\n';
   var body = R.notes.join('\n');

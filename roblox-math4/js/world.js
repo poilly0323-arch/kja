@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js';
+import * as THREE from './vendor/three.module.js?v=2';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -320,7 +320,7 @@ export function buildWorld(UNITS) {
       const color = PALETTE[(i + ui * 2) % PALETTE.length];
       let move = null;
       if (i === 8) move = { axis: 'x', amp: 2.2, speed: 0.9, phase: rnd() * 6.28 };
-      if (i === 12) move = { axis: 'y', amp: 0.9, speed: 1.1, phase: rnd() * 6.28 };
+      if (i === 12) move = { axis: 'y', amp: 0.55, speed: 1.1, phase: rnd() * 6.28 };
 
       addPlatform(origin.x + px, py, origin.z + pz, sx, sz, color, { move });
 

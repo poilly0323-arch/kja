@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js';
+import * as THREE from './vendor/three.module.js?v=2';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -170,149 +170,147 @@ function buildHair(style, m, head) {
     group.add(mesh);
     return mesh;
   };
+  const lock = (side, h = 0.5, w = 0.12, y = -0.05, z = 0) => {
+    const mesh = box(w, h, head.d * 0.92, m);
+    mesh.position.set(side * (hw + 0.035), y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const backPanel = (w, h, y, z = -hd - 0.05) => {
+    const mesh = box(w, h, 0.16, m);
+    mesh.position.set(0, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const fringe = (h = 0.2, w = head.w * 0.94, y = hh - 0.04) => {
+    const mesh = box(w, h, 0.14, m);
+    mesh.position.set(0, y, hd + 0.005);
+    group.add(mesh);
+    return mesh;
+  };
 
   if (style === 'spiky') {
-    cap(head.w + 0.06, 0.24, head.d + 0.06, hh - 0.02);
+    cap(head.w + 0.07, 0.26, head.d + 0.07, hh - 0.04);
+    fringe(0.18);
+    lock(-1, 0.3, 0.1, hh - 0.24);
+    lock(1, 0.3, 0.1, hh - 0.24);
     for (let i = 0; i < 7; i++) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 4), m);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.56, 4), m);
       const a = (i / 7) * Math.PI * 2;
-      spike.position.set(Math.cos(a) * hw * 0.62, hh + 0.24, Math.sin(a) * hd * 0.62);
-      spike.rotation.z = Math.cos(a) * 0.35;
-      spike.rotation.x = -Math.sin(a) * 0.35;
+      spike.position.set(Math.cos(a) * hw * 0.6, hh + 0.26, Math.sin(a) * hd * 0.62);
+      spike.rotation.z = Math.cos(a) * 0.4;
+      spike.rotation.x = -Math.sin(a) * 0.4;
       group.add(spike);
     }
-    const fringe = box(head.w * 0.9, 0.16, 0.1, m);
-    fringe.position.set(0, hh - 0.06, hd + 0.03);
-    group.add(fringe);
   } else if (style === 'flat') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.02);
-    const fringe = box(head.w + 0.02, 0.22, 0.12, m);
-    fringe.position.set(0, hh + 0.02, hd + 0.02);
-    group.add(fringe);
-    [-1, 1].forEach(s => {
-      const sideBurn = box(0.1, 0.36, head.d * 0.72, m);
-      sideBurn.position.set(s * (hw + 0.02), hh - 0.2, 0);
-      group.add(sideBurn);
-    });
+    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.03);
+    fringe(0.26, head.w * 0.98, hh - 0.02);
+    lock(-1, 0.46); lock(1, 0.46);
+    backPanel(head.w * 0.9, 0.4, -0.06);
   } else if (style === 'buzz') {
-    cap(head.w + 0.03, 0.14, head.d + 0.03, hh - 0.03);
+    cap(head.w + 0.05, 0.16, head.d + 0.05, hh - 0.05);
+    fringe(0.1, head.w * 0.9, hh - 0.02);
   } else if (style === 'cap') {
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(hw + 0.08, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), m);
-    dome.position.y = hh - 0.02;
-    dome.scale.y = 0.7;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(hw + 0.1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), m);
+    dome.position.y = hh - 0.05;
+    dome.scale.y = 0.78;
     group.add(dome);
-    const brim = box(head.w + 0.34, 0.08, 0.5, m);
-    brim.position.set(0, hh + 0.06, hd + 0.18);
+    const brim = box(head.w + 0.4, 0.09, 0.56, m);
+    brim.position.set(0, hh + 0.03, hd + 0.2);
     group.add(brim);
-    const button = box(0.12, 0.1, 0.12, m);
-    button.position.set(0, hh + 0.36, 0);
+    const button = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), m);
+    button.position.set(0, hh + 0.4, 0);
     group.add(button);
+    lock(-1, 0.22, 0.1, hh - 0.2);
+    lock(1, 0.22, 0.1, hh - 0.2);
   } else if (style === 'mohawk') {
-    cap(head.w + 0.04, 0.12, head.d + 0.04, hh - 0.04);
-    const fin = box(0.2, 0.5, head.d * 0.9, m);
-    fin.position.set(0, hh + 0.26, -0.02);
+    cap(head.w + 0.04, 0.12, head.d + 0.04, hh - 0.08);
+    const fin = box(0.26, 0.62, head.d * 0.92, m);
+    fin.position.set(0, hh + 0.3, -0.02);
     group.add(fin);
-    const tip = box(0.16, 0.24, head.d * 0.45, m);
-    tip.position.set(0, hh + 0.58, -0.06);
+    const tip = box(0.2, 0.3, head.d * 0.5, m);
+    tip.position.set(0, hh + 0.68, -0.08);
     group.add(tip);
   } else if (style === 'side') {
-    cap(head.w + 0.06, 0.26, head.d + 0.06, hh - 0.02);
-    const fringe = box(head.w * 0.62, 0.18, 0.12, m);
-    fringe.position.set(-0.12, hh + 0.06, hd + 0.02);
-    fringe.rotation.z = 0.22;
-    group.add(fringe);
-    const side = box(head.w * 0.5, 0.2, 0.1, m);
-    side.position.set(hw * 0.5, hh - 0.02, hd + 0.03);
-    group.add(side);
+    cap(head.w + 0.07, 0.28, head.d + 0.07, hh - 0.03);
+    const fr = box(head.w * 0.7, 0.2, 0.14, m);
+    fr.position.set(-0.12, hh + 0.02, hd + 0.005);
+    fr.rotation.z = 0.24;
+    group.add(fr);
+    lock(1, 0.4);
+    backPanel(head.w * 0.9, 0.34, -0.08);
   } else if (style === 'ponytail') {
-    cap(head.w + 0.07, 0.3, head.d + 0.07, hh - 0.02);
-    const fringe = box(head.w + 0.02, 0.2, 0.14, m);
-    fringe.position.set(0, hh + 0.02, hd + 0.01);
-    group.add(fringe);
-    const back = box(head.w * 0.94, 0.5, 0.2, m);
-    back.position.set(0, hh - 0.16, -hd - 0.08);
-    group.add(back);
+    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
+    fringe(0.22, head.w * 0.98, hh - 0.01);
+    lock(-1, 0.62, 0.13, -0.1);
+    lock(1, 0.62, 0.13, -0.1);
+    backPanel(head.w * 0.92, 0.42, -0.04);
     const pivot = new THREE.Group();
-    pivot.position.set(0, hh - 0.16, -hd - 0.12);
-    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), m);
+    pivot.position.set(0, hh - 0.06, -hd - 0.1);
+    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), m);
     pivot.add(tie);
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.05, 8), m);
-    tail.position.set(0, -0.55, -0.12);
-    tail.rotation.x = -0.22;
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 1.25, 9), m);
+    tail.position.set(0, -0.66, -0.12);
+    tail.rotation.x = -0.2;
     pivot.add(tail);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), m);
-    tip.position.set(0, -1.06, -0.24);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.19, 9, 7), m);
+    tip.position.set(0, -1.28, -0.25);
     pivot.add(tip);
     group.add(pivot);
-    sway.push({ obj: pivot, axis: 'x', base: 0, amp: 0.1 });
+    sway.push({ obj: pivot, axis: 'x', base: 0, amp: 0.12 });
   } else if (style === 'bob') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.01);
-    const fringe = box(head.w + 0.04, 0.24, 0.14, m);
-    fringe.position.set(0, hh - 0.02, hd + 0.01);
-    group.add(fringe);
-    [-1, 1].forEach(s => {
-      const side = box(0.14, head.h * 0.9, head.d * 0.98, m);
-      side.position.set(s * (hw + 0.03), -0.06, 0);
-      group.add(side);
-    });
-    const back = box(head.w + 0.04, head.h * 0.95, 0.16, m);
-    back.position.set(0, -0.06, -hd - 0.04);
-    group.add(back);
+    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.02);
+    fringe(0.26, head.w * 0.98, hh - 0.02);
+    lock(-1, 0.85, 0.14, -0.14);
+    lock(1, 0.85, 0.14, -0.14);
+    backPanel(head.w * 0.96, 0.8, -0.16);
   } else if (style === 'twintails') {
-    cap(head.w + 0.07, 0.3, head.d + 0.07, hh - 0.02);
-    const fringe = box(head.w + 0.02, 0.2, 0.14, m);
-    fringe.position.set(0, hh + 0.02, hd + 0.01);
-    group.add(fringe);
+    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
+    fringe(0.22, head.w * 0.98, hh - 0.01);
+    lock(-1, 0.4, 0.12, -0.05);
+    lock(1, 0.4, 0.12, -0.05);
+    backPanel(head.w * 0.8, 0.3, -0.02);
     [-1, 1].forEach(s => {
       const pivot = new THREE.Group();
-      pivot.position.set(s * (hw + 0.1), hh - 0.1, -0.04);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), m);
+      pivot.position.set(s * (hw + 0.12), hh - 0.18, -0.02);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), m);
       pivot.add(ball);
-      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.85, 8), m);
-      tail.position.set(s * 0.08, -0.48, 0);
-      tail.rotation.z = s * 0.28;
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.0, 9), m);
+      tail.position.set(s * 0.1, -0.58, 0);
+      tail.rotation.z = s * 0.22;
       pivot.add(tail);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), m);
+      tip.position.set(s * 0.21, -1.08, 0);
+      pivot.add(tip);
       group.add(pivot);
-      sway.push({ obj: pivot, axis: 'z', base: 0, amp: 0.12 });
+      sway.push({ obj: pivot, axis: 'z', base: 0, amp: 0.1 });
     });
   } else if (style === 'long') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.01);
-    const fringe = box(head.w + 0.03, 0.24, 0.14, m);
-    fringe.position.set(0, hh - 0.02, hd + 0.01);
-    group.add(fringe);
-    [-1, 1].forEach(s => {
-      const strand = box(0.16, 1.25, head.d * 0.9, m);
-      strand.position.set(s * (hw + 0.02), -0.55, -0.02);
-      group.add(strand);
-    });
-    const back = box(head.w + 0.06, 1.35, 0.2, m);
-    back.position.set(0, -0.55, -hd - 0.06);
-    group.add(back);
-    const pivot = new THREE.Group();
-    pivot.add(back);
-    sway.push({ obj: back, axis: 'x', base: 0, amp: 0.05 });
+    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
+    fringe(0.24, head.w * 0.98, hh - 0.01);
+    lock(-1, 1.25, 0.15, -0.4);
+    lock(1, 1.25, 0.15, -0.4);
+    const back = backPanel(head.w * 0.98, 1.3, -0.42);
+    sway.push({ obj: back, axis: 'x', base: 0, amp: 0.04 });
   } else if (style === 'buns') {
-    cap(head.w + 0.07, 0.28, head.d + 0.07, hh - 0.02);
-    const fringe = box(head.w + 0.02, 0.2, 0.14, m);
-    fringe.position.set(0, hh + 0.02, hd + 0.01);
-    group.add(fringe);
+    cap(head.w + 0.08, 0.28, head.d + 0.08, hh - 0.03);
+    fringe(0.2, head.w * 0.98, hh - 0.01);
     [-1, 1].forEach(s => {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), m);
-      bun.position.set(s * (hw - 0.06), hh + 0.3, -0.06);
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), m);
+      bun.position.set(s * (hw - 0.02), hh + 0.26, -0.06);
       group.add(bun);
     });
   } else if (style === 'wavy') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.01);
-    const fringe = box(head.w + 0.04, 0.24, 0.14, m);
-    fringe.position.set(0, hh - 0.04, hd + 0.01);
-    group.add(fringe);
+    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.02);
+    fringe(0.24, head.w * 0.98, hh - 0.02);
     [-1, 1].forEach(s => {
       for (let i = 0; i < 3; i++) {
-        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.27 - i * 0.04, 10, 8), m);
-        curl.position.set(s * (hw + 0.04), -0.05 - i * 0.42, -0.06 - i * 0.02);
+        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.03, 10, 8), m);
+        curl.position.set(s * (hw + 0.03), -0.08 - i * 0.44, -0.05 - i * 0.02);
         group.add(curl);
       }
     });
+    backPanel(head.w * 0.9, 1.0, -0.4);
   }
 
   return { group, sway };
@@ -420,7 +418,7 @@ export function createCharacter(look) {
   /* --- 팔 --- */
   const makeArm = (side) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * (P.torsoW / 2 + P.armW / 2 + 0.02), shoulderY, 0);
+    pivot.position.set(side * (P.torsoW / 2 + P.armW / 2 - 0.01), shoulderY, 0);
     const upper = box(P.armW, P.armH * 0.52, P.armD, mSkin);
     upper.position.y = -P.armH * 0.26;
     const lower = box(P.armW * 0.92, P.armH * 0.48, P.armD * 0.92, mSkin);
@@ -435,10 +433,10 @@ export function createCharacter(look) {
   let skirt = null;
   if (girl && look.skirt) {
     skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(P.waistW * 0.6, P.waistW * 0.98, 0.85, 12, 1, false),
+      new THREE.CylinderGeometry(P.waistW * 0.62, P.waistW * 0.86, 0.68, 14, 1, false),
       mat(look.pants || '#7c3aed')
     );
-    skirt.position.y = hipY - 0.12;
+    skirt.position.y = hipY - 0.04;
     group.add(skirt);
   }
 

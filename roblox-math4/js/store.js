@@ -42,7 +42,7 @@ export const defaultLook = (gender = 'male') => ({
   gender,
   skin: SKIN_TONES[1],
   hair: gender === 'female' ? 'ponytail' : 'spiky',
-  hairColor: HAIR_COLORS[0],
+  hairColor: gender === 'female' ? HAIR_COLORS[1] : HAIR_COLORS[0],
   shirt: SHIRT_COLORS[0],
   pants: gender === 'female' ? '#7c3aed' : PANTS_COLORS[0],
   face: 'smile',

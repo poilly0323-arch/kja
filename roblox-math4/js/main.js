@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=3';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=3';
-import { store, defaultLook } from './store.js?v=3';
-import { ui, josa } from './ui.js?v=3';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=3';
-import { createCharacter } from './character.js?v=3';
-import { buildWorld } from './world.js?v=3';
-import { createPlayer } from './player.js?v=3';
+import * as THREE from './vendor/three.module.js?v=4';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=4';
+import { store, defaultLook } from './store.js?v=4';
+import { ui, josa } from './ui.js?v=4';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=4';
+import { createCharacter } from './character.js?v=4';
+import { buildWorld } from './world.js?v=4';
+import { createPlayer } from './player.js?v=4';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();
@@ -19,7 +19,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#cdeaff', 170, 520);
+scene.fog = new THREE.Fog('#cdeaff', 135, 520);
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2800);
 camera.position.set(0, 14, 20);
@@ -840,9 +840,9 @@ function boot() {
   ui.hud();
   ui.setSound(store.sound);
   setMuted(!store.sound);
-  gotoStage(1, { quiet: true });
-  renderer.render(scene, camera);
   if (!store.hasProfile) {
+    gotoStage(1, { quiet: true });
+    renderer.render(scene, camera);
     ui.bootDone();
     ui.openSetup('first');
     frame();

@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=3';
+import * as THREE from './vendor/three.module.js?v=4';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -170,8 +170,8 @@ function buildHair(style, m, head) {
     group.add(mesh);
     return mesh;
   };
-  const lock = (side, h = 0.5, w = 0.12, y = -0.05, z = hd * 0.5) => {
-    const mesh = box(w, h, 0.34, m);
+  const lock = (side, h = 0.5, w = 0.09, y = -0.05, z = hd * 0.32) => {
+    const mesh = box(w, h, 0.26, m);
     mesh.position.set(side * (hw + 0.03), y, z);
     group.add(mesh);
     return mesh;
@@ -182,36 +182,36 @@ function buildHair(style, m, head) {
     group.add(mesh);
     return mesh;
   };
-  const fringe = (h = 0.2, w = head.w * 0.94, y = hh - 0.04) => {
-    const mesh = box(w, h, 0.14, m);
-    mesh.position.set(0, y, hd + 0.005);
+  const fringe = (h = 0.16, w = head.w * 0.92, y = hh + 0.04) => {
+    const mesh = box(w, h, 0.1, m);
+    mesh.position.set(0, y, hd - 0.01);
     group.add(mesh);
     return mesh;
   };
 
   if (style === 'spiky') {
-    cap(head.w + 0.07, 0.26, head.d + 0.07, hh - 0.04);
-    fringe(0.18);
-    lock(-1, 0.3, 0.1, hh - 0.24);
-    lock(1, 0.3, 0.1, hh - 0.24);
+    cap(head.w + 0.04, 0.2, head.d + 0.04, hh - 0.02);
+    fringe(0.14);
+    lock(-1, 0.28, 0.08, hh - 0.22);
+    lock(1, 0.28, 0.08, hh - 0.22);
     for (let i = 0; i < 7; i++) {
       const spike = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.56, 4), m);
       const a = (i / 7) * Math.PI * 2;
-      spike.position.set(Math.cos(a) * hw * 0.6, hh + 0.26, Math.sin(a) * hd * 0.62);
+      spike.position.set(Math.cos(a) * hw * 0.62, hh + 0.2, Math.sin(a) * hd * 0.64);
       spike.rotation.z = Math.cos(a) * 0.4;
       spike.rotation.x = -Math.sin(a) * 0.4;
       group.add(spike);
     }
   } else if (style === 'flat') {
-    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.03);
-    fringe(0.26, head.w * 0.98, hh - 0.02);
-    lock(-1, 0.46); lock(1, 0.46);
-    backPanel(head.w * 0.9, 0.4, -0.06);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.2, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.4); lock(1, 0.4);
+    backPanel(head.w * 0.92, 0.36, -0.06);
   } else if (style === 'buzz') {
     cap(head.w + 0.05, 0.16, head.d + 0.05, hh - 0.05);
     fringe(0.1, head.w * 0.9, hh - 0.02);
   } else if (style === 'cap') {
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(hw + 0.1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), m);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(hw + 0.08, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), m);
     dome.position.y = hh - 0.05;
     dome.scale.y = 0.78;
     group.add(dome);
@@ -232,19 +232,19 @@ function buildHair(style, m, head) {
     tip.position.set(0, hh + 0.68, -0.08);
     group.add(tip);
   } else if (style === 'side') {
-    cap(head.w + 0.07, 0.28, head.d + 0.07, hh - 0.03);
-    const fr = box(head.w * 0.7, 0.2, 0.14, m);
-    fr.position.set(-0.12, hh + 0.02, hd + 0.005);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.02);
+    const fr = box(head.w * 0.7, 0.16, 0.1, m);
+    fr.position.set(-0.1, hh + 0.08, hd - 0.01);
     fr.rotation.z = 0.24;
     group.add(fr);
     lock(1, 0.4);
     backPanel(head.w * 0.9, 0.34, -0.08);
   } else if (style === 'ponytail') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
-    fringe(0.22, head.w * 0.98, hh - 0.01);
-    lock(-1, 0.62, 0.13, -0.1);
-    lock(1, 0.62, 0.13, -0.1);
-    backPanel(head.w * 0.92, 0.42, -0.04);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.17, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.56, 0.09, -0.06);
+    lock(1, 0.56, 0.09, -0.06);
+    backPanel(head.w * 0.94, 0.4, -0.04);
     const pivot = new THREE.Group();
     pivot.position.set(0, hh - 0.12, -hd - 0.04);
     const tie = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), m);
@@ -259,17 +259,17 @@ function buildHair(style, m, head) {
     group.add(pivot);
     sway.push({ obj: pivot, axis: 'x', base: 0, amp: 0.12 });
   } else if (style === 'bob') {
-    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.02);
-    fringe(0.26, head.w * 0.98, hh - 0.02);
-    lock(-1, 0.85, 0.14, -0.14);
-    lock(1, 0.85, 0.14, -0.14);
-    backPanel(head.w * 0.96, 0.8, -0.16);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.19, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.78, 0.1, -0.12);
+    lock(1, 0.78, 0.1, -0.12);
+    backPanel(head.w * 0.97, 0.72, -0.14);
   } else if (style === 'twintails') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
-    fringe(0.22, head.w * 0.98, hh - 0.01);
-    lock(-1, 0.4, 0.12, -0.05);
-    lock(1, 0.4, 0.12, -0.05);
-    backPanel(head.w * 0.8, 0.3, -0.02);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.17, head.w * 0.98, hh + 0.06);
+    lock(-1, 0.36, 0.09, -0.04);
+    lock(1, 0.36, 0.09, -0.04);
+    backPanel(head.w * 0.84, 0.28, -0.02);
     [-1, 1].forEach(s => {
       const pivot = new THREE.Group();
       pivot.position.set(s * (hw + 0.12), hh - 0.18, -0.02);
@@ -286,23 +286,23 @@ function buildHair(style, m, head) {
       sway.push({ obj: pivot, axis: 'z', base: 0, amp: 0.1 });
     });
   } else if (style === 'long') {
-    cap(head.w + 0.08, 0.3, head.d + 0.08, hh - 0.03);
-    fringe(0.24, head.w * 0.98, hh - 0.01);
-    lock(-1, 1.25, 0.15, -0.4);
-    lock(1, 1.25, 0.15, -0.4);
-    const back = backPanel(head.w * 0.98, 1.3, -0.42);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.18, head.w * 0.98, hh + 0.06);
+    lock(-1, 1.15, 0.1, -0.36);
+    lock(1, 1.15, 0.1, -0.36);
+    const back = backPanel(head.w * 0.97, 1.2, -0.4);
     sway.push({ obj: back, axis: 'x', base: 0, amp: 0.04 });
   } else if (style === 'buns') {
-    cap(head.w + 0.08, 0.28, head.d + 0.08, hh - 0.03);
-    fringe(0.2, head.w * 0.98, hh - 0.01);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.17, head.w * 0.98, hh + 0.06);
     [-1, 1].forEach(s => {
       const bun = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), m);
       bun.position.set(s * (hw - 0.02), hh + 0.26, -0.06);
       group.add(bun);
     });
   } else if (style === 'wavy') {
-    cap(head.w + 0.09, 0.3, head.d + 0.09, hh - 0.02);
-    fringe(0.24, head.w * 0.98, hh - 0.02);
+    cap(head.w + 0.05, 0.22, head.d + 0.05, hh - 0.01);
+    fringe(0.18, head.w * 0.98, hh + 0.06);
     [-1, 1].forEach(s => {
       for (let i = 0; i < 3; i++) {
         const curl = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.03, 10, 8), m);
@@ -330,15 +330,15 @@ export function createCharacter(look) {
 
   /* --- 크기 --- */
   const P = girl
-    ? { legH: 1.45, legW: 0.56, legD: 0.66, legX: 0.29, torsoW: 1.36, waistW: 1.12, torsoD: 0.78, torsoH: 1.6, armW: 0.38, armD: 0.54, armH: 1.4, headW: 1.03, headH: 1.0, headD: 1.0 }
-    : { legH: 1.55, legW: 0.62, legD: 0.7, legX: 0.33, torsoW: 1.66, waistW: 1.4, torsoD: 0.82, torsoH: 1.55, armW: 0.47, armD: 0.62, armH: 1.55, headW: 1.08, headH: 1.02, headD: 1.02 };
+    ? { legH: 1.42, legW: 0.58, legD: 0.66, legX: 0.3, torsoW: 1.66, waistW: 1.32, torsoD: 0.8, torsoH: 1.66, armW: 0.42, armD: 0.56, armH: 1.5, headW: 0.92, headH: 0.88, headD: 0.9 }
+    : { legH: 1.5, legW: 0.64, legD: 0.7, legX: 0.34, torsoW: 1.9, waistW: 1.58, torsoD: 0.84, torsoH: 1.7, armW: 0.52, armD: 0.64, armH: 1.62, headW: 0.97, headH: 0.92, headD: 0.94 };
 
   const hipY = P.legH;
   const chestH = P.torsoH * 0.66;
   const waistH = P.torsoH * 0.34;
   const chestY = hipY + waistH + chestH / 2;
   const shoulderY = hipY + P.torsoH - 0.06;
-  const neckY = hipY + P.torsoH + 0.1;
+  const neckY = hipY + P.torsoH + 0.12;
   const headY = neckY + 0.1 + P.headH / 2;
 
   /* --- 다리 --- */
@@ -382,7 +382,7 @@ export function createCharacter(look) {
   }
 
   // 목
-  const neck = box(0.32, 0.24, 0.32, mSkin);
+  const neck = box(0.3, 0.26, 0.3, mSkin);
   neck.position.y = neckY;
   group.add(neck);
 
@@ -433,10 +433,10 @@ export function createCharacter(look) {
   let skirt = null;
   if (girl && look.skirt) {
     skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(P.waistW * 0.68, P.waistW * 0.82, 0.58, 14, 1, false),
+      new THREE.CylinderGeometry(P.waistW * 0.6, P.waistW * 0.74, 0.5, 14, 1, false),
       mat(look.pants || '#7c3aed')
     );
-    skirt.position.y = hipY + 0.02;
+    skirt.position.y = hipY + 0.0;
     group.add(skirt);
   }
 
@@ -640,8 +640,8 @@ export class CharacterStudio {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    this.camera.position.set(0, 2.8, 9.5);
-    this.camera.lookAt(0, 2.2, 0);
+    this.camera.position.set(0, 3.0, 10.2);
+    this.camera.lookAt(0, 2.35, 0);
 
     this.scene.add(new THREE.HemisphereLight('#eaf6ff', '#4b6b4f', 1.35));
     const key = new THREE.DirectionalLight('#fff8e1', 1.5);

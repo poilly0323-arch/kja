@@ -1248,6 +1248,8 @@ body::before {
   color: #77602f;
 }
 
+.meal-tip span { margin-right: 6px; }
+
 .season-box,
 .shop-box {
   margin-top: 14px;
@@ -1408,6 +1410,7 @@ body::before {
     grid-template-columns: repeat(4, 1fr);
     overflow: visible;
   }
+  .metrics-hint { display: none; }
   .issue-list { gap: 14px; }
 }
 

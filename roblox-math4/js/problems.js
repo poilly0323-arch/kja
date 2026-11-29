@@ -87,8 +87,9 @@ function lineGraph({ labels, values, unit = '', color = '#2f6fed' }) {
   g += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
   values.forEach((v, i) => {
     g += `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="5" fill="#ffffff" stroke="${color}" stroke-width="3.4"/>`;
-    const lift = i === 0 ? 16 : 13;
-    g += `<text x="${xAt(i)}" y="${yAt(v) - lift}" class="fv">${v}</text>`;
+    const lift = i === 0 ? 17 : 13;
+    const dx = i === 0 ? 7 : (i === values.length - 1 ? -7 : 0);
+    g += `<text x="${xAt(i) + dx}" y="${yAt(v) - lift}" class="fv">${v}</text>`;
     g += `<text x="${xAt(i)}" y="${T + ph + 24}" class="fx">${labels[i]}</text>`;
   });
   if (unit) g += `<text x="${L}" y="20" class="fun">단위: ${unit}</text>`;

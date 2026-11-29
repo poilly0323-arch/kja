@@ -1,12 +1,12 @@
 // 메인 — 3D 세상, HUD, 사용자·캐릭터, 퀴즈 진행, 단원 클리어/자동 이동
-import * as THREE from './vendor/three.module.js?v=15';
-import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=15';
-import { store, defaultLook } from './store.js?v=15';
-import { ui, josa } from './ui.js?v=15';
-import { sfx, setMuted, unlockAudio } from './audio.js?v=15';
-import { createCharacter } from './character.js?v=15';
-import { buildWorld } from './world.js?v=15';
-import { createPlayer } from './player.js?v=15';
+import * as THREE from './vendor/three.module.js?v=16';
+import { PROBLEMS, UNITS, PROBLEM_BY_ID, BY_UNIT } from './problems.js?v=16';
+import { store, defaultLook } from './store.js?v=16';
+import { ui, josa } from './ui.js?v=16';
+import { sfx, setMuted, unlockAudio } from './audio.js?v=16';
+import { createCharacter } from './character.js?v=16';
+import { buildWorld } from './world.js?v=16';
+import { createPlayer } from './player.js?v=16';
 
 /* ---------------------------------------------------------------- 기본 */
 store.load();

@@ -1,6 +1,6 @@
 // 로블록스 스타일 블록 캐릭터 — 남자/여자 체형, 머리·얼굴·옷·액세서리, 걷기 애니메이션
 // 그리고 모달 안에서 돌려 볼 수 있는 3D 미리보기(CharacterStudio).
-import * as THREE from './vendor/three.module.js?v=15';
+import * as THREE from './vendor/three.module.js?v=16';
 
 const SKIN_LIGHT = '#ffe3c6';
 const OUTLINE = '#1b2333';
@@ -554,7 +554,7 @@ export function createCharacter(look) {
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.5, 5), mat('#22c55e'));
   tail.position.set(0, 0.02, -0.42); tail.rotation.x = -1.2;
   pet.add(petBody, petHead, petEyeL, petEyeR, horn, wingL, wingR, tail);
-  pet.position.set((look.gender === 'female' ? 1.28 : 1.45), 2.5, 0.15);
+  pet.position.set((look.gender === 'female' ? 1.02 : 1.18), 2.55, 0.18);
   pet.scale.setScalar(1.15);
   pet.visible = false;
   group.add(pet);
@@ -612,8 +612,8 @@ export function createCharacter(look) {
       wings.children.forEach((w, i) => { w.rotation.y = (i === 0 ? 1 : -1) * flap; });
     }
     if (pet.visible) {
-      pet.position.y = 2.5 + Math.sin(time * 2.4) * 0.16;
-      pet.position.x = (gender === 'female' ? 1.28 : 1.45) + Math.cos(time * 1.1) * 0.18;
+      pet.position.y = 2.55 + Math.sin(time * 2.4) * 0.16;
+      pet.position.x = (gender === 'female' ? 1.02 : 1.18) + Math.cos(time * 1.1) * 0.14;
       pet.rotation.y = Math.sin(time * 1.3) * 0.4;
       wingL.rotation.z = 0.5 + Math.sin(time * 9) * 0.45;
       wingR.rotation.z = -0.5 - Math.sin(time * 9) * 0.45;

@@ -592,8 +592,10 @@
     return (t && (t.flag || t.emoji)) || '🌍';
   }
   function stageBadge(lang, age) {
+    var t = track(lang);
     var m = stageMeta(lang, age);
-    return flagOf(lang) + ' ' + ((m && m.label) || (age + '세'));
+    var region = (t && t.region) ? t.region + ' ' : '';
+    return flagOf(lang) + ' ' + region + ((m && m.label) || (age + '세'));
   }
 
   function missionCard() {

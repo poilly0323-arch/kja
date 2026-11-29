@@ -383,13 +383,13 @@
     var learn = view();
     ok(text(learn).indexOf('영어 학습') >= 0 && text(learn).indexOf('진아 · 0/24') >= 0, '학습 탭: 내 이름/진도');
     ok(count(learn, /class="stage-chip/g) === 6, '학습 탭: 연령 단계 6개');
-    ok(text(learn).indexOf('🇺🇸 7세') >= 0, '학습 탭: 단계 배지(🇺🇸 7세)');
+    ok(text(learn).indexOf('🇺🇸 미국 7세') >= 0, '학습 탭: 단계 배지(🇺🇸 미국 7세)');
     ok(count(learn, /lesson-item/g) === 4, '학습 탭: 7세 단계 레슨 4개');
     ok(text(learn).indexOf('알파벳') >= 0 || text(learn).indexOf('기초 인사') >= 0, '학습 탭: 7세 단원 표시');
 
     act('stage', { 'data-lang': 'en', 'data-age': '10' });
     ok(state().age.en === 10, '단계 바꾸기 저장(영어 10세)');
-    ok(text(view()).indexOf('🇺🇸 10세') >= 0, '단계 배지가 10세로 바뀜');
+    ok(text(view()).indexOf('🇺🇸 미국 10세') >= 0, '단계 배지가 10세로 바뀜');
     ok(count(view(), /lesson-item/g) === 4, '10세 단계 레슨 4개');
     ok(text(view()).indexOf('카페') >= 0 || text(view()).indexOf('비교') >= 0, '10세 단계에 여행·비교 레슨');
     act('stage', { 'data-lang': 'en', 'data-age': '12' });
@@ -398,7 +398,7 @@
 
     act('lang', { 'data-lang': 'ja' });
     ok(count(view(), /lesson-item/g) === 4, '학습 탭: 일본어 7세 레슨 4개');
-    ok(text(view()).indexOf('🇯🇵 7세') >= 0, '학습 탭: 일본어 단계 배지');
+    ok(text(view()).indexOf('🇯🇵 일본 7세') >= 0, '학습 탭: 일본어 단계 배지');
     act('stage', { 'data-lang': 'ja', 'data-age': '11' });
     ok(state().age.ja === 11, '단계 바꾸기 저장(일본어 11세)');
     act('stage', { 'data-lang': 'ja', 'data-age': '7' });

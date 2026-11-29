@@ -921,13 +921,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 1px solid #d8c096; border-left: 4px solid var(--t); color: var(--ink);
 }
 .ladder-row.pass {
-  opacity: .8;
-  background: linear-gradient(180deg, rgba(126, 226, 168, .24), rgba(126, 226, 168, .08));
+  opacity: .92;
+  background: linear-gradient(180deg, #dcf2e5, #eff9f3);
   border-color: #8fd3ad; border-left-color: #3f9a5a;
 }
 .ladder-row.now {
-  background: linear-gradient(180deg, rgba(242, 193, 78, .28), rgba(242, 193, 78, .08));
-  border-color: var(--gold); box-shadow: 0 6px 18px rgba(184, 137, 47, .22);
+  background: linear-gradient(180deg, #fdefc7, #fdf7e6);
+  border-color: var(--gold); box-shadow: 0 6px 18px rgba(184, 137, 47, .28);
 }
 .ladder-row.now.locked { background: linear-gradient(180deg, var(--parch), var(--parch2)); border-color: #d8c096; box-shadow: none; opacity: .94; }
 .ladder-row.future { opacity: .56; }

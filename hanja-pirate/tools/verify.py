@@ -93,14 +93,14 @@ def check_strokes(ctx) -> list:
 
 
 def check_index_html(root: pathlib.Path) -> list:
-    """index.html 이 새 파일을 ?v=33 로 불러오는지"""
+    """index.html 이 새 파일을 ?v=34 로 불러오는지"""
     html = (root / "index.html").read_text(encoding="utf-8")
     problems = []
-    if "hanja_strokes.js?v=33" not in html:
-        problems.append("index.html: hanja_strokes.js?v=33 없음")
+    if "hanja_strokes.js?v=34" not in html:
+        problems.append("index.html: hanja_strokes.js?v=34 없음")
     for name in ["styles.css", "hanja_data.js", "hanja_pics.js", "characters.js", "shop.js", "app.js"]:
-        if f"{name}?v=33" not in html:
-            problems.append(f"index.html: {name}?v=33 아님")
+        if f"{name}?v=34" not in html:
+            problems.append(f"index.html: {name}?v=34 아님")
     return problems
 
 

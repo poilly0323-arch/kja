@@ -655,8 +655,9 @@ h1, h2, h3, p { margin: 0; }
 .ocell:active { background: #EAD6B8; }
 .ocell .stone { width: 84%; height: 84%; flex: none; }
 .stone-last {
-  position: absolute; width: 26%; height: 26%; border-radius: 50%;
-  background: #FF6B8A; box-shadow: 0 0 0 1.5px #fff; pointer-events: none;
+  position: absolute; top: 10%; right: 10%; width: 24%; height: 24%; border-radius: 50%;
+  background: #FF5C7A; box-shadow: 0 0 0 1.5px #fff; pointer-events: none;
+  z-index: 2;
 }
 .stone-win {
   position: absolute; inset: 4%; border-radius: 50%;

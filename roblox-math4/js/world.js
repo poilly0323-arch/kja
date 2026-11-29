@@ -1,5 +1,5 @@
 // 3D 오비 월드 — 단원마다 발판 코스, 동전, 수학 문 3개, 체크포인트, 마지막 포털
-import * as THREE from './vendor/three.module.js?v=8';
+import * as THREE from './vendor/three.module.js?v=9';
 
 const PALETTE = ['#ff9f43', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ee5253', '#54a0ff', '#c8d6e5'];
 const FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -60,6 +60,30 @@ function coinTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  return t;
+}
+
+function cloudSeaTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 256);
+  const rnd = (() => { let a = 77; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })();
+  for (let i = 0; i < 42; i++) {
+    const x = rnd() * 256, y = rnd() * 256, r = 18 + rnd() * 46;
+    const grad = g.createRadialGradient(x, y, r * 0.2, x, y, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.6, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(4, 4);
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -195,28 +219,33 @@ export function buildWorld(UNITS) {
   }
 
   /* --- 구름 바다 (코스 아래를 덮어 하늘 위 오비처럼) --- */
+  const seaTex = cloudSeaTexture();
+  const sea = new THREE.Mesh(
+    new THREE.PlaneGeometry(2400, 2400),
+    new THREE.MeshLambertMaterial({ map: seaTex, transparent: true, depthWrite: false, emissive: '#eef7ff' })
+  );
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = -58;
+  root.add(sea);
+
   const seaMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#eaf5ff' });
   const rndSea = mulberry32(4242);
   const addCloudCluster = (cx, cy, cz, scale = 1) => {
     const cl = new THREE.Group();
     const n = 3 + Math.floor(rndSea() * 3);
     for (let j = 0; j < n; j++) {
-      const sc = (5 + rndSea() * 8) * scale;
+      const sc = (6 + rndSea() * 9) * scale;
       const m = new THREE.Mesh(cloudGeo, seaMat);
-      m.scale.set(sc * 1.5, sc * 0.66, sc);
-      m.position.set((rndSea() - 0.5) * 16 * scale, (rndSea() - 0.5) * 3.5, (rndSea() - 0.5) * 12 * scale);
+      m.scale.set(sc * 1.5, sc * 0.6, sc);
+      m.position.set((rndSea() - 0.5) * 18 * scale, (rndSea() - 0.5) * 4, (rndSea() - 0.5) * 14 * scale);
       cl.add(m);
     }
     cl.position.set(cx, cy, cz);
     root.add(cl);
   };
-  // 코스 앞쪽 아래 (카메라 바로 옆에는 두지 않아요)
-  for (let i = 0; i < 80; i++) {
-    addCloudCluster((rndSea() - 0.5) * 200, -20 - rndSea() * 26, -25 - rndSea() * 280, 0.9 + rndSea() * 0.5);
-  }
-  // 멀리 펼쳐진 구름 바다
-  for (let i = 0; i < 60; i++) {
-    addCloudCluster((rndSea() - 0.5) * 900, -18 - rndSea() * 46, -rndSea() * 950, 2.2 + rndSea());
+  // 구름 바다 위로 솟은 뭉게구름
+  for (let i = 0; i < 55; i++) {
+    addCloudCluster((rndSea() - 0.5) * 760, -48 - rndSea() * 22, -rndSea() * 900 + 40, 1.4 + rndSea() * 1.6);
   }
 
   /* --- 단원별 코스 --- */

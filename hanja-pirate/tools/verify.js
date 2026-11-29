@@ -1034,6 +1034,8 @@
     assert(card.indexOf('PASS 0/6') > 0, '진행 표시');
     assert(card.indexOf('도전장 펼치기') > 0, '도전 버튼 없음');
     assert(card.indexOf('나미') > 0, '1단계 상대 안내 없음');
+    assert(card.indexOf('나미나미') < 0, '상대 이름이 두 번 나옴');
+    assert(card.indexOf('나미와') > 0, '조사(와) 표시');
     mustBeValid('<div>' + card + '</div>', '해금 카드');
     var pick = hp.duelPickHTML();
     eq((pick.match(/data-act="duel-start"/g) || []).length, 1, '도전 버튼은 한 개');

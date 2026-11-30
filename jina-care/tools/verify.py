@@ -255,16 +255,16 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=10">' % f) in html, "index.html이 %s?v=10 로드" % f)
-    ok('styles.css?v=10' in html, "styles.css?v=10 캐시 버전")
+        ok(('<script src="%s?v=11">' % f) in html, "index.html이 %s?v=11 로드" % f)
+    ok('styles.css?v=11' in html, "styles.css?v=11 캐시 버전")
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok("kja-jina-care-v10" in sw, "sw.js 캐시 이름이 v10")
-    ok(all(("./" + f + "?v=10") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok("kja-jina-care-v11" in sw, "sw.js 캐시 이름이 v11")
+    ok(all(("./" + f + "?v=11") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
@@ -309,6 +309,78 @@ def main():
     ok(kids["n"] >= 10, "아이랑 데이트 항목 10개 이상", kids["n"])
     ok(sorted(kids["regions"]) == ["chuncheon", "nation", "seoul"], "춘천·강원 / 서울·경기 / 전국 모두 있음", kids["regions"])
     ok(kids["bad"] == [], "모든 항목에 대상·신청·시간·장소·공식 링크가 있음", kids["bad"])
+
+    print("\n── 오늘 먹은 음식 (칼로리 · 5점) ────────────────")
+    meals = j(ctx, "(function(){return {n:Content.MEALS.length,"
+                   "cats:Object.keys(Content.MEALS.reduce(function(a,f){a[f.cat]=1;return a;},{})),"
+                   "bad:Content.MEALS.filter(function(f){return !f.id||!f.name||!(f.kcal>=0)||!f.cat||!f.tags.length||"
+                   "!Content.MEAL_CATS.filter(function(c){return c[0]===f.cat;}).length;}).map(function(f){return f.id;}),"
+                   "ids:Object.keys(Content.MEALS.reduce(function(a,f){a[f.id]=1;return a;},{})).length,"
+                   "names:Object.keys(Content.MEALS.reduce(function(a,f){a[f.name]=1;return a;},{})).length,"
+                   "catList:Content.MEAL_CATS.map(function(c){return c[0];})};})()")
+    ok(meals["n"] >= 60, "음식 메뉴가 60가지 이상", meals["n"])
+    ok(meals["bad"] == [], "모든 메뉴에 이름·칼로리·분류·특징이 있음", meals["bad"])
+    ok(meals["ids"] == meals["n"] and meals["names"] == meals["n"], "메뉴 id와 이름이 겹치지 않음", [meals["ids"], meals["names"], meals["n"]])
+    ok(sorted(meals["cats"]) == ["drink", "fresh", "noodle", "rice", "side", "snack", "soup"],
+       "분류:  국·탕/밥/반잔/면/분식·간식/음료/과일·채소", meals["cats"])
+
+    kcal = j(ctx, "(function(){return {mi:Content.mealById('miyeokguk').kcal,sam:Content.mealById('samgyetang').kcal,"
+                  "kim:Content.mealById('kimchi-jjigae').kcal};})()")
+    ok(kcal == {"mi": 120, "sam": 900, "kim": 320}, "1인분 칼로리 (미역국 120 · 삼계탕 900 · 김치찌개 320)", kcal)
+
+    def fit(fid, sym):
+        return j(ctx, "Content.mealFit(Content.mealById(%s), %s)" % (json.dumps(fid), json.dumps(sym)))
+
+    none = {"gas": 0, "cold": 0, "joint": 0, "foot": 0, "mood": 3}
+    for fid, label in [("miyeokguk", "미역국"), ("samgyetang", "삼계탕"), ("doenjang-jjigae", "된장찌개"),
+                       ("sogogi-curry", "소고기카레"), ("jjin-goguma", "찐 고구마"), ("gyeranmari", "계란말이")]:
+        s = fit(fid, none)["score"]
+        ok(s >= 4, "%s은 소음인에게 4점 이상" % label, s)
+    for fid, label in [("ice-americano", "아이스 아메리카노"), ("naengmyeon", "냉면"), ("ramyeon", "라면"),
+                       ("tteokbokki", "떡볶이"), ("salad", "샐러드")]:
+        s = fit(fid, none)["score"]
+        ok(s <= 3, "%s은 3점 이하 (주의)" % label, s)
+
+    r = fit("miyeokguk", none)
+    ok("따뜻한 국물" in r["reason"], "미역국 점수 이유가 ‘따뜻한 국물’", r["reason"])
+    ok("가스" in fit("miyeokguk", {"gas": 3})["reason"], "가스가 심한 날엔 그 이유까지 짚어 줌", fit("miyeokguk", {"gas": 3})["reason"])
+
+    g0 = fit("kimchi-jjigae", {"gas": 0})["score"]
+    g1 = fit("kimchi-jjigae", {"gas": 2})["score"]
+    g3 = fit("kimchi-jjigae", {"gas": 4})["score"]
+    ok(g0 > g3 and g0 >= 4, "아랫배 가스가 심한 날엔 김치찌개 점수가 내려감", [g0, g1, g3])
+    ok(fit("salad", {"gas": 3})["score"] < fit("salad", {"gas": 0})["score"],
+       "가스가 차는 날엔 생채소 샐러드 점수가 더 내려감", [fit("salad", {"gas": 0})["score"], fit("salad", {"gas": 3})["score"]])
+    c0 = fit("ice-americano", {"cold": 0})["score"]
+    c3 = fit("ice-americano", {"cold": 3})["score"]
+    ok(c3 < c0 and c3 <= 2, "손발이 찬 날엔 아이스 아메리카노가 더 낮아짐", [c0, c3])
+    ok(fit("saenggang-cha", {"cold": 3})["score"] >= 4, "손발이 찬 날엔 따뜻한 챠가 4점 이상", fit("saenggang-cha", {"cold": 3})["score"])
+    ok(fit("hoe", {"foot": 3})["score"] < fit("hoe", {"foot": 0})["score"], "왼발이 아픈 날엔 회(푸린) 점수가 내려감",
+       [fit("hoe", {"foot": 0})["score"], fit("hoe", {"foot": 3})["score"]])
+
+    worst = {"gas": 4, "cold": 4, "joint": 4, "foot": 4, "mood": 0}
+    rng = j(ctx, "(function(){var bad=[];Content.MEALS.forEach(function(f){var s=Content.mealFit(f,%s).score;"
+                 "if(!(s>=1&&s<=5&&s===Math.round(s)))bad.push(f.id+'='+s);});return bad;})()" % json.dumps(worst))
+    ok(rng == [], "모든 메뉴의 점수가 1~5 정수 안 (가장 나쁘 컨디션에서도)", rng)
+
+    reasons = j(ctx, "(function(){var bad=[];Content.MEALS.forEach(function(f){var r=Content.mealFit(f,%s).reason;"
+                     "if(!r||r.length<20||r.indexOf('undefined')>=0||r.indexOf('NaN')>=0||r.indexOf('null')>=0)bad.push(f.id);});"
+                     "return bad;})()" % json.dumps(none))
+    ok(reasons == [], "모든 메뉴의 점수 이유가 빈값·undefined 없이 채워짐", reasons)
+
+    lv = j(ctx, "(function(){return [Content.mealLevel(5),Content.mealLevel(4),Content.mealLevel(3),Content.mealLevel(2),Content.mealLevel(1)];})()")
+    ok(lv == ["아주 잘 맞음", "잘 맞음", "무난", "조심", "오늘은 피하기"], "5점 척도 이름", lv)
+
+    tg = j(ctx, "(function(){return [Content.mealTags('아이스 라떼'),Content.mealTags('매운 김치찌개'),Content.mealTags('집밥')];})()")
+    ok("cold" in tg[0] and "dairy" in tg[0] and "caffeine" in tg[0], "이름만 적은 음식도 낱말로 층을 읽음 (아이스 라떼)", tg[0])
+    ok("spicy" in tg[1] and "soup" in tg[1], "‘매운 김치찌개’는 매운·국물로 읽음", tg[1])
+    ok(tg[2] == [], "생소한 이름은 층 없이 기본 3점으로", tg[2])
+
+    sr = j(ctx, "(function(){return {a:Content.mealSearch('국','soup').map(function(f){return f.name;}),"
+                 "b:Content.mealSearch('','drink').length,c:Content.mealByName('라면').id,"
+                 "d:Content.mealSearch('김치','all').length};})()")
+    ok("미역국" in sr["a"] and len(sr["a"]) >= 4, "메뉴 검색 (국·탕에서 ‘국’)", sr["a"][:4])
+    ok(sr["b"] >= 10 and sr["c"] == "ramyeon" and sr["d"] >= 2, "음료 10가지 이상 · 이름으로 바로 찾기", sr)
 
     print("\n── 뽀삐의 마음 상담 ─────────────────────────────")
     empt = j(ctx, "Content.counsel('', '', 1)")

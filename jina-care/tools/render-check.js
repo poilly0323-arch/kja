@@ -102,9 +102,8 @@
   var c2 = text(html('#poppi-counsel'));
   ok(c2.indexOf('오늘 10시에 연락이 오지 않았다') >= 0 && c2.indexOf('사실 ·') >= 0, '사실 1줄도 같이 짚어 줌', c2.slice(0, 90));
   ok(shim.el('#obj-feel').value === '연락이 없어서 서운하고 조급했다', '상담을 다시 그려도 입력칸에 적은 글이 그대로');
-  shim.click('chip', { 'data-t': '오늘 몫만 하면 된다' });
-  var c3 = text(html('#poppi-counsel'));
-  ok(c3 !== c2 && c3.indexOf('오늘 몫만 하면 된다') >= 0, '낱말 단추를 누르면 상담도 같이 갱신');
+  ok(html('#sec-duck').indexOf('class="chips"') < 0 && html('#sec-duck').indexOf('data-act="chip"') < 0,
+     '2) 덕담: 민트색 빠른 낱말 상자를 지움');
   shim.input('#obj-feel', '');
   shim.input('#obj-fact', '');
   app.paintCounsel();
@@ -279,6 +278,74 @@
   ok(app.store().checks[T].indexOf('water') >= 0, '건강 체크 저장');
   shim.input('[data-sym="gas"]', '3', { sym: 'gas' });
   ok(app.store().sym[T].gas === 3, '증상 기록 저장', app.store().sym[T].gas);
+
+  /* ── 🍽️ 오늘 먹은 음식 기록 (v11) ── */
+  shim.input('[data-sym="gas"]', '0', { sym: 'gas' });
+  shim.input('[data-sym="cold"]', '0', { sym: 'cold' });
+  var mh = html('#sec-health');
+  ok(mh.indexOf('오늘 먹은 음식 기록') >= 0, '건강: 음식 기록 칸이 있음');
+  ok(mh.indexOf('사진만으로 자동 판별이 필요하면 뽀삐 채팅에 사진을 보내 주세요') >= 0, '건강: 사진 자동 판별은 안 된다는 안내를 그대로 적음');
+  ok(mh.indexOf('accept="image/*"') >= 0 && mh.indexOf('capture="environment"') >= 0, '건강: 사진 찍기·첨부 입력(image/*, capture)');
+  ok(mh.indexOf('id="ml-q"') >= 0, '건강: 음식 메뉴 검색칸');
+  ok((mh.match(/data-act="meal-pick"/g) || []).length >= 12, '건강: 빠른 선택 음식 단추 12개 이상', (mh.match(/data-act="meal-pick"/g) || []).length);
+  ok(text(mh).indexOf('아침') >= 0 && text(mh).indexOf('간식') >= 0, '건강: 아침·점심·저녁·간식 고르기');
+
+  shim.input('#ml-q', '미역국');
+  ok(app.state.meal.pickId === 'miyeokguk', '이름을 치면 그 메뉴가 바로 골라짐', app.state.meal.pickId);
+  var f0 = app.mealFitNow();
+  ok(f0 && f0.score >= 4, '미역국은 소음인에게 4점 이상', f0 && f0.score);
+  ok(f0 && f0.reason.indexOf('따뜻한 국물') >= 0, '미역국 이유에 따뜻한 국물', f0 && f0.reason);
+  var pk = text(html('#ml-pick'));
+  ok(pk.indexOf('120 kcal') >= 0 && /\d\/5/.test(pk), '고른 메뉴의 칼로리와 5점이 보임', pk.slice(0, 70));
+
+  shim.click('meal-portion', { 'data-v': '1.5' });
+  ok(text(html('#ml-pick')).indexOf('180 kcal') >= 0, '1.5인분을 고르면 칼로리가 180kcal', text(html('#ml-pick')).slice(0, 60));
+
+  shim.input('#ml-q', '김치찌개');
+  var kg0 = app.mealFitNow().score;
+  shim.input('[data-sym="gas"]', '4', { sym: 'gas' });
+  var kg4 = app.mealFitNow().score;
+  ok(kg4 < kg0, '아랫배 가스가 심한 날엔 김치찌개 점수가 내려감', [kg0, kg4]);
+  ok(text(html('#ml-pick')).indexOf('가스') >= 0, '음식 칸이 오늘 가스 기록을 반영해 다시 그려짐', text(html('#ml-pick')).slice(0, 60));
+
+  shim.input('[data-sym="gas"]', '0', { sym: 'gas' });
+  shim.input('#ml-q', '아이스 아메리카노');
+  shim.input('[data-sym="cold"]', '0', { sym: 'cold' });
+  var cc0 = app.mealFitNow().score;
+  shim.input('[data-sym="cold"]', '3', { sym: 'cold' });
+  var cc3 = app.mealFitNow().score;
+  ok(cc3 < cc0 && cc3 <= 2, '손발이 찬 날엔 아이스 아메리카노 점수가 더 내려감', [cc0, cc3]);
+
+  shim.input('[data-sym="gas"]', '0', { sym: 'gas' });
+  shim.input('[data-sym="cold"]', '0', { sym: 'cold' });
+  shim.input('#ml-q', '미역국');
+  shim.click('meal-portion', { 'data-v': '1' });
+  shim.click('meal-type', { 'data-v': 'lunch' });
+  shim.click('meal-save');
+  var mlist = app.mealsOf(T);
+  ok(mlist.length === 1 && mlist[0].name === '미역국', '음식 기록이 저장됨', mlist.length);
+  ok(mlist[0].kcal === 120 && mlist[0].score >= 4 && mlist[0].mealType === 'lunch' && mlist[0].time,
+     '저장된 칼로리·점수·끼니·시각', mlist[0] && [mlist[0].kcal, mlist[0].score, mlist[0].mealType, mlist[0].time]);
+  ok(String(mlist[0].reason).indexOf('따뜻한 국물') >= 0, '저장된 이유가 함께 남음', mlist[0].reason);
+  var card1 = text(shim.el('#meal-card').innerHTML);
+  ok(card1.indexOf('120 kcal') >= 0, '오늘 총 섭취 칼로리와 평균 점수 표시', card1.slice(-70));
+  ok(card1.indexOf('미역국') >= 0 && card1.indexOf('점심') >= 0, '오늘 기록 목록에 남음');
+  ok(app.state.meal.pickId === null && app.state.meal.photo === null, '담은 뒤에는 고른 메뉴가 비워짐', app.state.meal.pickId);
+
+  shim.click('meal-del', { 'data-id': mlist[0].id });
+  ok(app.mealsOf(T).length === 0, '음식 기록 삭제');
+  ok(text(shim.el('#meal-card').innerHTML).indexOf('아직 없습니다') >= 0, '지우면 오늘 합계도 비워짐');
+
+  shim.input('#ml-q', '엄마표 잡곡밥');
+  ok(app.state.meal.pickId === null, '모르는 이름은 바로 고르지 않음', app.state.meal.pickId);
+  shim.click('meal-custom');
+  var cf = app.pickFood();
+  ok(cf && cf.custom && cf.name === '엄마표 잡곡밥' && cf.kcal === 300, '직접 입력은 이름 + 기본 300kcal', cf && [cf.name, cf.kcal]);
+  shim.input('#ml-kcal', '450');
+  shim.click('meal-save');
+  var cl = app.mealsOf(T);
+  ok(cl.length === 1 && cl[0].kcal === 450 && cl[0].score >= 1, '직접 적은 칼로리로 저장', cl[0] && cl[0].kcal);
+  ok(window.__errs.length === 0, '음식 기록을 다루는 동안 오류 없음', window.__errs);
   shim.input('#obj-fact', '연락이 오지 않았다');
   shim.input('#obj-feel', '서운했다');
   shim.click('obj-save');

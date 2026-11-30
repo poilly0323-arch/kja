@@ -21,7 +21,8 @@
     quoteIdx: null,
     periodOpen: false,
     form2: { type: 'me', date: TODAY, title: '', shift: '', time: '', note: '', remind: '30' },
-    weather: null, weatherState: 'loading'
+    weather: null, weatherState: 'loading',
+    meal: { type: defaultMealType(), query: '', pickId: null, customName: '', customKcal: '', portion: 1, photo: null, cat: 'all' }
   };
   var store = null;
   var timer = { id: null, running: false, endAt: 0, total: 0, set: 1 };
@@ -60,7 +61,7 @@
   /* ── 저장 ── */
   function defaults() {
     return {
-      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, notif: false,
+      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, notif: false,
       period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
       sched: {
         cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
@@ -78,7 +79,7 @@
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
     var base = defaults();
     if (raw && typeof raw === 'object') {
-      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
+      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
       if (typeof raw.notif === 'boolean') base.notif = raw.notif;
       if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
       if (raw.sched && Array.isArray(raw.sched.events)) {
@@ -87,11 +88,12 @@
     }
     return base;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
 
   function checksOf(iso) { return store.checks[iso] || []; }
   function symOf(iso) { return store.sym[iso] || { gas: 0, cold: 0, joint: 0, foot: 0, mood: 2 }; }
+  function mealsOf(iso) { return (store.meals && store.meals[iso]) || []; }
   function stretchOf(iso) { return store.stretch[iso] || []; }
   function objOf(iso) { return store.obj[iso] || { fact: '', feel: '' }; }
   function pauseOf(iso) { return store.pause[iso] || { steps: [], start: null, done: false }; }
@@ -285,9 +287,6 @@
       '<textarea id="obj-fact" class="note-area short" placeholder="예: 오늘 10시에 연락이 오지 않았다">' + esc(o.fact || '') + '</textarea>' +
       '<label class="flab" for="obj-feel">내 마음</label>' +
       '<textarea id="obj-feel" class="note-area short" placeholder="예: 서운하고 조급했다. 무시당한 것 같았다">' + esc(o.feel || '') + '</textarea>' +
-      '<div class="chips">' + C.CHIPS.map(function (c) {
-        return '<button data-act="chip" data-t="' + esc(c) + '">' + esc(c) + '</button>';
-      }).join('') + '</div>' +
       '<div class="btnrow"><button class="btn small" data-act="obj-save">오늘 기록 남기기</button>' +
       '<span class="tiny muted">이 기기에만 저장</span></div>' +
       '<div id="poppi-counsel" class="counsel-box">' + counselInner(o.feel, o.fact) + '</div>' +
@@ -402,6 +401,7 @@
       '<div id="hk-sym">' + symHtml() + '</div>' +
       '<div class="trend" id="hk-trend">' + trendHtml() + '</div></div>';
     html += stretchCard();
+    html += mealCard();
     html += dietCard();
     $('#sec-health').innerHTML = html;
     paintTimer();
@@ -490,6 +490,278 @@
       '<div class="meal"><b>저녁</b><span>' + esc(meal.d) + '</span></div>' +
       '<div class="meal"><b>간식</b><span>' + esc(meal.s) + '</span></div>' +
       '<div class="practice" style="margin-top:10px"><b>오늘의 팁</b>' + esc(tip) + '</div></div>';
+  }
+
+  /* ── 🍽️ 오늘 먹은 음식 기록 ────────────────────────────
+     사진은 첨부·미리보기용이고(픽셀 판별 없음), 메뉴를 고르면 칼로리와
+     소음인 체질·오늘 컨디션 5점을 바로 계산해 저장합니다. */
+  var MEAL_TYPES = [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']];
+  var MEAL_PORTIONS = [0.5, 1, 1.5];
+
+  function defaultMealType() {
+    var h = new Date().getHours();
+    return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack';
+  }
+  function mealTypeName(k) {
+    var r = MEAL_TYPES.filter(function (t) { return t[0] === k; })[0];
+    return r ? r[1] : '한 끼';
+  }
+  function hhmm() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function mealNote() {
+    return '사진을 첨부하고 메뉴를 고르면 칼로리와 체질·컨디션 5점 점수를 바로 계산해 드려요. ' +
+      '(사진만으로 자동 판별이 필요하면 뽀삐 채팅에 사진을 보내 주세요)';
+  }
+
+  function pickFood() {
+    var m = state.meal;
+    if (!m.pickId) return null;
+    if (m.pickId === 'custom') {
+      var nm = String(m.customName || m.query || '').trim() || '직접 넣은 음식';
+      var kc = +m.customKcal;
+      if (!(kc > 0)) kc = 300;
+      return { id: 'custom', name: nm, kcal: kc, cat: 'custom', tags: C.mealTags(nm), custom: true };
+    }
+    return C.mealById(m.pickId);
+  }
+  function mealFitNow() {
+    var f = pickFood();
+    return f ? C.mealFit(f, symOf(TODAY)) : null;
+  }
+  function mealSum() {
+    var list = mealsOf(TODAY), kcal = 0, sc = 0;
+    list.forEach(function (e) { kcal += (+e.kcal || 0); sc += (+e.score || 0); });
+    return { n: list.length, kcal: kcal, avg: list.length ? Math.round(sc / list.length * 10) / 10 : 0 };
+  }
+  function mealCondLine() {
+    var s = symOf(TODAY);
+    return '오늘 컨디션 반영 · 가스 ' + (s.gas || 0) + ' · 냉증 ' + (s.cold || 0) +
+      ' · 관절 ' + (s.joint || 0) + ' · 왼발 ' + (s.foot || 0);
+  }
+
+  function mealCard() {
+    return '<div class="card meal-log" id="meal-card">' + mealInner() + '</div>';
+  }
+  function mealInner() {
+    var m = state.meal;
+    return '<div class="sel-head"><h4>🍽️ 오늘 먹은 음식 기록</h4>' +
+      '<span class="chip line">체질 · 오늘 컨디션 5점</span></div>' +
+      '<p class="tiny muted">' + esc(mealNote()) + '</p>' +
+      '<div class="ml-photo">' +
+      '<label class="btn small ghost ml-shot" for="ml-file">📷 사진 찍기 / 첨부</label>' +
+      '<input type="file" id="ml-file" class="ml-file" accept="image/*" capture="environment">' +
+      '<div class="ml-thumb" id="ml-thumb">' + mealThumb() + '</div></div>' +
+      '<div class="filters small" style="margin:9px 0 2px">' + MEAL_TYPES.map(function (t) {
+        return '<button data-act="meal-type" data-v="' + t[0] + '" class="' + (m.type === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+      }).join('') + '</div>' +
+      '<input class="tin" id="ml-q" placeholder="음식 메뉴 검색 (예: 미역국, 김치찌개)" value="' + esc(m.query) + '">' +
+      '<div class="filters small ml-cats">' + C.MEAL_CATS.map(function (c) {
+        return '<button data-act="meal-cat" data-v="' + c[0] + '" class="' + (m.cat === c[0] ? 'on' : '') + '">' + c[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="ml-results" id="ml-results">' + mealResults() + '</div>' +
+      '<div class="ml-pick" id="ml-pick">' + mealPick() + '</div>' +
+      '<div class="btnrow"><button class="btn small" data-act="meal-save">＋ 오늘 기록에 담기</button>' +
+      '<span class="tiny muted">이 기기에만 저장</span></div>' +
+      '<div class="ml-sum" id="ml-sum">' + mealSumHtml() + '</div>' +
+      '<div class="ml-list" id="ml-list">' + mealListHtml() + '</div>';
+  }
+
+  function mealThumb() {
+    var m = state.meal;
+    if (!m.photo) return '<span class="tiny muted">사진은 선택이에요. 붙이면 기록에 함께 남습니다.</span>';
+    return '<img class="ml-img" src="' + esc(m.photo) + '" alt="첨부한 음식 사진">' +
+      '<button class="ml-x" data-act="meal-photo-clear" aria-label="사진 빼기">✕</button>';
+  }
+
+  function mealResults() {
+    var m = state.meal;
+    var list = C.mealSearch(m.query, m.cat).slice(0, 18);
+    var chips = list.map(function (f) {
+      return '<button class="ml-food' + (m.pickId === f.id ? ' on' : '') + '" data-act="meal-pick" data-id="' + f.id + '">' +
+        '<span>' + esc(f.name) + '</span><i>' + f.kcal + '</i></button>';
+    }).join('');
+    var custom = '<button class="ml-food custom' + (m.pickId === 'custom' ? ' on' : '') + '" data-act="meal-custom">' +
+      '<span>‘' + esc(String(m.query || '').trim() || '직접 입력') + '’ 직접 넣기</span><i>kcal 직접</i></button>';
+    return (chips || '<p class="tiny muted">맞는 메뉴가 없어요. 직접 넣기로 이름과 칼로리를 적어 주세요.</p>') + custom;
+  }
+
+  function mealLiveHtml() {
+    var f = pickFood();
+    if (!f) return '';
+    var fit = C.mealFit(f, symOf(TODAY));
+    var portion = state.meal.portion || 1;
+    var kcal = Math.round(f.kcal * portion);
+    var tone = fit.score >= 4 ? '' : fit.score >= 3 ? 'gold' : 'rose';
+    return '<div class="ml-score"><span class="chip ' + tone + '">' + kcal + ' kcal</span>' +
+      '<span class="ml-score-num">' + fit.score + '/5</span>' + dots(fit.score) +
+      '<span class="ml-score-lab">' + esc(fit.level) + '</span></div>' +
+      '<p class="ml-reason">' + esc(fit.reason) + '</p>';
+  }
+
+  function mealPick() {
+    var m = state.meal, f = pickFood();
+    if (!f) {
+      return '<p class="tiny muted">메뉴를 고르면 칼로리와 5점 점수가 여기에 나옵니다.</p>' +
+        '<p class="tiny muted">' + esc(mealCondLine()) + '</p>';
+    }
+    var portion = m.portion || 1;
+    var inner = '<div class="ml-pick-top"><b>' + esc(f.name) + '</b>' +
+      (f.custom ? '<span class="chip line">직접 입력</span>' : '<span class="tiny muted">1인분 ' + f.kcal + ' kcal</span>') + '</div>' +
+      '<div class="filters small" style="margin:4px 0 2px">' + MEAL_PORTIONS.map(function (p) {
+        return '<button data-act="meal-portion" data-v="' + p + '" class="' + (portion === p ? 'on' : '') + '">' +
+          (p === 1 ? '1인분' : p + 'x') + '</button>';
+      }).join('') + '</div>' +
+      '<div id="ml-live">' + mealLiveHtml() + '</div>' +
+      '<p class="tiny muted">' + esc(mealCondLine()) + '</p>';
+    if (f.custom) {
+      inner += '<div class="ml-custom"><label class="tiny muted" for="ml-kcal">1인분 칼로리 (모르면 비워 두세요 · 300kcal로 계산)</label>' +
+        '<input class="tin" id="ml-kcal" type="number" min="0" step="10" inputmode="numeric" placeholder="300" value="' + esc(m.customKcal) + '"></div>';
+    }
+    return inner;
+  }
+
+  function mealSumHtml() {
+    var s = mealSum();
+    if (!s.n) return '<p class="tiny muted">오늘 기록이 아직 없습니다. 위에서 메뉴를 골라 담아 보세요.</p>';
+    return '<div class="ml-sum-row"><span>오늘 <b>' + s.n + '끼</b></span>' +
+      '<span>총 <b>' + s.kcal + ' kcal</b></span>' +
+      '<span>평균 궁합 ' + dots(s.avg) + ' <b>' + s.avg + '/5</b></span></div>';
+  }
+
+  function mealListHtml() {
+    var list = mealsOf(TODAY).slice().sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+    if (!list.length) return '';
+    return '<div class="tiny muted" style="margin:10px 0 2px">오늘 기록</div>' + list.map(function (e) {
+      return '<div class="ml-entry">' +
+        (e.photo ? '<img class="ml-eimg" src="' + esc(e.photo) + '" alt="">' : '<span class="ml-eico">🍽️</span>') +
+        '<div class="ml-ebody"><div class="ml-etop"><b>' + esc(e.name) + '</b>' +
+        '<span class="chip line">' + esc(mealTypeName(e.mealType)) + '</span>' +
+        '<span class="tiny muted">' + esc(e.time) + '</span></div>' +
+        '<div class="ml-ekcal">' + (e.portion && e.portion !== 1 ? e.portion + 'x · ' : '') + (+e.kcal || 0) +
+        ' kcal · ' + dots(+e.score) + ' <b>' + (+e.score || 0) + '/5</b></div>' +
+        '<p class="ml-ereason">' + esc(e.reason) + '</p></div>' +
+        '<button class="ml-x" data-act="meal-del" data-id="' + esc(e.id) + '" aria-label="기록 지우기">✕</button></div>';
+    }).join('');
+  }
+
+  function paintMealBox() {
+    var box = $('#meal-card');
+    if (box) box.innerHTML = mealInner();
+  }
+  function paintMealResults() { var el = $('#ml-results'); if (el) el.innerHTML = mealResults(); }
+  function paintMealPick() { var el = $('#ml-pick'); if (el) el.innerHTML = mealPick(); }
+  function paintMealLive() { var el = $('#ml-live'); if (el) el.innerHTML = mealLiveHtml(); }
+
+  function onMealType(v) { state.meal.type = v; paintMealBox(); }
+  function onMealCat(v) { state.meal.cat = v; paintMealBox(); }
+  function onMealPortion(p) { state.meal.portion = p; paintMealPick(); }
+  function onMealPick(id) { state.meal.pickId = id; paintMealResults(); paintMealPick(); }
+  function onMealCustom() {
+    var m = state.meal;
+    m.pickId = 'custom';
+    m.customName = String(m.query || '').trim();
+    paintMealResults();
+    paintMealPick();
+    toast('이름과 칼로리를 확인하고 담아 주세요');
+  }
+  function onMealQuery(v) {
+    var m = state.meal;
+    m.query = v;
+    var exact = C.mealByName(v);
+    if (exact) m.pickId = exact.id;
+    else if (m.pickId && m.pickId !== 'custom') m.pickId = null;
+    if (m.pickId === 'custom') m.customName = String(v || '').trim();
+    paintMealResults();
+    paintMealPick();
+  }
+
+  /* 사진 — 이름에서 음식 낱말을 찾아 메뉴를 미리 골라 줍니다 (픽셀 판별 아님) */
+  function guessFoodFromName(name) {
+    var s = String(name || '');
+    if (!s) return null;
+    for (var i = 0; i < C.MEALS.length; i++) {
+      var f = C.MEALS[i];
+      if (s.indexOf(f.name.replace(/\s+/g, '')) >= 0 || s.indexOf(f.name) >= 0) return f;
+    }
+    return null;
+  }
+  function shrinkImage(img) {
+    try {
+      var maxW = 480;
+      var w = img.width || maxW, h = img.height || maxW;
+      var r = Math.min(1, maxW / w);
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * r));
+      cv.height = Math.max(1, Math.round(h * r));
+      var g = cv.getContext && cv.getContext('2d');
+      if (!g) return '';
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', 0.72);
+    } catch (e) { return ''; }
+  }
+  function onMealFile(input) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var hit = guessFoodFromName(file.name);
+    if (hit) {
+      state.meal.pickId = hit.id;
+      state.meal.query = hit.name;
+    }
+    var take = function (dataUrl) {
+      state.meal.photo = dataUrl || null;
+      paintMealBox();
+      if (hit) toast('사진 이름에서 ‘' + hit.name + '’을(를) 찾아 점수를 계산했어요');
+      else toast('사진을 붙였습니다. 메뉴를 골라 주세요');
+    };
+    if (typeof FileReader === 'undefined') { take(null); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      var raw = String(fr.result || '');
+      if (typeof Image === 'undefined') { take(raw); return; }
+      var img = new Image();
+      img.onload = function () { take(shrinkImage(img) || raw); };
+      img.onerror = function () { take(raw); };
+      img.src = raw;
+    };
+    try { fr.readAsDataURL(file); } catch (e) { take(null); }
+  }
+
+  function onMealSave() {
+    var f = pickFood();
+    if (!f) { toast('먹은 음식을 먼저 골라 주세요'); return; }
+    var fit = C.mealFit(f, symOf(TODAY));
+    var portion = state.meal.portion || 1;
+    var entry = {
+      id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
+      time: hhmm(), mealType: state.meal.type, name: f.name, portion: portion,
+      kcal: Math.round(f.kcal * portion), score: fit.score, reason: fit.reason,
+      tags: f.tags || [], photo: state.meal.photo || null
+    };
+    var list = mealsOf(TODAY).slice();
+    list.push(entry);
+    store.meals[TODAY] = list;
+    var kept = save();
+    if (!kept && entry.photo) {
+      entry.photo = null;
+      kept = save();
+      toast('사진은 저장 공간이 모자라 빼고, 기록은 담았습니다');
+    } else if (!kept) {
+      toast('이 브라우저에는 저장하지 못했습니다');
+    } else {
+      toast(f.name + ' · ' + entry.kcal + 'kcal · ' + fit.score + '/5 담았습니다');
+    }
+    state.meal = { type: state.meal.type, query: '', pickId: null, customName: '', customKcal: '', portion: 1, photo: null, cat: state.meal.cat };
+    paintMealBox();
+  }
+
+  function onMealDel(id) {
+    if (!confirm('이 음식 기록을 지울까요?')) return;
+    store.meals[TODAY] = mealsOf(TODAY).filter(function (e) { return e.id !== id; });
+    save();
+    paintMealBox();
+    toast('기록을 지웠습니다');
   }
 
   /* ── 스트레칭 타이머 ── */
@@ -1073,6 +1345,7 @@
     var el = $('#sv-' + id);
     if (el) el.textContent = val + ' · ' + (val === 0 ? s.low : val >= 4 ? s.high : '중간');
     paintTrend();
+    paintMealPick();
   }
   function onMood(v) {
     var s = symOf(TODAY);
@@ -1080,6 +1353,7 @@
     store.sym[TODAY] = s;
     save();
     $$('.moods button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === v); });
+    paintMealPick();
     toast('오늘 기분을 남겼습니다');
   }
   function onAddPeriod() {
@@ -1154,17 +1428,6 @@
       onCheck(t.getAttribute('data-id'));
     } else if (act === 'mood') {
       onMood(+t.getAttribute('data-v'));
-    } else if (act === 'chip') {
-      var ta = $('#obj-feel');
-      if (ta) {
-        var add = t.getAttribute('data-t');
-        ta.value = ta.value ? ta.value.replace(/\s+$/, '') + ' / ' + add : add;
-        var o = objOf(TODAY);
-        o.feel = ta.value;
-        store.obj[TODAY] = o;
-        saveSoon();
-        paintCounsel();
-      }
     } else if (act === 'obj-save') {
       var factEl = $('#obj-fact'), feelEl = $('#obj-feel');
       store.obj[TODAY] = { fact: factEl ? factEl.value : '', feel: feelEl ? feelEl.value : '' };
@@ -1186,6 +1449,23 @@
       startTimer();
     } else if (act === 'st-stop') {
       stopTimer();
+    } else if (act === 'meal-type') {
+      onMealType(t.getAttribute('data-v'));
+    } else if (act === 'meal-cat') {
+      onMealCat(t.getAttribute('data-v'));
+    } else if (act === 'meal-pick') {
+      onMealPick(t.getAttribute('data-id'));
+    } else if (act === 'meal-custom') {
+      onMealCustom();
+    } else if (act === 'meal-portion') {
+      onMealPortion(+t.getAttribute('data-v'));
+    } else if (act === 'meal-save') {
+      onMealSave();
+    } else if (act === 'meal-del') {
+      onMealDel(t.getAttribute('data-id'));
+    } else if (act === 'meal-photo-clear') {
+      state.meal.photo = null;
+      paintMealBox();
     } else if (act === 'sched-filter') {
       state.schedFilter = t.getAttribute('data-v');
       if (state.schedFilter === 'period') state.periodOpen = true;
@@ -1320,7 +1600,16 @@
       state.form2.time = el.value;
     } else if (el.id === 'sc-note') {
       state.form2.note = el.value;
+    } else if (el.id === 'ml-q') {
+      onMealQuery(el.value);
+    } else if (el.id === 'ml-kcal') {
+      state.meal.customKcal = el.value;
+      paintMealLive();
     }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e && e.target && e.target.id === 'ml-file') onMealFile(e.target);
   });
 
   /* ── 메뉴(탭) 전환 ─────────────────────────────────
@@ -1401,6 +1690,7 @@
     state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
     tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
+    pickFood: pickFood, mealFitNow: mealFitNow, mealSum: mealSum, mealsOf: mealsOf,
     rerender: function () {
       renderTop(); renderFortune(); renderDuck(); renderHealth();
       renderWeather(); renderSchedule(); renderKids(); renderReminders();

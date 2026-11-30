@@ -902,6 +902,249 @@
     }
   ];
 
+  /* ── 🍽️ 오늘 먹은 음식 — 메뉴 도감 & 체질·오늘 컨디션 5점 ──────────
+     정적 앱이라 사진 픽셀에서 메뉴를 알아내지는 않습니다. 대신 메뉴를 고르면
+     소음인 체질(손발 냉증·아랫배 가스·관절·왼발)과 오늘 몸 기록으로 5점을 셉니다. */
+  var MEAL_CATS = [
+    ['all', '전체'], ['soup', '국·탕'], ['rice', '밥'], ['side', '반찬·고기'],
+    ['noodle', '면'], ['snack', '분식·간식'], ['drink', '음료'], ['fresh', '과일·채소']
+  ];
+
+  var MEALS = [
+    /* 국·탕 */
+    { id: 'kimchi-jjigae', name: '김치찌개', kcal: 320, cat: 'soup', tags: ['warm', 'soup', 'spicy', 'fermented', 'protein'] },
+    { id: 'doenjang-jjigae', name: '된장찌개', kcal: 190, cat: 'soup', tags: ['warm', 'soup', 'fermented'] },
+    { id: 'miyeokguk', name: '미역국', kcal: 120, cat: 'soup', tags: ['warm', 'soup', 'seaweed', 'protein'] },
+    { id: 'sogogi-muguk', name: '소고기무국', kcal: 210, cat: 'soup', tags: ['warm', 'soup', 'protein'] },
+    { id: 'sundubu-jjigae', name: '순두부찌개', kcal: 260, cat: 'soup', tags: ['warm', 'soup', 'spicy', 'protein'] },
+    { id: 'kongnamul-gukbap', name: '콩나물국밥', kcal: 480, cat: 'soup', tags: ['warm', 'soup', 'rice', 'veg'] },
+    { id: 'dakgomtang', name: '닭곰탕', kcal: 380, cat: 'soup', tags: ['warm', 'soup', 'protein'] },
+    { id: 'galbitang', name: '갈비탕', kcal: 450, cat: 'soup', tags: ['warm', 'soup', 'protein', 'greasy'] },
+    { id: 'samgyetang', name: '삼계탕', kcal: 900, cat: 'soup', tags: ['warm', 'soup', 'protein'] },
+    { id: 'yukgaejang', name: '육개장', kcal: 400, cat: 'soup', tags: ['warm', 'soup', 'spicy', 'protein'] },
+    { id: 'gyeran-guk', name: '계란국', kcal: 90, cat: 'soup', tags: ['warm', 'soup', 'egg', 'protein'] },
+    { id: 'bukeot-guk', name: '북엇국', kcal: 130, cat: 'soup', tags: ['warm', 'soup', 'protein'] },
+    { id: 'tteokguk', name: '떡국', kcal: 480, cat: 'soup', tags: ['warm', 'soup', 'rice', 'egg'] },
+    { id: 'chueotang', name: '추어탕', kcal: 350, cat: 'soup', tags: ['warm', 'soup', 'protein'] },
+    { id: 'gamjatang', name: '감자탕', kcal: 500, cat: 'soup', tags: ['warm', 'soup', 'protein', 'spicy', 'greasy'] },
+    /* 밥 */
+    { id: 'ssal-bap', name: '흰쌀밥', kcal: 310, cat: 'rice', tags: ['rice'] },
+    { id: 'japgok-bap', name: '잡곡밥', kcal: 290, cat: 'rice', tags: ['rice', 'veg'] },
+    { id: 'bibimbap', name: '비빔밥', kcal: 600, cat: 'rice', tags: ['rice', 'veg', 'spicy'] },
+    { id: 'gimbap', name: '김밥', kcal: 480, cat: 'rice', tags: ['rice', 'veg', 'egg'] },
+    { id: 'bokkeum-bap', name: '볶음밥', kcal: 620, cat: 'rice', tags: ['rice', 'egg', 'greasy'] },
+    { id: 'sogogi-curry', name: '소고기카레', kcal: 650, cat: 'rice', tags: ['rice', 'protein', 'warm'] },
+    { id: 'omurice', name: '오므라이스', kcal: 700, cat: 'rice', tags: ['rice', 'egg', 'greasy', 'sweet'] },
+    { id: 'jeonbok-juk', name: '전복죽', kcal: 300, cat: 'rice', tags: ['warm', 'rice', 'protein'] },
+    { id: 'yachae-juk', name: '야채죽', kcal: 250, cat: 'rice', tags: ['warm', 'rice', 'veg'] },
+    { id: 'chamchi-mayo', name: '참치마요덮밥', kcal: 700, cat: 'rice', tags: ['rice', 'protein', 'greasy', 'dairy'] },
+    /* 반찬·고기 */
+    { id: 'jeyuk-bokkeum', name: '제육볶음', kcal: 520, cat: 'side', tags: ['protein', 'spicy', 'greasy'] },
+    { id: 'bulgogi', name: '불고기', kcal: 480, cat: 'side', tags: ['protein', 'sweet'] },
+    { id: 'gyeranmari', name: '계란말이', kcal: 220, cat: 'side', tags: ['egg', 'protein', 'warm'] },
+    { id: 'gyeran-jjim', name: '계란찜', kcal: 150, cat: 'side', tags: ['egg', 'protein', 'warm'] },
+    { id: 'dakgaseumsal', name: '닭가슴살', kcal: 165, cat: 'side', tags: ['protein', 'warm'] },
+    { id: 'samgyeopsal', name: '삼겹살', kcal: 700, cat: 'side', tags: ['protein', 'greasy'] },
+    { id: 'dubu-kimchi', name: '두부김치', kcal: 280, cat: 'side', tags: ['protein', 'fermented', 'spicy'] },
+    { id: 'dubu-buchim', name: '두부부침', kcal: 180, cat: 'side', tags: ['protein', 'greasy'] },
+    { id: 'myeolchi-bokkeum', name: '멸치볶음', kcal: 110, cat: 'side', tags: ['protein', 'salty', 'purine'] },
+    { id: 'sigeumchi-namul', name: '시금치나물', kcal: 45, cat: 'side', tags: ['veg'] },
+    { id: 'kongjaban', name: '콩자반', kcal: 130, cat: 'side', tags: ['protein', 'salty', 'sweet'] },
+    { id: 'jangjorim', name: '장조림', kcal: 180, cat: 'side', tags: ['protein', 'salty'] },
+    { id: 'saengseon-gui', name: '생선구이', kcal: 250, cat: 'side', tags: ['protein', 'salty'] },
+    { id: 'jogae-jjim', name: '조개찜', kcal: 150, cat: 'side', tags: ['protein', 'purine'] },
+    { id: 'saewoo-bokkeum', name: '새우볶음', kcal: 180, cat: 'side', tags: ['protein', 'purine', 'greasy'] },
+    { id: 'japchae', name: '잡채', kcal: 420, cat: 'side', tags: ['wheat', 'sweet', 'greasy'] },
+    { id: 'salad', name: '샐러드', kcal: 90, cat: 'side', tags: ['raw', 'veg', 'cold'] },
+    { id: 'kimchi', name: '김치', kcal: 20, cat: 'side', tags: ['fermented', 'spicy'] },
+    { id: 'buchu-jeon', name: '부추전', kcal: 260, cat: 'side', tags: ['fried', 'veg', 'wheat'] },
+    { id: 'aehobak-bokkeum', name: '애호박볶음', kcal: 70, cat: 'side', tags: ['veg', 'greasy'] },
+    { id: 'gamja-jorim', name: '감자조림', kcal: 120, cat: 'side', tags: ['veg', 'sweet', 'salty'] },
+    { id: 'eomuk-bokkeum', name: '어묵볶음', kcal: 160, cat: 'side', tags: ['protein', 'salty', 'sweet'] },
+    /* 면 */
+    { id: 'ramyeon', name: '라면', kcal: 500, cat: 'noodle', tags: ['wheat', 'spicy', 'greasy'] },
+    { id: 'kalguksu', name: '칼국수', kcal: 450, cat: 'noodle', tags: ['wheat', 'warm', 'soup'] },
+    { id: 'janchi-guksu', name: '잔치국수', kcal: 400, cat: 'noodle', tags: ['wheat', 'warm', 'soup'] },
+    { id: 'myeolchi-guksu', name: '멸치국수', kcal: 380, cat: 'noodle', tags: ['wheat', 'warm', 'soup', 'purine'] },
+    { id: 'naengmyeon', name: '냉면', kcal: 550, cat: 'noodle', tags: ['wheat', 'cold'] },
+    { id: 'bibim-guksu', name: '비빔국수', kcal: 480, cat: 'noodle', tags: ['wheat', 'cold', 'spicy', 'sweet'] },
+    { id: 'jjajangmyeon', name: '짜장면', kcal: 700, cat: 'noodle', tags: ['wheat', 'greasy', 'sweet'] },
+    { id: 'udon', name: '우동', kcal: 460, cat: 'noodle', tags: ['wheat', 'warm', 'soup'] },
+    { id: 'pasta', name: '파스타', kcal: 600, cat: 'noodle', tags: ['wheat', 'dairy', 'greasy'] },
+    { id: 'jjolmyeon', name: '쫄면', kcal: 520, cat: 'noodle', tags: ['wheat', 'cold', 'spicy', 'sweet'] },
+    { id: 'makguksu', name: '막국수', kcal: 450, cat: 'noodle', tags: ['wheat', 'cold', 'spicy'] },
+    /* 분식·간식 */
+    { id: 'tteokbokki', name: '떡볶이', kcal: 480, cat: 'snack', tags: ['spicy', 'wheat', 'sweet'] },
+    { id: 'sundae', name: '순대', kcal: 430, cat: 'snack', tags: ['protein', 'greasy', 'purine'] },
+    { id: 'twigim', name: '모둠튀김', kcal: 350, cat: 'snack', tags: ['fried', 'wheat'] },
+    { id: 'chicken', name: '치킨', kcal: 800, cat: 'snack', tags: ['protein', 'fried'] },
+    { id: 'pizza', name: '피자', kcal: 720, cat: 'snack', tags: ['wheat', 'dairy', 'greasy'] },
+    { id: 'hamburger', name: '햄버거', kcal: 550, cat: 'snack', tags: ['wheat', 'protein', 'greasy'] },
+    { id: 'kimchi-jeon', name: '김치전', kcal: 300, cat: 'snack', tags: ['fried', 'wheat', 'spicy'] },
+    { id: 'bungeoppang', name: '붕어빵', kcal: 250, cat: 'snack', tags: ['wheat', 'sweet'] },
+    { id: 'hotteok', name: '호떡', kcal: 300, cat: 'snack', tags: ['wheat', 'sweet', 'greasy'] },
+    { id: 'mandu', name: '만두', kcal: 400, cat: 'snack', tags: ['wheat', 'protein', 'greasy'] },
+    { id: 'hotdog', name: '핫도그', kcal: 380, cat: 'snack', tags: ['wheat', 'protein', 'fried'] },
+    { id: 'icecream', name: '아이스크림', kcal: 200, cat: 'snack', tags: ['dairy', 'cold', 'sweet'] },
+    /* 음료 */
+    { id: 'ice-americano', name: '아이스 아메리카노', kcal: 10, cat: 'drink', tags: ['cold', 'caffeine'] },
+    { id: 'hot-americano', name: '따뜻한 아메리카노', kcal: 5, cat: 'drink', tags: ['warm', 'caffeine'] },
+    { id: 'saenggang-cha', name: '생강차', kcal: 60, cat: 'drink', tags: ['warm'] },
+    { id: 'daechu-cha', name: '대추차', kcal: 90, cat: 'drink', tags: ['warm', 'sweet'] },
+    { id: 'gyepi-cha', name: '계피차', kcal: 50, cat: 'drink', tags: ['warm'] },
+    { id: 'yuja-cha', name: '유자차', kcal: 110, cat: 'drink', tags: ['warm', 'sweet'] },
+    { id: 'uyu', name: '우유', kcal: 130, cat: 'drink', tags: ['dairy', 'cold'] },
+    { id: 'yogurt', name: '요거트', kcal: 120, cat: 'drink', tags: ['dairy', 'cold', 'protein'] },
+    { id: 'soda', name: '탄산음료', kcal: 120, cat: 'drink', tags: ['cold', 'sweet'] },
+    { id: 'sikhye', name: '식혜', kcal: 130, cat: 'drink', tags: ['cold', 'sweet', 'rice'] },
+    { id: 'warm-water', name: '미지근한 물', kcal: 0, cat: 'drink', tags: ['warm'] },
+    { id: 'ion-drink', name: '이온음료', kcal: 90, cat: 'drink', tags: ['cold', 'sweet'] },
+    { id: 'duyu', name: '두유', kcal: 120, cat: 'drink', tags: ['protein', 'warm'] },
+    /* 과일·채소 */
+    { id: 'banana', name: '바나나', kcal: 90, cat: 'fresh', tags: ['fruit'] },
+    { id: 'apple', name: '사과', kcal: 95, cat: 'fresh', tags: ['fruit', 'raw', 'cold'] },
+    { id: 'gyul', name: '귤', kcal: 50, cat: 'fresh', tags: ['fruit', 'cold'] },
+    { id: 'jjin-goguma', name: '찐 고구마', kcal: 130, cat: 'fresh', tags: ['warm', 'veg', 'sweet'] },
+    { id: 'salmeun-gamja', name: '삶은 감자', kcal: 110, cat: 'fresh', tags: ['warm', 'veg'] },
+    { id: 'danhobak', name: '단호박', kcal: 60, cat: 'fresh', tags: ['warm', 'veg', 'sweet'] },
+    { id: 'salmeun-bam', name: '삶은 밤', kcal: 80, cat: 'fresh', tags: ['warm'] },
+    { id: 'tomato', name: '방울토마토', kcal: 30, cat: 'fresh', tags: ['raw', 'veg', 'cold'] },
+    { id: 'oi', name: '오이', kcal: 15, cat: 'fresh', tags: ['raw', 'veg', 'cold'] },
+    { id: 'hoe', name: '모둠회', kcal: 250, cat: 'fresh', tags: ['raw', 'protein', 'cold', 'purine'] },
+    { id: 'chobap', name: '초밥', kcal: 500, cat: 'fresh', tags: ['rice', 'raw', 'protein', 'cold'] },
+    { id: 'chamchi-can', name: '참치캔', kcal: 130, cat: 'fresh', tags: ['protein', 'salty'] }
+  ];
+
+  var MEAL_BY_ID = {}, MEAL_BY_NAME = {};
+  MEALS.forEach(function (f) { MEAL_BY_ID[f.id] = f; MEAL_BY_NAME[f.name] = f; });
+
+  function mealById(id) { return MEAL_BY_ID[id] || null; }
+  function mealByName(n) { return MEAL_BY_NAME[String(n == null ? '' : n).trim()] || null; }
+  function mealSearch(q, cat) {
+    var s = String(q == null ? '' : q).trim();
+    return MEALS.filter(function (f) {
+      if (cat && cat !== 'all' && f.cat !== cat) return false;
+      return !s || f.name.indexOf(s) >= 0;
+    });
+  }
+
+  /* 이름만 적은 음식(직접 입력)에서 재료 느낌을 읽어 냅니다 */
+  function mealTags(name) {
+    var s = String(name || ''), t = [];
+    function add(k, words) {
+      for (var i = 0; i < words.length; i++) {
+        if (s.indexOf(words[i]) >= 0) { if (t.indexOf(k) < 0) t.push(k); return; }
+      }
+    }
+    add('cold', ['아이스', '얼음', '냉면', '냉국', '냉', '시원한', '차가운']);
+    add('warm', ['따뜻', '뜨거', '미지근', '국물']);
+    add('soup', ['국', '탕', '찌개', '죽', '스프']);
+    add('wheat', ['면', '국수', '빵', '라면', '파스타', '밀가루', '떡', '만두']);
+    add('spicy', ['매운', '김치', '고추', '떡볶이', '제육', '짬뽕', '양념', '찌개']);
+    add('fried', ['튀김', '치킨', '프라이', '돈가스']);
+    add('greasy', ['볶음', '기름', '삼겹', '갈비', '곱창', '라면']);
+    add('dairy', ['우유', '치즈', '요거트', '크림', '라떼']);
+    add('caffeine', ['커피', '아메리카노', '라떼', '녹차', '홍차', '콜라']);
+    add('sweet', ['케이크', '초콜릿', '사탕', '달콤', '꿀', '설탕', '붕어빵', '호떡']);
+    add('fruit', ['사과', '바나나', '귤', '딸기', '포도', '과일']);
+    add('raw', ['샐러드', '생채', '회', '생과일']);
+    add('fermented', ['김치', '된장', '청국장', '젓갈', '장아찌']);
+    add('purine', ['조개', '새우', '오징어', '멸치', '육회', '내장']);
+    add('protein', ['고기', '닭', '소고기', '돼지', '계란', '달걀', '두부', '생선']);
+    add('veg', ['채소', '나물', '야채', '버섯']);
+    add('alcohol', ['맥주', '소주', '술']);
+    return t;
+  }
+
+  var MEAL_BASE = [
+    ['warm', 1], ['soup', 0.5], ['seaweed', 0.6], ['protein', 0.5], ['egg', 0.25],
+    ['veg', 0.5], ['rice', 0], ['fruit', 0],
+    ['cold', -0.75], ['spicy', -0.75], ['greasy', -0.75], ['fried', -1.25],
+    ['dairy', -1], ['wheat', -0.5], ['caffeine', -0.75], ['sweet', -0.5],
+    ['salty', -0.5], ['fermented', -0.25], ['raw', -0.5], ['alcohol', -2]
+  ];
+  var MEAL_GAS = ['cold', 'raw', 'spicy', 'fried', 'dairy', 'wheat', 'fermented', 'sweet'];
+  var MEAL_COLD = ['cold', 'caffeine', 'raw', 'fruit'];
+
+  function mealLevel(score) {
+    return score >= 5 ? '아주 잘 맞음' : score >= 4 ? '잘 맞음' : score >= 3 ? '무난' : score >= 2 ? '조심' : '오늘은 피하기';
+  }
+
+  function mealReason(score, tags, sym, cat) {
+    function has(t) { return tags.indexOf(t) >= 0; }
+    var fit;
+    if (score >= 4 && has('soup') && (has('warm') || has('seaweed'))) fit = '소음인에게 잘 맞는 따뜻한 국물이에요.';
+    else if (score >= 4 && cat === 'drink' && has('warm')) fit = '따뜻한 차·음료라 속과 손발을 데워 줘요.';
+    else if (score >= 4 && has('warm')) fit = '따뜻하게 익힌 음식이라 소음인 몸에 부담이 적어요.';
+    else if (score >= 4 && has('protein')) fit = '단백질이 든 든든한 한 끼예요.';
+    else if (score >= 4 && has('veg')) fit = '익힌 채소라 가스를 덜 만들고 소화가 편해요.';
+    else if (score >= 4) fit = '오늘 몸에 잘 맞는 편이에요.';
+    else if (score === 3) fit = '먹을 수 있지만 오늘은 조금 살펴야 하는 음식이에요.';
+    else fit = '오늘 몸에는 부담이 되는 음식이에요.';
+
+    var bad = '';
+    if (score <= 3) {
+      if (has('raw') && has('protein')) bad = '익히지 않은 음식이라 속이 차고 예민해질 수 있어요.';
+      else if (has('raw') && !has('soup')) bad = '생채소는 씹는 공기가 많아 가스를 만들 수 있어요.';
+      else if (has('cold')) bad = '찬 음식이라 아랫배를 차게 만들 수 있어요.';
+      else if (has('spicy')) bad = '매운 양념이 아랫배를 예민하게 할 수 있어요.';
+      else if (has('fried') || has('greasy')) bad = '기름기가 많아 소화가 느려질 수 있어요.';
+      else if (has('dairy')) bad = '유제품은 가스의 흔한 원인이에요.';
+      else if (has('wheat')) bad = '밀가루 음식은 가스가 차기 쉬워요.';
+      else if (has('caffeine')) bad = '카페인은 공복에 부담이 될 수 있어요.';
+      else if (has('sweet')) bad = '단맛이 많으면 속이 부글거릴 수 있어요.';
+    }
+
+    var today;
+    if (sym.gas >= 2) today = '오늘 아랫배 가스 점수가 높으니 건더기 위주로 천천히 드세요.';
+    else if (sym.cold >= 2) today = '오늘 손발이 차니 데워서 미지근한 물과 함께 드세요.';
+    else if (sym.joint >= 2) today = '오늘 관절이 뻣뻣하니 기름진 것은 줄이고 단백질로 채우세요.';
+    else if (sym.foot >= 2) today = '오늘 왼발이 아프니 짠 것과 푸린 많은 음식은 피하세요.';
+    else today = score >= 4 ? '오늘 몸 기록도 잔잔해 잘 맞습니다.' : '오늘 몸 기록은 잔잔하지만 양은 조금 줄여 드세요.';
+
+    return (bad || fit) + ' ' + today;
+  }
+
+  /* 소음인 체질 + 오늘 몸 기록(symOf)으로 5점 만점 궁합을 셉니다 */
+  function mealFit(food, sym) {
+    sym = sym || {};
+    var gas = +sym.gas || 0, cold = +sym.cold || 0, joint = +sym.joint || 0, foot = +sym.foot || 0;
+    var mood = sym.mood == null ? 2 : (+sym.mood || 0);
+    var tags = (food && food.tags) ? food.tags : [];
+    function has(t) { return tags.indexOf(t) >= 0; }
+    var score = 3;
+    MEAL_BASE.forEach(function (b) { if (has(b[0])) score += b[1]; });
+
+    if (gas >= 2) {
+      var gp = 0;
+      MEAL_GAS.forEach(function (t) { if (has(t)) gp -= 0.75; });
+      score += Math.max(-2.25, gp);
+    }
+    if (cold >= 2) {
+      var cp = 0;
+      MEAL_COLD.forEach(function (t) { if (has(t)) cp -= 0.75; });
+      score += Math.max(-1.5, cp);
+      if (has('warm')) score += 0.5;
+    }
+    if (joint >= 2) {
+      if (has('fried') || has('greasy')) score -= 0.5;
+      if (has('protein')) score += 0.25;
+    }
+    if (foot >= 2) {
+      if (has('purine')) score -= 1;
+      if (has('salty')) score -= 0.5;
+      if (has('alcohol')) score -= 1;
+    }
+    if (mood <= 1 && (has('warm') || has('soup'))) score += 0.5;
+
+    score = Math.round(Math.max(1, Math.min(5, score)));
+    return {
+      score: score, level: mealLevel(score),
+      reason: mealReason(score, tags, { gas: gas, cold: cold, joint: joint, foot: foot }, (food && food.cat) || ''),
+      tags: tags
+    };
+  }
+
   G.Content = {
     TG: TG, GROUP_OF: GROUP_OF, REL: REL, DUCK: DUCK, DUCK_ORDER: DUCK_ORDER, QUOTES: QUOTES,
     GROUP_HINT: GROUP_HINT, CHIPS: CHIPS, WEEK: WEEK, WEEK_LINES: WEEK_LINES, MONTH: MONTH,
@@ -909,6 +1152,8 @@
     OUTFIT: OUTFIT, SHORT: SHORT,
     KIDS: KIDS, KIDS_REGIONS: KIDS_REGIONS,
     LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE, MENTAL_ANCHOR: MENTAL_ANCHOR,
-    COUNSEL: COUNSEL, COUNSEL_ORDER: COUNSEL_ORDER, COUNSEL_TAIL: COUNSEL_TAIL, counsel: counsel
+    COUNSEL: COUNSEL, COUNSEL_ORDER: COUNSEL_ORDER, COUNSEL_TAIL: COUNSEL_TAIL, counsel: counsel,
+    MEALS: MEALS, MEAL_CATS: MEAL_CATS, mealById: mealById, mealByName: mealByName,
+    mealSearch: mealSearch, mealTags: mealTags, mealFit: mealFit, mealLevel: mealLevel
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

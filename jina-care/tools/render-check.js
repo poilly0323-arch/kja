@@ -74,6 +74,22 @@
   ok(['丙','寅','辛','卯','壬','辰'].every(function (c) { return natHtml.indexOf(c) >= 0; }), '명식에 丙寅·辛卯·壬辰 글자가 모두 있음');
   shim.click('toggle-natal');
   ok(text(html('#sec-fortune')).indexOf('1986.3.23') < 0, '다시 누르면 사주 명식 닫힘');
+
+  /* ── ✨ 오늘의 긍정 확언 ── */
+  var fh = html('#sec-fortune'), ft = text(fh);
+  ok(ft.indexOf('오늘의 긍정 확언') >= 0, '1) 운세 맨 위에 오늘의 긍정 확언');
+  ok(fh.indexOf('id="affirm-card"') >= 0 && fh.indexOf('id="affirm-card"') < fh.indexOf('class="seg"'),
+     '1) 확언 카드가 오늘/금주/월 전환 단추보다 위에 있음');
+  var exp = Content.affirmOf(Fortune.daily(app.natal, T).seed).text;
+  ok(ft.indexOf(exp) >= 0, '1) 오늘 날짜로 고른 확언이 그대로 나옴', exp);
+  ok(ft.indexOf('소리 내어 읽어') >= 0, '1) 확언 카드에 읽기 안내 한 줄');
+  var seeds = [];
+  for (var di = 0; di < 5; di++) {
+    var iso = Fortune.isoOf(new Date(2026, 10, 30 + di));
+    seeds.push(Content.affirmOf(Fortune.daily(app.natal, iso).seed).index);
+  }
+  ok(seeds.filter(function (v, i) { return seeds.indexOf(v) === i; }).length >= 4,
+     '1) 날짜가 바뀌면 확언도 바뀜 (5일 중 4가지 이상)', seeds);
   ok(text(html('#sec-duck')).indexOf('자기객관화 질문') >= 0, '2) 덕담 구역: 자기객관화 질문');
   ok(text(html('#sec-duck')).indexOf('사실 1줄') >= 0, '2) 덕담 구역: 사실/마음 기록');
   ok(text(html('#sec-duck')).indexOf('10분 멈춤') >= 0, '2) 덕담 구역: 10분 멈춤');

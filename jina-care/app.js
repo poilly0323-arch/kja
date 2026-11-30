@@ -146,6 +146,7 @@
   function renderFortune() {
     var d = F.daily(NATAL, TODAY);
     var html = head(1, '오늘의 운세', md(TODAY));
+    html += affirmCard(d.seed);
     html += '<div class="seg" role="tablist">' +
       [['day', '오늘의 운세'], ['week', '금주 운세'], ['month', '월 운세']].map(function (x) {
         return '<button data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + x[1] + '</button>';
@@ -156,6 +157,16 @@
       (state.showNatal ? '내 사주 명식 닫기 ▲' : '🪪 내 사주 명식 보기') + '</button></div>';
     if (state.showNatal) html += natalCard();
     $('#sec-fortune').innerHTML = html;
+  }
+
+  /* ✨ 오늘의 긍정 확언 — 날짜 seed로 고르므로 하루마다 자동으로 바뀝니다 */
+  function affirmCard(seed) {
+    var a = C.affirmOf(seed);
+    if (!a.text) return '';
+    return '<div class="card affirm" id="affirm-card">' +
+      '<div class="af-kicker">✨ 오늘의 긍정 확언</div>' +
+      '<p class="af-text">' + esc(a.text) + '</p>' +
+      '<p class="af-sub">하루 한 번, 소리 내어 읽어 보세요</p></div>';
   }
 
   function dayCard(d) {

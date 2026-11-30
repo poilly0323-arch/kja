@@ -1145,6 +1145,42 @@
     };
   }
 
+  /* ── 오늘의 긍정 확언 — 날짜(seed)로 하루에 하나씩 바뀝니다 ──────────
+     운에 휘둘리지 않고 내 손으로 하루를 채우는 쪽에 서는 문장만 모았습니다. */
+  var AFFIRMATIONS = [
+    '나는 오늘의 운에 흔들리지 않고, 내 선택과 손으로 하루를 단단히 채운다.',
+    '나는 남의 시선과 인정보다 내 마음의 평온을 먼저 지킨다.',
+    '나는 조급해하지 않고, 지금 내가 할 수 있는 한 가지를 차분히 해낸다.',
+    '나는 내 몸의 신호를 다정히 살피고, 오늘도 나를 잘 돌본다.',
+    '나는 말을 아끼고, 해야 할 일을 조용히 끝까지 해낸다.',
+    '나는 결과보다 오늘 내가 지킨 태도를 믿는다.',
+    '나는 남과 견주지 않고 내 속도로 한 걸음씩 간다.',
+    '나는 힘들어도 내 감정을 알아차리고, 판단은 한 박자 뒤로 미룬다.',
+    '나는 따뜻한 사람이고, 그 따뜻함을 먼저 나에게 쓴다.',
+    '나는 오늘 먹고 자고 움직이는 작은 일을 소홀히 하지 않는다.',
+    '나는 가족에게 다정하고, 그 다정함을 서두르지 않는다.',
+    '나는 결정을 남에게 미루지 않고, 내 기준으로 고른다.',
+    '나는 잘 안 되는 일 앞에서도 나를 탓하기보다 다음 한 걸음을 찾는다.',
+    '나는 숨을 고르고, 지금 이 순간에 발을 붙인다.',
+    '나는 유혹 앞에서 “잠깐”이라고 말할 힘이 있다.',
+    '나는 꼼꼼하게 하되, 완벽하지 않아도 된다는 것을 안다.',
+    '나는 나의 하루를 기록하고, 그 기록으로 나를 객관적으로 본다.',
+    '나는 서운한 마음을 품고도 사실과 감정을 나눠 말할 수 있다.',
+    '나는 오늘 한 가지는 어제보다 낫게 해본다.',
+    '나는 아플 때 쉬고, 괜찮을 때 움직이는 법을 안다.',
+    '나는 누가 알아주지 않아도 내가 한 일의 무게를 안다.',
+    '나는 빨리 가려다 길을 잃지 않는다.',
+    '나는 오늘 나에게 부드럽게 말하는 사람이 된다.',
+    '나는 내 몫을 다하고, 나머지는 내려놓는다.'
+  ];
+
+  function affirmOf(seed) {
+    var n = AFFIRMATIONS.length;
+    if (!n) return { index: 0, text: '' };
+    var i = ((Math.abs(seed | 0) % n) + n) % n;
+    return { index: i, text: AFFIRMATIONS[i] };
+  }
+
   G.Content = {
     TG: TG, GROUP_OF: GROUP_OF, REL: REL, DUCK: DUCK, DUCK_ORDER: DUCK_ORDER, QUOTES: QUOTES,
     GROUP_HINT: GROUP_HINT, CHIPS: CHIPS, WEEK: WEEK, WEEK_LINES: WEEK_LINES, MONTH: MONTH,
@@ -1154,6 +1190,7 @@
     LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE, MENTAL_ANCHOR: MENTAL_ANCHOR,
     COUNSEL: COUNSEL, COUNSEL_ORDER: COUNSEL_ORDER, COUNSEL_TAIL: COUNSEL_TAIL, counsel: counsel,
     MEALS: MEALS, MEAL_CATS: MEAL_CATS, mealById: mealById, mealByName: mealByName,
-    mealSearch: mealSearch, mealTags: mealTags, mealFit: mealFit, mealLevel: mealLevel
+    mealSearch: mealSearch, mealTags: mealTags, mealFit: mealFit, mealLevel: mealLevel,
+    AFFIRMATIONS: AFFIRMATIONS, affirmOf: affirmOf
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

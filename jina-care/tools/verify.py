@@ -255,16 +255,16 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=11">' % f) in html, "index.html이 %s?v=11 로드" % f)
-    ok('styles.css?v=11' in html, "styles.css?v=11 캐시 버전")
+        ok(('<script src="%s?v=12">' % f) in html, "index.html이 %s?v=12 로드" % f)
+    ok('styles.css?v=12' in html, "styles.css?v=12 캐시 버전")
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok("kja-jina-care-v11" in sw, "sw.js 캐시 이름이 v11")
-    ok(all(("./" + f + "?v=11") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok("kja-jina-care-v12" in sw, "sw.js 캐시 이름이 v12")
+    ok(all(("./" + f + "?v=12") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
@@ -381,6 +381,30 @@ def main():
                  "d:Content.mealSearch('김치','all').length};})()")
     ok("미역국" in sr["a"] and len(sr["a"]) >= 4, "메뉴 검색 (국·탕에서 ‘국’)", sr["a"][:4])
     ok(sr["b"] >= 10 and sr["c"] == "ramyeon" and sr["d"] >= 2, "음료 10가지 이상 · 이름으로 바로 찾기", sr)
+
+    print("\n── 오늘의 긍정 확언 ─────────────────────────────")
+    af = j(ctx, "(function(){var nn=Saju.pillarsAt(1986,3,23,9,0,{correctMin:30});var t={},idx=[],bad=[];"
+               "Content.AFFIRMATIONS.forEach(function(a){if(!a||a.length<15||a.length>80)bad.push(a);});"
+               "for(var i=0;i<30;i++){var dt=new Date(2026,10,30+i);var f=Fortune.daily(nn,Fortune.isoOf(dt));"
+               "var a=Content.affirmOf(f.seed);t[a.text]=1;idx.push(a.index);}"
+               "var s1=Fortune.daily(nn,'2026-11-30').seed;"
+               "return {n:Content.AFFIRMATIONS.length,bad:bad.length,"
+               "uniq:Object.keys(Content.AFFIRMATIONS.reduce(function(x,a){x[a]=1;return x;},{})).length,"
+               "days:Object.keys(t).length,min:Math.min.apply(null,idx),max:Math.max.apply(null,idx),"
+               "same:Content.affirmOf(s1).text===Content.affirmOf(s1).text,"
+               "again:Content.affirmOf(Content.AFFIRMATIONS.length+3).text===Content.affirmOf(3).text,"
+               "neg:Content.affirmOf(-7).index};})()")
+    ok(af["n"] >= 21, "긍정 확언이 21개 이상", af["n"])
+    ok(af["bad"] == 0, "모든 확언이 한 문장으로 충분히 김 (15~80자)", af["bad"])
+    ok(af["uniq"] == af["n"], "확언이 겹치지 않음", [af["uniq"], af["n"]])
+    ok(af["days"] >= 20, "30일 동안 확언이 매일 바뀜", af["days"])
+    ok(af["min"] >= 0 and af["max"] < af["n"], "확언 번호가 목록 안", [af["min"], af["max"]])
+    ok(af["same"] is True and af["again"] is True and af["neg"] >= 0, "같은 날은 같은 확언 · 번호가 넘어가도 안전", af)
+
+    words = j(ctx, "Content.AFFIRMATIONS")
+    ok(any("운에 흔들리지" in w for w in words) and any("평온" in w for w in words)
+       and any(("몸" in w) for w in words), "운·평온·몸 돌봄을 다루는 문장이 들어 있음",
+       [w for w in words if "운에 흔들리지" in w][:1])
 
     print("\n── 뽀삐의 마음 상담 ─────────────────────────────")
     empt = j(ctx, "Content.counsel('', '', 1)")

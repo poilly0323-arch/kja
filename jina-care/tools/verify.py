@@ -243,18 +243,28 @@ def main():
     ok(nav.count('<a ') == 6 and '스케줄' in nav and '아이랑' in nav and '생리' not in nav, "상단 점프 메뉴는 6개(생리 없음, 아이랑 포함)", nav)
     ok('자기객관화' in html_src(), "머리말에 자기객관화 문구")
 
+    # 메뉴(탭): 첫 화면엔 운세만 보이고, 나머지 다섯 구역은 hidden
+    secs = re.findall(r'<section id="(sec-[a-z]+)"([^>]*)>', html_src())
+    ok([s[0] for s in secs] == want, "섹션 여섯 개의 id 순서", [s[0] for s in secs])
+    ok(secs and 'hidden' not in secs[0][1], "첫 구역(운세)은 처음부터 보임", secs[0] if secs else None)
+    ok(all('hidden' in s[1] for s in secs[1:]), "나머지 다섯 구역은 처음부터 hidden", [s for s in secs[1:]])
+    tabs = re.findall(r'data-tab="(sec-[a-z]+)"', nav)
+    ok(tabs == want, "메뉴 단추 여섯 개가 data-tab으로 여섯 구역과 1:1 대응", tabs)
+    ok('aria-current="page"' in nav, "지금 고른 메뉴에 aria-current 표시")
+
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=9">' % f) in html, "index.html이 %s?v=9 로드" % f)
-    ok('styles.css?v=9' in html, "styles.css?v=9 캐시 버전")
+        ok(('<script src="%s?v=10">' % f) in html, "index.html이 %s?v=10 로드" % f)
+    ok('styles.css?v=10' in html, "styles.css?v=10 캐시 버전")
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok(all(("./" + f + "?v=9") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok("kja-jina-care-v10" in sw, "sw.js 캐시 이름이 v10")
+    ok(all(("./" + f + "?v=10") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
@@ -299,6 +309,39 @@ def main():
     ok(kids["n"] >= 10, "아이랑 데이트 항목 10개 이상", kids["n"])
     ok(sorted(kids["regions"]) == ["chuncheon", "nation", "seoul"], "춘천·강원 / 서울·경기 / 전국 모두 있음", kids["regions"])
     ok(kids["bad"] == [], "모든 항목에 대상·신청·시간·장소·공식 링크가 있음", kids["bad"])
+
+    print("\n── 뽀삐의 마음 상담 ─────────────────────────────")
+    empt = j(ctx, "Content.counsel('', '', 1)")
+    ok(empt["empty"] is True and "내 마음" in empt["lead"], "마음이 비면 적기를 권하는 초대 문장", empt.get("lead", "")[:40])
+    ok(bool(j(ctx, "Content.counsel('   ', '사실', 1)")["empty"]), "공백만 있어도 비어 있는 것으로 봄")
+
+    feels = ["연락이 없어서 서운했다", "불안하고 조급했다", "화가 나고 억울했다", "지쳐서 무기력했다",
+             "내가 바보 같아 후회된다", "칭찬받아서 뿌듯하고 기뻤다", "사고 싶은 유혹에 흔들린다", "혼자라 외롭고 허전했다"]
+    names = {}
+    for feel in feels:
+        r = j(ctx, "Content.counsel(%s, '', 3)" % json.dumps(feel))
+        names[r["name"]] = r
+        ok(r["empty"] is False and r["validation"] and r["reframe"] and r["step"],
+           "공감·사실과 마음·한 걸음 세 단이 다 참: " + feel, r["name"])
+    ok(len(names) == 8, "여덟 가지 마음결을 각각 알아봄", list(names))
+    ok(all(names[n]["name"] for n in names), "감정에 이름을 붙여 줌", list(names))
+
+    bad = []
+    for n, r in names.items():
+        allt = r["validation"] + r["reframe"] + r["step"]
+        if "undefined" in allt or "NaN" in allt or len(allt) < 120:
+            bad.append(n)
+    ok(bad == [], "상담 문장에 빈값·undefined 없이 충분히 김", bad)
+
+    mix = j(ctx, "Content.counsel('연락이 없어서 서운하고 조급했다', '', 2)")
+    ok(mix["name"] in ("서운함", "조급함·불안"), "감정이 섞이면 더 많이 걸린 결을 고름", mix["name"])
+    both = j(ctx, "Content.counsel('연락이 없어서 서운했다', '오늘 10시에 연락이 오지 않았다', 2)")
+    ok(both["factLine"].startswith("오늘 10시") and "사실" in both["reframe"],
+       "사실 1줄을 함께 넣으면 사실부터 짚어 줌", both["factLine"])
+    ok(both["reframe"] != mix["reframe"], "사실이 있으면 해석을 나누는 문장이 달라짐")
+    longf = j(ctx, "Content.counsel(%s, '', 1)" % json.dumps("서운한 마음이 계속 올라와서 오늘 하루 종일 힘들었고 자꾸 그 사람 생각이 났다. 아무것도 손에 안 잡혔다"))
+    ok(len(longf["heard"]) <= 47 and longf["heard"].endswith("…"), "긴 글은 46자로 줄여 인용", len(longf["heard"]))
+    ok("1577-0199" in j(ctx, "Content.COUNSEL_TAIL"), "상담이 오래 걸릴 때 전문 상담 안내를 붙임")
 
     print("\n── 화면 실제 그리기 (dom-shim) ─────────────────")
     global checks, fails

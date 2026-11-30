@@ -28,6 +28,7 @@
   }
   El.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
   El.prototype.getAttribute = function (k) { return this.attrs[k] === undefined ? null : this.attrs[k]; };
+  El.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
   El.prototype.querySelector = function (sel) { return q(sel); };
   El.prototype.querySelectorAll = function () { return []; };
   El.prototype.addEventListener = function () { };
@@ -72,13 +73,15 @@
     el: q,
     store: store,
     listeners: listeners,
+    makeEl: function (sel) { return new El(sel); },
+    setList: function (sel, arr) { store['__all__' + sel] = arr; },
     click: function (act, attrs) {
       var node = {
         getAttribute: function (k) {
           if (k === 'data-act') return act;
           return attrs && attrs[k] !== undefined ? String(attrs[k]) : null;
         },
-        closest: function () { return node; }
+        closest: function (sel) { return String(sel) === '[data-act]' ? node : null; }
       };
       (listeners.click || []).forEach(function (f) { f({ target: node }); });
     },
@@ -87,6 +90,15 @@
       node.value = value;
       if (dataset) node.dataset = dataset;
       (listeners.input || []).forEach(function (f) { f({ target: node }); });
+    },
+    clickTab: function (id) {
+      var node = {
+        getAttribute: function (k) { return k === 'data-tab' ? id : null; },
+        closest: function (sel) { return String(sel) === '[data-tab]' ? node : null; }
+      };
+      (listeners.click || []).forEach(function (f) {
+        f({ target: node, preventDefault: function () { } });
+      });
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

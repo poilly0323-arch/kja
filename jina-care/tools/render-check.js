@@ -15,6 +15,45 @@
   function text(s) { return String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); }
   var T = app.today;
 
+  /* ── 메뉴(탭) 전환 ── */
+  var TAB_IDS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids'];
+  var navEls = TAB_IDS.map(function (id) { var e = shim.makeEl('a'); e.setAttribute('data-tab', id); return e; });
+  shim.setList('.jump a', navEls);
+  function navOn() { return navEls.map(function (e) { return e.classList.contains('on') ? 1 : 0; }).join(''); }
+  function shown(id) { return shim.el('#' + id).getAttribute('hidden') === null; }
+  function shownTabs() { return TAB_IDS.filter(shown); }
+  function wantOn(i) { return TAB_IDS.map(function (_, j) { return j === i ? 1 : 0; }).join(''); }
+
+  app.showTab('sec-fortune', { scroll: false, url: false });
+  ok(app.state.tab === 'sec-fortune' && app.normTab('') === 'sec-fortune' && app.normTab('#sec-nope') === 'sec-fortune',
+     '처음 화면의 기본 메뉴는 오늘의 운세 (모르는 주소는 운세로)', [app.state.tab, app.normTab(''), app.normTab('#sec-nope')]);
+  ok(shownTabs().join(',') === 'sec-fortune', '처음엔 운세만 보이고 나머지 다섯 구역은 숨김', shownTabs());
+  ok(navOn() === wantOn(0), '메뉴에서 운세 단추만 켜짐', navOn());
+  ok(navEls[0].getAttribute('aria-current') === 'page' && navEls[1].getAttribute('aria-current') === null,
+     '고른 메뉴에만 aria-current="page"', navEls[0].getAttribute('aria-current'));
+  ok(app.normTab('#sec-duck') === 'sec-duck' && app.normTab('sec-kids') === 'sec-kids', '주소의 해시로도 그 메뉴를 연다');
+
+  var badTab = [], route = [];
+  TAB_IDS.forEach(function (id, i) {
+    shim.clickTab(id);
+    var vis = shownTabs();
+    if (vis.length !== 1 || vis[0] !== id) badTab.push(id + '→' + vis.join('|'));
+    if (navOn() !== wantOn(i)) badTab.push('nav:' + id + '=' + navOn());
+    route.push(id.replace('sec-', '') + (vis[0] === id ? '✓' : '✗'));
+  });
+  ok(badTab.length === 0, '메뉴 단추를 누르면 그 구역만 보이고 단추 표시도 따라감', badTab.join(' '));
+  ok(route.length === 6, '여섯 메뉴를 차례로 돌아 봄: ' + route.join(' '), route.join(' '));
+
+  /* 아이랑에서 날짜 없는 행사를 담으면 스케줄 메뉴로 넘어감 */
+  shim.click('kd-add', { 'data-id': 'cc-craft' });
+  ok(app.state.tab === 'sec-schedule', '아이랑에서 날짜 없는 행사를 담으면 스케줄 메뉴로 전환', app.state.tab);
+  ok(String(app.state.form2.title).indexOf('공예명작전') >= 0, '스케줄 폼에 행사 이름이 미리 채워짐', app.state.form2.title);
+  app.state.form2 = { type: 'me', date: T, title: '', shift: '', time: '', note: '', remind: '30' };
+  shim.clickTab('sec-fortune');
+  ok(app.state.tab === 'sec-fortune' && text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '다시 운세 메뉴로 돌아옴');
+  ok(shim.el('#sec-fortune').getAttribute('hidden') === null && shim.el('#sec-duck').getAttribute('hidden') !== null,
+     '운세로 돌아오면 덕담는 다시 숨는다');
+
   /* ── 첫 화면 ── */
   ok(Array.isArray(window.__errs) && window.__errs.length === 0, 'window.__errs === [] (그리는 중 오류 없음)', window.__errs);
 
@@ -25,6 +64,7 @@
   ok(text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '1) 운세 구역: 오늘의 운세');
   ok(text(html('#sec-fortune')).indexOf('戊申') >= 0, '1) 운세 구역: 오늘 일진 戊申');
   ok(text(html('#sec-fortune')).indexOf('내 사주 명식 보기') >= 0, '1) 운세 구역: 내 사주 명식 보기 버튼이 있음');
+  ok(html('#sec-fortune').indexOf('f-rel') < 0, '1) 운세(오늘) 카드에서 관계 한 줄 상자(f-rel)를 지움');
   ok(text(html('#sec-fortune')).indexOf('1986.3.23') < 0, '1) 운세 구역: 기본 화면에서는 사주 명식이 숨겨져 있음');
   shim.click('toggle-natal');
   var natHtml = text(html('#sec-fortune'));
@@ -43,6 +83,32 @@
   var qBefore = app.state.quoteIdx, qHtmlBefore = text(html('#sec-duck'));
   shim.click('quote-next');
   ok(app.state.quoteIdx !== qBefore && text(html('#sec-duck')) !== qHtmlBefore, '다른 명언 보기 ↻ 로 다음 명언으로 넘어감', [qBefore, app.state.quoteIdx]);
+
+  /* ── 뽀삐의 마음 상담 ── */
+  var duck0 = html('#sec-duck'), c0 = text(duck0.slice(Math.max(0, duck0.indexOf('id="poppi-counsel"') - 20)));
+  ok(duck0.indexOf('id="poppi-counsel"') >= 0 && duck0.indexOf('내 마음</label>') < duck0.indexOf('id="poppi-counsel"'),
+     '2) 덕담: 내 마음 1줄 아래에 뽀삐의 마음 상담 상자가 있음');
+  ok(c0.indexOf('뽀삐의 마음 상담') >= 0 && c0.indexOf('🐾') >= 0 && c0.indexOf('한 줄 적어') >= 0,
+     '상담 상자 첫 화면은 적기를 권하는 문장', c0.slice(0, 70));
+  shim.input('#obj-feel', '연락이 없어서 서운하고 조급했다');
+  app.paintCounsel();
+  var c1 = text(html('#poppi-counsel'));
+  ok(c1.indexOf('서운함') >= 0, '마음을 적으면 그 결을 이름으로 짚어 줌', c1.slice(0, 90));
+  ok(['먼저, 그 마음은 이상하지 않아요', '사실과 마음 나누기', '지금의 한 걸음'].every(function (k) { return c1.indexOf(k) >= 0; }),
+     '공감 → 사실과 마음 나누기 → 지금의 한 걸음 세 단', c1.slice(0, 130));
+  ok(c1.indexOf('undefined') < 0 && c1.length > 120, '상담 문장이 비지 않고 undefined 없음', c1.length);
+  shim.input('#obj-fact', '오늘 10시에 연락이 오지 않았다');
+  app.paintCounsel();
+  var c2 = text(html('#poppi-counsel'));
+  ok(c2.indexOf('오늘 10시에 연락이 오지 않았다') >= 0 && c2.indexOf('사실 ·') >= 0, '사실 1줄도 같이 짚어 줌', c2.slice(0, 90));
+  ok(shim.el('#obj-feel').value === '연락이 없어서 서운하고 조급했다', '상담을 다시 그려도 입력칸에 적은 글이 그대로');
+  shim.click('chip', { 'data-t': '오늘 몫만 하면 된다' });
+  var c3 = text(html('#poppi-counsel'));
+  ok(c3 !== c2 && c3.indexOf('오늘 몫만 하면 된다') >= 0, '낱말 단추를 누르면 상담도 같이 갱신');
+  shim.input('#obj-feel', '');
+  shim.input('#obj-fact', '');
+  app.paintCounsel();
+  ok(text(html('#poppi-counsel')).indexOf('한 줄 적어') >= 0, '마음을 지우면 다시 권유 문장으로 돌아감');
   ok(text(html('#sec-health')).indexOf('1분 스트레칭') >= 0, '3) 건강 구역: 스트레칭 타이머');
   ok(html('#sec-weather').length > 0, '4) 날씨 구역이 그려졌음');
   ok(text(html('#sec-schedule')).indexOf('통합 스케줄표') >= 0 || text(html('#sec-schedule')).indexOf('스케줄') >= 0, '5) 스케줄 구역');

@@ -9,10 +9,12 @@
   var TODAY = F.isoOf(new Date());
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var SHIFTS = ['주', '야', '휴', '일'];
+  var TABS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids'];
   var REMIND = [['', '알림 없음'], ['0', '정시'], ['10', '10분 전'], ['30', '30분 전'], ['60', '1시간 전'], ['prev21', '전날 21:00']];
 
   var state = {
     view: 'day', showNatal: false, more: false,
+    tab: TABS[0],
     stId: 'neck', form: { start: '', end: '' },
     schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
     kidsFilter: 'all',
@@ -155,7 +157,6 @@
   }
 
   function dayCard(d) {
-    var relCls = d.relInfo.tone === 'good' ? 'good' : d.relInfo.tone === 'care' ? 'care' : '';
     var hours = d.goodHours.map(function (g) {
       return '<div class="hour-row"><span class="tag">힘</span><span>' + esc(g.text) + '</span></div>';
     }).join('') + '<div class="hour-row care"><span class="tag">천천히</span><span>' + esc(d.careHour.text) + '</span></div>';
@@ -165,7 +166,6 @@
       '<span style="margin-left:auto">' + dots(d.score) + '</span></div>' +
       '<h3>' + esc(d.theme.title) + '</h3>' +
       '<p class="f-key">오늘의 키워드 · ' + esc(d.theme.keyword) + '</p>' +
-      '<div class="f-rel ' + relCls + '">' + esc(d.relInfo.line) + '</div>' +
       '<dl class="kv">' +
       '<dt>일</dt><dd>' + esc(d.theme.work) + '</dd>' +
       '<dt>사람</dt><dd>' + esc(d.theme.people) + '</dd>' +
@@ -290,6 +290,7 @@
       }).join('') + '</div>' +
       '<div class="btnrow"><button class="btn small" data-act="obj-save">오늘 기록 남기기</button>' +
       '<span class="tiny muted">이 기기에만 저장</span></div>' +
+      '<div id="poppi-counsel" class="counsel-box">' + counselInner(o.feel, o.fact) + '</div>' +
       '<div class="recent" id="duck-recent">' + recentNotes() + '</div></div>';
 
     html += pauseCard();
@@ -299,6 +300,36 @@
   function pickOne(arr, seed, off) {
     var i = ((seed + off) % arr.length + arr.length) % arr.length;
     return arr[i];
+  }
+
+  /* ── 뽀삐의 마음 상담 — '내 마음 1줄'을 읽고 상담가처럼 답하기 ── */
+  function counselInner(feel, fact) {
+    var d = F.daily(NATAL, TODAY);
+    var r = C.counsel(feel, fact, d.seed);
+    if (r.empty) {
+      return '<div class="counsel-head"><span class="paw" aria-hidden="true">🐾</span><b>뽀삐의 마음 상담</b></div>' +
+        '<p class="counsel-lead">' + esc(r.lead) + '</p>';
+    }
+    return '<div class="counsel-head"><span class="paw" aria-hidden="true">🐾</span><b>뽀삐의 마음 상담</b>' +
+      '<span class="counsel-tag">' + esc(r.name) + '</span></div>' +
+      '<p class="counsel-echo">“' + esc(r.heard) + '”</p>' +
+      (r.factLine ? '<p class="counsel-fact">사실 · ' + esc(r.factLine) + '</p>' : '') +
+      '<div class="counsel-part"><span class="n">1</span><div><b>먼저, 그 마음은 이상하지 않아요</b><p>' + esc(r.validation) + '</p></div></div>' +
+      '<div class="counsel-part"><span class="n">2</span><div><b>사실과 마음 나누기</b><p>' + esc(r.reframe) + '</p></div></div>' +
+      '<div class="counsel-part"><span class="n">3</span><div><b>지금의 한 걸음</b><p>' + esc(r.step) + '</p></div></div>' +
+      '<p class="counsel-tail">' + esc(C.COUNSEL_TAIL) + '</p>';
+  }
+
+  /* 적는 중에도 입력칸 초점이 플리지 않도록 이 상자만 다시 그림 */
+  function paintCounsel() {
+    var box = $('#poppi-counsel');
+    if (!box) return;
+    var feelEl = $('#obj-feel'), factEl = $('#obj-fact');
+    box.innerHTML = counselInner(feelEl ? feelEl.value : '', factEl ? factEl.value : '');
+  }
+  function counselSoon() {
+    clearTimeout(counselSoon._t);
+    counselSoon._t = setTimeout(paintCounsel, 350);
   }
 
   /* 오늘의 위인 명언 — 원전과 대조해 확인한 문장만 */
@@ -668,7 +699,7 @@
     if (!due.length) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
     bar.innerHTML = '<div class="rem-bar-inner">🔔 ' + due.slice(0, 2).map(remText).join(' &nbsp;·&nbsp; ') +
-      '<a href="#sec-schedule" class="rem-more">일정 보기</a></div>';
+      '<a href="#sec-schedule" class="rem-more" data-tab="sec-schedule">일정 보기</a></div>';
   }
 
   /* ── 신랑 4일 순환 ── */
@@ -1017,8 +1048,7 @@
     } else {
       state.form2 = { type: 'me', date: state.selDate, title: title, shift: '', time: time, note: note, remind: 'prev21' };
       renderSchedule();
-      var sec = $('#sec-schedule');
-      if (sec && sec.offsetTop != null && window.scrollTo) window.scrollTo({ top: sec.offsetTop - 70, behavior: 'smooth' });
+      showTab('sec-schedule');
       toast('스케줄표에 채워 뒀습니다. 날짜를 확인하고 추가를 눌러 주세요');
     }
   }
@@ -1133,12 +1163,14 @@
         o.feel = ta.value;
         store.obj[TODAY] = o;
         saveSoon();
+        paintCounsel();
       }
     } else if (act === 'obj-save') {
       var factEl = $('#obj-fact'), feelEl = $('#obj-feel');
       store.obj[TODAY] = { fact: factEl ? factEl.value : '', feel: feelEl ? feelEl.value : '' };
       save();
       var rec = $('#duck-recent'); if (rec) rec.innerHTML = recentNotes();
+      paintCounsel();
       toast('사실과 마음을 나눠 남겼습니다');
     } else if (act === 'pause-step') {
       onPauseStep(t.getAttribute('data-id'));
@@ -1273,6 +1305,7 @@
       o[el.id === 'obj-fact' ? 'fact' : 'feel'] = el.value;
       store.obj[TODAY] = o;
       saveSoon();
+      counselSoon();
     } else if (el.id === 'p-start' || el.id === 'p-end') {
       state.form[el.id === 'p-start' ? 'start' : 'end'] = el.value;
       if (el.id === 'p-start' && el.value && !state.form.end) {
@@ -1290,21 +1323,55 @@
     }
   });
 
-  /* 상단 바로가기 활성 표시 */
-  function watchJump() {
-    var ids = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule'];
-    var links = $$('.jump a');
-    function upd() {
-      var best = 0;
-      ids.forEach(function (id, i) {
-        var el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 140) best = i;
-      });
-      links.forEach(function (a, i) { a.classList.toggle('on', i === best); });
-    }
-    window.addEventListener('scroll', upd, { passive: true });
-    upd();
+  /* ── 메뉴(탭) 전환 ─────────────────────────────────
+     메인 화면에는 고른 구역 하나만 보입니다. 기본은 오늘의 운세. */
+  function normTab(id) {
+    var s = String(id == null ? '' : id).replace(/^#/, '');
+    return TABS.indexOf(s) >= 0 ? s : TABS[0];
   }
+  function hashTab() {
+    var h = '';
+    try { h = (window.location && window.location.hash) || ''; } catch (err) { h = ''; }
+    return normTab(h);
+  }
+  function setHidden(el, on) {
+    if (!el) return;
+    if (on) el.setAttribute('hidden', '');
+    else if (el.removeAttribute) el.removeAttribute('hidden');
+  }
+  function syncNav(id) {
+    $$('.jump a').forEach(function (a) {
+      var on = a.getAttribute('data-tab') === id;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else if (a.removeAttribute) a.removeAttribute('aria-current');
+    });
+  }
+  function showTab(id, opts) {
+    opts = opts || {};
+    id = normTab(id);
+    state.tab = id;
+    TABS.forEach(function (t) { setHidden(document.getElementById(t), t !== id); });
+    syncNav(id);
+    if (opts.scroll !== false && window.scrollTo) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, 0); }
+    }
+    if (opts.url !== false) {
+      try {
+        if (window.history && window.history.replaceState) window.history.replaceState(null, '', '#' + id);
+      } catch (err) { /* file:// 등에서 막히면 주소만 그대로 둡니다 */ }
+    }
+  }
+
+  /* 메뉴 단추 · 알림 바의 '일정 보기' → 그 구역으로 전환 */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('[data-tab]') : null;
+    if (!a) return;
+    var id = a.getAttribute('data-tab');
+    if (!id) return;
+    if (e.preventDefault) e.preventDefault();
+    showTab(id);
+  });
 
   /* ── 시작 ── */
   function boot() {
@@ -1317,7 +1384,10 @@
     renderSchedule();
     renderKids();
     renderReminders();
-    watchJump();
+    showTab(hashTab(), { scroll: false, url: false });
+    if (window.addEventListener) {
+      window.addEventListener('hashchange', function () { showTab(hashTab(), { scroll: false, url: false }); });
+    }
     W.load(TODAY).then(function (w) {
       state.weather = w;
       state.weatherState = 'ready';
@@ -1329,6 +1399,7 @@
 
   window.__app = {
     state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
+    tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
     rerender: function () {
       renderTop(); renderFortune(); renderDuck(); renderHealth();

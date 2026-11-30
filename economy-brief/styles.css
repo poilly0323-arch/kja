@@ -1555,6 +1555,18 @@ body::before {
   font-weight: 700;
   color: #ffe39c;
 }
+.mq-who {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: .01em;
+}
+.mq-who .mq-work {
+  font-weight: 600;
+  font-size: 11.5px;
+  color: #b9cbe4;
+}
 .mq-write {
   margin-top: 14px;
   padding-top: 12px;

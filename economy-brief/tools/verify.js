@@ -28,6 +28,22 @@
   ok(D && (D.summary || []).length === 3, '요약이 3줄입니다');
   ok(D && D.disclaimer && D.disclaimer.length > 10, '투자 유의 문구가 있습니다');
 
+  /* ── 0-2. 오늘의 글귀 (말한 이 포함) ──────────────── */
+  var MQ = (D && D.morningQuote) || {};
+  var QP = MQ.pool || [];
+  ok(QP.length >= 12, '아침 글귀 풀이 12개 이상입니다 (' + QP.length + ')');
+  ok(QP.every(function (q) { return q.quote && q.quote.length > 10 && q.who; }), '모든 글귀에 본문과 말한 이가 있습니다');
+  ok(QP.some(function (q) { return String(q.who).indexOf('김진아') !== -1; }), '내 아침 다짐도 풀에 남아 있습니다');
+  ok(QP.some(function (q) { return q.quote.indexOf('나대지 말자') !== -1; }), '개인 다짐 문장이 풀에 그대로 있습니다');
+  var thinkers = ['쇼펜하우어', '니체', '정약용', '세네카', '아우렐리우스', '에픽테토스'];
+  ok(thinkers.every(function (nm) { return QP.some(function (q) { return String(q.who).indexOf(nm) !== -1; }); }),
+     '쇼펜하우어·니체·정약용·세네카·아우렐리우스·에픽테토스 글이 모두 있습니다');
+  ok(QP.filter(function (q) { return String(q.who).indexOf('김진아') === -1; }).every(function (q) { return /『.+』/.test(String(q.work || '')); }),
+     '위인 글귀에는 모두 작품 출처가 붙어 있습니다');
+  var hq = html();
+  ok(has(hq, 'class="mq-who"'), '화면에 말한 이(— 이름) 줄이 그려집니다');
+  ok(has(hq, '— ') && (has(hq, '『') || has(hq, '김진아의 아침 다짐')), '화면에 말한 이와 출처가 함께 보입니다');
+
   /* ── 1. 핵심 지표 ────────────────────────────────── */
   var M = (D && D.metrics) || [];
   ok(M.length >= 11, '핵심 지표가 11개 이상입니다 (' + M.length + ')');

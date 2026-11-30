@@ -32,6 +32,12 @@
   ok(text(html('#sec-duck')).indexOf('자기객관화 질문') >= 0, '2) 덕담 구역: 자기객관화 질문');
   ok(text(html('#sec-duck')).indexOf('사실 1줄') >= 0, '2) 덕담 구역: 사실/마음 기록');
   ok(text(html('#sec-duck')).indexOf('10분 멈춤') >= 0, '2) 덕담 구역: 10분 멈춤');
+  var duckTop = text(html('#sec-duck'));
+  ok(duckTop.indexOf('오늘의 위인 명언') >= 0, '2) 덕담 구역: 오늘의 위인 명언 카드');
+  ok(duckTop.indexOf('— ') >= 0 && duckTop.indexOf('『') >= 0, '2) 덕담 구역: 말한 이와 작품명이 함께 보임');
+  var qBefore = app.state.quoteIdx, qHtmlBefore = text(html('#sec-duck'));
+  shim.click('quote-next');
+  ok(app.state.quoteIdx !== qBefore && text(html('#sec-duck')) !== qHtmlBefore, '다른 명언 보기 ↻ 로 다음 명언으로 넘어감', [qBefore, app.state.quoteIdx]);
   ok(text(html('#sec-health')).indexOf('1분 스트레칭') >= 0, '3) 건강 구역: 스트레칭 타이머');
   ok(html('#sec-weather').length > 0, '4) 날씨 구역이 그려졌음');
   ok(text(html('#sec-schedule')).indexOf('통합 스케줄표') >= 0 || text(html('#sec-schedule')).indexOf('스케줄') >= 0, '5) 스케줄 구역');

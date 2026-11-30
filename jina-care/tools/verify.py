@@ -246,15 +246,15 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=7">' % f) in html, "index.html이 %s?v=1 로드" % f)
-    ok('styles.css?v=7' in html, "styles.css?v=7 캐시 버전")
+        ok(('<script src="%s?v=8">' % f) in html, "index.html이 %s?v=8 로드" % f)
+    ok('styles.css?v=8' in html, "styles.css?v=8 캐시 버전")
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok(all(("./" + f + "?v=7") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok(all(("./" + f + "?v=8") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
@@ -275,6 +275,20 @@ def main():
                    "pause:Content.PAUSE.steps.length, remind:Content.LENS.length>10};})()")
     ok(all(n >= 2 for _, n in extra["obj"]), "자기객관화 질문이 주제마다 2개 이상", extra["obj"])
     ok(extra["pause"] == 3, "10분 멈춤 3단계", extra["pause"])
+
+    # 위인 명언 — 말한 이와 출처가 다 있고, 여섯 사람이 모두 들어 있는지
+    quotes = j(ctx, "(function(){return {n:Content.QUOTES.length,"
+                    "bad:Content.QUOTES.filter(function(q){return !q.who||!q.work||!q.quote||q.quote.length<10;}).length,"
+                    "names:Object.keys(Content.QUOTES.reduce(function(a,q){a[q.who]=1;return a;},{})),"
+                    "unique:Object.keys(Content.QUOTES.reduce(function(a,q){a[q.quote]=1;return a;},{})).length,"
+                    "short:Content.QUOTES.filter(function(q){return String(q.work).indexOf('『')<0;}).length};})()")
+    ok(quotes["n"] >= 12, "위인 명언이 12개 이상", quotes["n"])
+    ok(quotes["bad"] == 0, "모든 명언에 말한 이·작품·본문이 있음", quotes["bad"])
+    ok(quotes["unique"] == quotes["n"], "같은 명언이 중복되지 않음", [quotes["unique"], quotes["n"]])
+    ok(quotes["short"] == 0, "모든 명언의 출처에 작품명(『』)이 적혀 있음", quotes["short"])
+    want_who = ["쇼펜하우어", "니체", "정약용", "세네카", "아우렐리우스", "에픽테토스"]
+    ok(all(any(w in who for who in quotes["names"]) for w in want_who),
+       "쇼펜하우어·니체·정약용·세네카·아우렐리우스·에픽테토스가 모두 들어 있음", quotes["names"])
 
     # 통합 달력에 개인/신랑/생리 표시가 함께 나오는지 (period.js + app 구성 점검)
     ok("sec-schedule" in html_src() and "sec-period" not in html_src(), "스케줄 구역 하나로 통합")

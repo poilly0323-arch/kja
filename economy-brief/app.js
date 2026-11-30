@@ -26,7 +26,7 @@
     { id: 'meals', icon: '🍽️', label: '오늘 뭐 먹지' }
   ];
 
-  var state = { tab: 'issues', compareView: 'all', mealDay: null, quoteIdx: 0, installed: false };
+  var state = { tab: 'issues', compareView: 'all', mealDay: null, quoteIdx: null, installed: false };
   var PLEDGE_KEY = 'kja_brief_pledge_v1';
 
   function loadPledge() {
@@ -85,10 +85,23 @@
   }
 
   /* ---------- 맨 위: 미라클 모닝 · 마음 단련 글귀 ---------- */
+  function quotePool() {
+    var mq = DATA.morningQuote || {};
+    if (mq.pool && mq.pool.length) return mq.pool;
+    return [{ quote: mq.quote || '', sub: mq.sub || '', who: mq.who || '' }];
+  }
+  /* 날짜마다 다른 글귀에서 시작합니다 (같은 날은 늘 같은 글귀) */
+  function quoteSeed(len) {
+    var m = String(DATA.forDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    var s = 0;
+    if (m) s = (+m[1]) * 372 + (+m[2]) * 31 + (+m[3]);
+    return len ? ((s % len) + len) % len : 0;
+  }
   function renderMorningBanner() {
     var mq = DATA.morningQuote || {};
-    var pool = mq.pool && mq.pool.length ? mq.pool : [{ quote: mq.quote || '', sub: mq.sub || '' }];
-    var cur = pool[state.quoteIdx % pool.length] || pool[0];
+    var pool = quotePool();
+    if (state.quoteIdx == null) state.quoteIdx = quoteSeed(pool.length);
+    var cur = pool[((state.quoteIdx % pool.length) + pool.length) % pool.length] || pool[0];
     var pledge = loadPledge();
     return ''
       + '<section class="morning-banner" aria-label="오늘의 미라클 모닝 마음 단련">'
@@ -97,6 +110,7 @@
       +     '<button type="button" class="mq-flip" data-mq-next="1">다른 글귀 ↻</button>'
       +   '</div>'
       +   '<blockquote class="mq-quote">' + esc(cur.quote) + '</blockquote>'
+      +   (cur.who ? '<p class="mq-who">— ' + esc(cur.who) + (cur.work ? ' <span class="mq-work">· ' + esc(cur.work) + '</span>' : '') + '</p>' : '')
       +   (cur.sub ? '<p class="mq-sub">' + esc(cur.sub) + '</p>' : '')
       +   '<div class="mq-write">'
       +     '<label class="mq-label" for="pledgeInput">✍️ 오늘 내 마음 다짐 적기</label>'
@@ -551,8 +565,8 @@
     var mqNext = t.closest('[data-mq-next]');
     if (mqNext) {
       e.preventDefault();
-      var pool = (DATA.morningQuote && DATA.morningQuote.pool) || [];
-      if (pool.length) state.quoteIdx = (state.quoteIdx + 1) % pool.length;
+      var pool = quotePool();
+      if (pool.length) state.quoteIdx = (((state.quoteIdx == null ? -1 : state.quoteIdx) + 1) % pool.length);
       render();
       return;
     }

@@ -16,6 +16,7 @@
     stId: 'neck', form: { start: '', end: '' },
     schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
     kidsFilter: 'all',
+    quoteIdx: null,
     periodOpen: false,
     form2: { type: 'me', date: TODAY, title: '', shift: '', time: '', note: '', remind: '30' },
     weather: null, weatherState: 'loading'
@@ -252,6 +253,7 @@
     var q = pickOne(C.OBJECTIFY[d.duck.category], d.seed, 2);
 
     var html = head(2, '오늘의 덕담', '멘탈 · 자기객관화');
+    html += quoteCard(d);
     html += '<div class="card">' +
       '<div class="duck-kicker">오늘의 마음 근육 · ' + catName + '</div>' +
       '<h3>' + esc(d.duck.card.title) + '</h3>' +
@@ -294,6 +296,23 @@
   function pickOne(arr, seed, off) {
     var i = ((seed + off) % arr.length + arr.length) % arr.length;
     return arr[i];
+  }
+
+  /* 오늘의 위인 명언 — 원전과 대조해 확인한 문장만 */
+  function quoteCard(d) {
+    var list = (C.QUOTES || []);
+    if (!list.length) return '';
+    if (state.quoteIdx == null) state.quoteIdx = ((d.seed || 0) % list.length + list.length) % list.length;
+    var i = ((state.quoteIdx % list.length) + list.length) % list.length;
+    var q = list[i];
+    return '<div class="card quote-card">' +
+      '<div class="q-top"><span class="q-kicker">오늘의 위인 명언</span>' +
+      '<button class="q-flip" data-act="quote-next">다른 명언 보기 ↻</button></div>' +
+      '<blockquote class="q-text">' + esc(q.quote) + '</blockquote>' +
+      '<p class="q-who">— ' + esc(q.who) + ' <span class="q-work">· ' + esc(q.work) + '</span></p>' +
+      (q.sub ? '<p class="q-sub">' + esc(q.sub) + '</p>' : '') +
+      '<div class="q-meta">' + (q.tag ? '<span class="q-tag">' + esc(q.tag) + '</span>' : '') +
+      '<span class="tiny muted">' + (i + 1) + ' / ' + list.length + '</span></div></div>';
   }
 
   function pauseCard() {
@@ -1090,6 +1109,12 @@
       if (f && f.offsetTop != null && window.scrollTo) window.scrollTo({ top: f.offsetTop - 80, behavior: 'smooth' });
     } else if (act === 'more') {
       state.more = !state.more; renderFortune();
+    } else if (act === 'quote-next') {
+      var qn = (C.QUOTES || []).length;
+      if (qn) {
+        state.quoteIdx = ((state.quoteIdx == null ? -1 : state.quoteIdx) + 1) % qn;
+        renderDuck();
+      }
     } else if (act === 'check') {
       onCheck(t.getAttribute('data-id'));
     } else if (act === 'mood') {

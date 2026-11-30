@@ -63,9 +63,9 @@
         cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
         events: [
           { id: 'sample-1', date: '2026-11-30', type: 'me', title: '서류발표 확인', shift: '', time: '', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: '30', done: false, sample: true },
-          { id: 'sample-2', date: '2026-12-02', type: 'me', title: '한림대', shift: '', time: '14:02', note: '신랑 12월 달력 메모', remind: '60', done: false, sample: true },
+          { id: 'sample-2', date: '2026-12-02', type: 'me', title: '한림대', shift: '', time: '14:02', note: '신랑 12월 달력 메모에서', remind: '60', done: false },
           { id: 'sample-3', date: '2026-12-03', type: 'me', title: '치매안심센터 면접(예정)', shift: '', time: '10:00', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: 'prev21', done: false, sample: true },
-          { id: 'sample-4', date: '2026-12-18', type: 'me', title: '정수기', shift: '', time: '15:20', note: '신랑 12월 달력 메모', remind: '60', done: false, sample: true }
+          { id: 'sample-4', date: '2026-12-18', type: 'me', title: '정수기', shift: '', time: '15:20', note: '신랑 12월 달력 메모에서', remind: '60', done: false }
         ]
       }
     };

@@ -242,6 +242,8 @@
 
   /* ── 몸 케어 ───────────────────────────────────────────── */
   /* ── 자기객관화 ───────────────────────────────── */
+  var MENTAL_ANCHOR = '丙辛 합처럼 인정과 유혹에 마음이 달아오를 때, 壬辰의 식신처럼 한 박자 멈춰 사실과 마음을 나누는 것이 김진아님의 단단함입니다.';
+
   var LENS = '운세는 점이 아니라 거울입니다. 오늘의 나를 한 발 떨어져 보는 재료로만 쓰고, 결정은 오늘의 내가 합니다.';
 
   var OBJECTIFY = {
@@ -583,6 +585,6 @@
     CHECK: CHECK, SYMPTOMS: SYMPTOMS, MOODS: MOODS, STRETCH: STRETCH, DIET: DIET, PMS: PMS,
     OUTFIT: OUTFIT, SHORT: SHORT,
     KIDS: KIDS, KIDS_REGIONS: KIDS_REGIONS,
-    LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE
+    LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE, MENTAL_ANCHOR: MENTAL_ANCHOR
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

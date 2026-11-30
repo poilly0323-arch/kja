@@ -25,6 +25,10 @@
   ok(text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '1) 운세 구역: 오늘의 운세');
   ok(text(html('#sec-fortune')).indexOf('戊申') >= 0, '1) 운세 구역: 오늘 일진 戊申');
   ok(text(html('#sec-fortune')).indexOf('명식') >= 0, '1) 운세 구역: 사주 명식 카드');
+  var natHtml = text(html('#sec-fortune'));
+  ok(natHtml.indexOf('壬辰') >= 0 && natHtml.indexOf('편관') >= 0 && natHtml.indexOf('식신') >= 0,
+     '명식에 시주 壬辰 · 편관 · 식신이 그대로 보임');
+  ok(['丙','寅','辛','卯','壬','辰'].every(function (c) { return natHtml.indexOf(c) >= 0; }), '명식에 丙寅·辛卯·壬辰 글자가 모두 있음');
   ok(text(html('#sec-duck')).indexOf('자기객관화 질문') >= 0, '2) 덕담 구역: 자기객관화 질문');
   ok(text(html('#sec-duck')).indexOf('사실 1줄') >= 0, '2) 덕담 구역: 사실/마음 기록');
   ok(text(html('#sec-duck')).indexOf('10분 멈춤') >= 0, '2) 덕담 구역: 10분 멈춤');

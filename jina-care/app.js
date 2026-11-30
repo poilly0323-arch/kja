@@ -5,7 +5,7 @@
 
   var S = window.Saju, C = window.Content, F = window.Fortune, P = window.Period, W = window.Weather;
   var KEY = 'jinacare.v1';
-  var NATAL = S.pillarsAt(1986, 3, 23, 9, 0);
+  var NATAL = S.pillarsAt(1986, 3, 23, 9, 0, { correctMin: 30 });  /* 한국 표준시 → 진태양시 08:30, 辰時 */
   var TODAY = F.isoOf(new Date());
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var SHIFTS = ['주', '야', '휴', '일'];
@@ -204,15 +204,18 @@
   }
 
   function natalCard() {
-    var ps = [['년', NATAL.year, NATAL.day.stemIdx], ['월', NATAL.month, NATAL.day.stemIdx], ['일', NATAL.day, null], ['시', NATAL.hour, NATAL.day.stemIdx]];
+    var ps = [['년', NATAL.year], ['월', NATAL.month], ['일', NATAL.day], ['시', NATAL.hour]];
     var pil = ps.map(function (x) {
-      var label = x[0], p = x[1], ref = x[2];
-      var tg = ref == null ? '일간' : S.tenGod(ref, p.stemIdx);
+      var label = x[0], p = x[1];
+      var stemTG = label === '일' ? '일간' : S.tenGod(NATAL.day.stemIdx, p.stemIdx);
+      var hid = p.hidden && p.hidden.length ? p.hidden[p.hidden.length - 1] : null;
+      var brTG = hid ? S.tenGod(NATAL.day.stemIdx, S.STEM.indexOf(hid)) : '';
       return '<div class="pil' + (label === '일' ? ' me' : '') + '">' +
         '<div class="lab">' + label + '주</div>' +
         '<span class="stem e' + p.stemElem + '">' + p.stem + '</span>' +
+        '<div class="tg">' + stemTG + '</div>' +
         '<span class="branch e' + p.branchElem + '">' + p.branch + '</span>' +
-        '<div class="tg">' + tg + '</div></div>';
+        '<div class="tg2">' + brTG + '</div></div>';
     }).join('');
 
     var counts = S.elements(NATAL), tot = 0;
@@ -225,9 +228,9 @@
 
     return '<div class="card tight">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
-      '<h4>내 사주 명식</h4><span class="tiny muted">1986.3.23 (일) 09:00 · 양력</span></div>' +
+      '<h4>내 사주 명식</h4><span class="tiny muted">1986.3.23 (일) 09:00 · 진태양시 08:30(辰時)</span></div>' +
       '<div class="pillars">' + pil + '</div>' +
-      '<p class="small muted">일간은 <b>丙火</b> — 봄 卯月에 태어난 태양입니다. 밝고 표현이 분명하고, 木(인성)이 강해 생각이 많습니다. 土(식상)가 없어 감정을 안으로 삭히기 쉬우니 몸으로 풀어 주세요.</p>' +
+      '<p class="small muted">일간은 <b>丙火</b> — 봄 卯月에 태어난 태양입니다. 木(인성)이 강해 생각이 많고 따뜻하며 추진력이 좋습니다. 다만 <b>丙辛 합</b>과 <b>壬水 편관</b>이 함께 있어 인정과 유혹에 마음이 빨리 달아오르기 쉽습니다. <b>壬辰(편관·식신)</b>처럼 한 박자 멈춰 식히고 정리하는 것이 이 사주의 단단함입니다.</p>' +
       '<button class="linkbtn" data-act="more">' + (state.more ? '접기' : '오행·체질·자세 자세히 보기') + '</button>' +
       '<div class="more' + (state.more ? ' open' : '') + '">' +
       '<div class="bars" style="margin-top:8px">' + bars + '</div>' +
@@ -308,7 +311,8 @@
       '<div class="checklist">' + steps + '</div>' +
       '<div class="btnrow" style="margin-top:10px">' +
       '<button class="btn small ghost" data-act="pause-start">' + (left > 0 ? '10분 다시 시작' : '10분 시작') + '</button>' +
-      '<span class="pause-time" id="pause-time">' + esc(label) + '</span></div></div>';
+      '<span class="pause-time" id="pause-time">' + esc(label) + '</span></div>' +
+      '<p class="anchor">' + esc(C.MENTAL_ANCHOR) + '</p></div>';
   }
   function pauseLeft(p) {
     if (!p || !p.start || p.done) return 0;

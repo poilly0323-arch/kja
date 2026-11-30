@@ -62,9 +62,17 @@ def main():
     print("── 사주 ──────────────────────────────────────────")
     ctx = ctx_new()
 
-    pills = j(ctx, "(function(){var p=Saju.pillarsAt(1986,3,23,9,0);"
+    pills = j(ctx, "(function(){var p=Saju.pillarsAt(1986,3,23,9,0,{correctMin:30});"
                   "return [p.year.text,p.month.text,p.day.text,p.hour.text];})()")
-    ok(pills == ["丙寅", "辛卯", "丙寅", "癸巳"], "1986-03-23 09:00 사주 = 丙寅 辛卯 丙寅 癸巳", pills)
+    ok(pills == ["丙寅", "辛卯", "丙寅", "壬辰"],
+       "김진아님 사주(진태양시) = 연 丙寅 · 월 辛卯 · 일 丙寅 · 시 壬辰", pills)
+
+    tgs = j(ctx, "(function(){var n=Saju.pillarsAt(1986,3,23,9,0,{correctMin:30});"
+                "function br(p){var h=p.hidden[p.hidden.length-1];return Saju.tenGod(n.day.stemIdx,Saju.STEM.indexOf(h));}"
+                "return [Saju.tenGod(n.day.stemIdx,n.year.stemIdx), Saju.tenGod(n.day.stemIdx,n.month.stemIdx),"
+                "Saju.tenGod(n.day.stemIdx,n.hour.stemIdx), br(n.year), br(n.month), br(n.hour)];})()")
+    ok(tgs == ["비견", "정재", "편관", "편인", "정인", "식신"],
+       "십신 = 연 비견·寅 편인 / 월 정재·卯 정인 / 시 편관·辰 식신", tgs)
 
     anchors = j(ctx, "(function(){return [Saju.dayPillar(1949,10,1).text, Saju.dayPillar(2000,1,1).text,"
                      "Saju.dayPillar(2026,11,30).text];})()")
@@ -75,8 +83,10 @@ def main():
     ok(before == "庚寅" and after == "辛卯", "경칩(3/6) 전후로 월주가 庚寅→辛卯로 바뀜", [before, after])
 
     hour = j(ctx, "(function(){return [Saju.pillarsAt(1986,3,23,8,59).hour.text,"
-                  "Saju.pillarsAt(1986,3,23,9,0).hour.text];})()")
-    ok(hour == ["壬辰", "癸巳"], "08:59는 辰時, 09:00은 巳時 (시주 壬辰/癸巳)", hour)
+                  "Saju.pillarsAt(1986,3,23,9,0).hour.text,"
+                  "Saju.pillarsAt(1986,3,23,9,0,{correctMin:30}).hour.text];})()")
+    ok(hour == ["壬辰", "癸巳", "壬辰"],
+       "표준시 09:00은 巳時(癸巳)이나 진태양시 08:30 보정 시 辰時(壬辰)", hour)
 
     elems = j(ctx, "Saju.elements(Saju.pillarsAt(1986,3,23,9,0))")
     ok(elems == [3, 3, 0, 1, 1], "오행 분포 목3 화3 토0 금1 수1", elems)
@@ -236,15 +246,15 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=5">' % f) in html, "index.html이 %s?v=1 로드" % f)
-    ok('styles.css?v=5' in html, "styles.css?v=5 캐시 버전")
+        ok(('<script src="%s?v=6">' % f) in html, "index.html이 %s?v=1 로드" % f)
+    ok('styles.css?v=6' in html, "styles.css?v=6 캐시 버전")
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok(all(("./" + f + "?v=5") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok(all(("./" + f + "?v=6") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 

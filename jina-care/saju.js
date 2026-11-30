@@ -73,9 +73,10 @@
   /* 오늘의 일진(60갑자 인덱스) — 1949-10-01 甲子日 기준 */
   function dayIndex(y, m, d) { return mod(jdn(y, m, d) + 49, 60); }
 
-  function pillarsAt(y, m, d, h, mi) {
+  function pillarsAt(y, m, d, h, mi, opts) {
     h = (h == null ? 12 : h); mi = mi || 0;
-    var jdM = momentJD(y, m, d, h, mi);
+    var correct = (opts && opts.correctMin) || 0;   /* 진태양시 보정(분) */
+    var jdM = momentJD(y, m, d, h + mi / 60 - correct / 60, 0);
 
     /* 월주: 가장 최근에 지난 節 */
     var best = null;
@@ -94,7 +95,9 @@
     var dIdx = dayIndex(y, m, d);
 
     /* 시주: 子時 천간 = (일간 % 5) * 2, 09:00~10:59 = 巳時 */
-    var hourBranchIdx = Math.floor(mod(h + 1, 24) / 2);
+    var hAdj = h + mi / 60 - correct / 60;
+    if (hAdj < 0) hAdj += 24;
+    var hourBranchIdx = Math.floor(mod(hAdj + 1, 24) / 2);
     var hourStemIdx = mod((dIdx % 10 % 5) * 2 + hourBranchIdx, 10);
 
     return {
@@ -102,7 +105,8 @@
       month: pair(monthStemIdx, monthBranchIdx),
       day: pair(dIdx % 10, dIdx % 12),
       hour: pair(hourStemIdx, hourBranchIdx),
-      term: { name: TERM_NAME[best.k], year: best.yy, jd: best.t }
+      term: { name: TERM_NAME[best.k], year: best.yy, jd: best.t },
+      corrected: correct
     };
   }
 

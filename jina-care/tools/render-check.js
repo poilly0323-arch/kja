@@ -12,6 +12,13 @@
   if (!app) { out.push('FAIL app.js가 시작되지 않았습니다'); return 'FAIL boot\n__RESULT__' + JSON.stringify({ fails: 1 }); }
 
   function html(sel) { return shim.el(sel).innerHTML || ''; }
+  function iRaw(s, needle) { return String(s).indexOf(needle); }
+  function sliceId(s, id, endId) {
+    var a = iRaw(s, 'id="' + id + '"');
+    if (a < 0) return '';
+    var b = endId ? iRaw(s, endId) : -1;
+    return s.slice(a, b > a ? b : a + 2400);
+  }
   function text(s) { return String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); }
   var T = app.today;
 
@@ -99,6 +106,61 @@
   var qBefore = app.state.quoteIdx, qHtmlBefore = text(html('#sec-duck'));
   shim.click('quote-next');
   ok(app.state.quoteIdx !== qBefore && text(html('#sec-duck')) !== qHtmlBefore, '다른 명언 보기 ↻ 로 다음 명언으로 넘어감', [qBefore, app.state.quoteIdx]);
+
+  /* ── 덕담 순서: ① 위인명언 → ② 자기객관화 질문(사실·마음·뽀삐 상담) → ③ 마음 근육 → ④ 10분 멈춤 ── */
+  var dRaw = html('#sec-duck'), dTxt = text(dRaw);
+  var iQuote = dTxt.indexOf('오늘의 위인 명언');
+  var iQ = dTxt.indexOf('자기객관화 질문');
+  var iMuscle = dTxt.indexOf('오늘의 마음 근육');
+  var iPause = dTxt.indexOf('10분 멈춤');
+  ok(iQuote >= 0 && iQuote < iQ && iQ < iMuscle && iMuscle < iPause,
+     '덕담 순서 = 위인명언 → 자기객관화 질문 → 마음 근육 → 10분 멈춤', [iQuote, iQ, iMuscle, iPause]);
+  ok(dTxt.indexOf('사실 1줄') > iQ && dTxt.indexOf('사실 1줄') < iMuscle, '② 자기객관화 질문 바로 뒤에 사실/마음 기록');
+  ok(dRaw.indexOf('id="poppi-counsel"') > iRaw(dRaw, 'id="obj-feel"') && dRaw.indexOf('id="poppi-counsel"') < iRaw(dRaw, 'id="muscle-copy"'),
+     '② 사실/마음 아래에 뽀삐의 마음 상담, 그 뒤에 ③ 마음 근육');
+  ok(dTxt.indexOf('일희일비') > iMuscle && dTxt.indexOf('일희일비') < iPause, '③ 마음 근육 뒤에 세 줄(일희일비·유혹·인정욕구) 짧은 카드');
+
+  /* ── 오늘의 마음 근육: 위인명언 따라 쓰기 빈칸 ── */
+  ok(dRaw.indexOf('id="muscle-copy"') > iRaw(dRaw, '오늘의 실천') && dRaw.indexOf('id="muscle-copy"') < iRaw(dRaw, '10분 멈춤'),
+     '마음 근육 카드의 오늘의 실천 아래에 따라 쓰기 빈칸');
+  ok(dRaw.indexOf('오늘의 위인 명언 따라 쓰기') >= 0 && dRaw.indexOf('class="note-area short"') >= 0, '따라 쓰기 라벨과 적는 칸');
+  var curQuote = Content.QUOTES[((app.state.quoteIdx % Content.QUOTES.length) + Content.QUOTES.length) % Content.QUOTES.length];
+  var refBlock = dRaw.slice(iRaw(dRaw, 'mc-ref'), iRaw(dRaw, 'id="muscle-copy"'));
+  ok(iRaw(dRaw, 'mc-ref') >= 0 && text(refBlock).indexOf(curQuote.quote.slice(0, 12)) >= 0,
+     '따라 쓸 명언이 카드의 명언과 같은 문장으로 참고 표시됨', curQuote.who);
+  shim.input('#muscle-copy', '명예는 객관적으로 보면 남의 의견이다');
+  ok(String((app.store().quoteCopy || {})[T] || '').indexOf('명예는') === 0, '적는 순간 오늘 칸에 저장(quoteCopy)', (app.store().quoteCopy || {})[T]);
+  shim.click('muscle-copy-save');
+  ok(shim.el('#muscle-copy-status').textContent.indexOf('저장됨') >= 0, '저장 단추를 누르면 저장됨 ✓ 표시', shim.el('#muscle-copy-status').textContent);
+  app.rerender();
+  ok(shim.el('#muscle-copy').value === '명예는 객관적으로 보면 남의 의견이다' &&
+     html('#sec-duck').indexOf('명예는 객관적으로 보면 남의 의견이다') >= 0,
+     '다시 그려도 따라 쓴 글이 그대로 남음', shim.el('#muscle-copy').value);
+
+  /* ── 10분 멈춤: 지금 느낌 빈칸 + 뽀삐의 유머러스한 감정 수용법 ── */
+  var pRaw = html('#sec-duck');
+  ok(pRaw.indexOf('data-id="name"') < pRaw.indexOf('id="pause-feel"') && pRaw.indexOf('id="pause-feel"') < pRaw.indexOf('data-id="fact"'),
+     '1단계(느낌 이름 붙이기) 바로 아래에 감정 적는 칸');
+  var hu0 = text(sliceId(pRaw, 'pause-humor', 'pause-time'));
+  ok(pRaw.indexOf('id="pause-humor"') >= 0 && hu0.indexOf('뽀삐의 유머러스한 감정 수용법') >= 0,
+     '느낌 칸 아래에 뽀삐의 유머러스한 감정 수용법 상자', hu0.slice(0, 60));
+  ok(hu0.indexOf('이름을 붙여서 적어 보세요') >= 0, '비어 있을 때는 이름 붙이기를 권하는 문장', hu0.slice(0, 50));
+  shim.input('#pause-feel', '서운함');
+  ok((app.store().pause[T] || {}).feeling === '서운함', '적은 느낌이 오늘 멈춤 기록에 저장', (app.store().pause[T] || {}).feeling);
+  app.paintHumor();
+  var hu = text(html('#pause-humor'));
+  ok(hu.indexOf('서운함') >= 0 && hu.indexOf('🐾') >= 0 && hu.indexOf('이름을 붙여서 적어 보세요') < 0, '느낌을 적으면 그 감정 이름으로 유머 수용법이 바뀜', hu.slice(0, 80));
+  ok(hu.indexOf('수용법') >= 0 && hu.length > 150, '수용법 문장이 충분히 채워짐', hu.length);
+  ok(shim.el('#pause-feel').value === '서운함', '상자를 다시 그려도 입력칸 글은 그대로');
+  shim.input('#pause-feel', '');
+  app.paintHumor();
+  ok(text(html('#pause-humor')).indexOf('이름을 붙여서 적어 보세요') >= 0, '느낌을 지우면 다시 권유 문장으로 돌아감');
+  shim.input('#pause-feel', '무기력');
+  shim.click('pause-step', { 'data-id': 'name' });
+  var pRaw2 = html('#sec-duck');
+  ok((app.store().pause[T] || {}).feeling === '무기력' && pRaw2.indexOf('value="무기력"') >= 0 &&
+     text(sliceId(pRaw2, 'pause-humor', 'pause-time')).indexOf('무기력') >= 0,
+     '단계를 눌러 다시 그려도 느낌과 수용법이 유지됨', (app.store().pause[T] || {}).feeling);
 
   /* ── 뽀삐의 마음 상담 ── */
   var duck0 = html('#sec-duck'), c0 = text(duck0.slice(Math.max(0, duck0.indexOf('id="poppi-counsel"') - 20)));
@@ -379,6 +441,10 @@
   ok(!!raw && raw.indexOf('지금 알림 확인용') >= 0, 'localStorage에 저장됨');
   var parsed = JSON.parse(raw);
   ok(parsed.period && parsed.period.records.length === 6, '생리 기록 6건이 함께 저장됨', parsed.period && parsed.period.records.length);
+  ok(parsed.quoteCopy && parsed.quoteCopy[T] === '명예는 객관적으로 보면 남의 의견이다',
+     '따라 쓴 명언이 localStorage에도 남음', parsed.quoteCopy && parsed.quoteCopy[T]);
+  ok(parsed.pause && parsed.pause[T] && parsed.pause[T].feeling === '무기력',
+     '10분 멈춤의 느낌도 함께 저장됨', parsed.pause && parsed.pause[T] && parsed.pause[T].feeling);
 
   ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);
 

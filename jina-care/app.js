@@ -27,6 +27,7 @@
   var store = null;
   var timer = { id: null, running: false, endAt: 0, total: 0, set: 1 };
   var pauseTimer = null;
+  var muscleTimer = null;
   var saveTimer = null;
   var notified = {};
 
@@ -61,7 +62,7 @@
   /* ── 저장 ── */
   function defaults() {
     return {
-      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, notif: false,
+      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, quoteCopy: {}, notif: false,
       period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
       sched: {
         cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
@@ -79,7 +80,7 @@
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
     var base = defaults();
     if (raw && typeof raw === 'object') {
-      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
+      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals', 'quoteCopy'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
       if (typeof raw.notif === 'boolean') base.notif = raw.notif;
       if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
       if (raw.sched && Array.isArray(raw.sched.events)) {
@@ -96,7 +97,7 @@
   function mealsOf(iso) { return (store.meals && store.meals[iso]) || []; }
   function stretchOf(iso) { return store.stretch[iso] || []; }
   function objOf(iso) { return store.obj[iso] || { fact: '', feel: '' }; }
-  function pauseOf(iso) { return store.pause[iso] || { steps: [], start: null, done: false }; }
+  function pauseOf(iso) { return store.pause[iso] || { steps: [], start: null, done: false, feeling: '' }; }
   function eventsAll() { return (store.sched && store.sched.events) || []; }
   function matchFilter(e) { return state.schedFilter === 'all' || e.type === state.schedFilter; }
   function sortEv(a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); }
@@ -262,28 +263,21 @@
       '</dl></div></div>';
   }
 
-  /* ══ 2. 오늘의 덕담 & 자기객관화 ═══════════════════ */
+  /* ══ 2. 오늘의 덕담 & 자기객관화 ═══════════════════
+     순서: ① 오늘의 위인 명언 → ② 오늘의 자기객관화 질문(사실·마음·뽀삐의 상담)
+           → ③ 오늘의 마음 근육(위인명언 따라 쓰기) → ④ 10분 멈춤 */
   function renderDuck() {
     var d = F.daily(NATAL, TODAY);
     var catName = { recognition: '인정욕구', mood: '일희일비', temptation: '유혹' }[d.duck.category];
     var q = pickOne(C.OBJECTIFY[d.duck.category], d.seed, 2);
+    var qq = quotePick(d);
 
     var html = head(2, '오늘의 덕담', '멘탈 · 자기객관화');
-    html += quoteCard(d);
-    html += '<div class="card">' +
-      '<div class="duck-kicker">오늘의 마음 근육 · ' + catName + '</div>' +
-      '<h3>' + esc(d.duck.card.title) + '</h3>' +
-      '<p>' + esc(d.duck.card.body) + '</p>' +
-      '<div class="practice"><b>오늘의 실천</b>' + esc(d.duck.card.practice) + '</div></div>';
 
-    html += '<div class="card tight">' +
-      '<p class="small" style="color:var(--ink-2)">' + esc(d.duck.hint) + '</p>' +
-      '<div class="shorts">' +
-      '<div class="short-row"><b>일희일비</b><span>' + esc(d.shorts.mood) + '</span></div>' +
-      '<div class="short-row"><b>유혹</b><span>' + esc(d.shorts.temptation) + '</span></div>' +
-      '<div class="short-row"><b>인정욕구</b><span>' + esc(d.shorts.recognition) + '</span></div>' +
-      '</div></div>';
+    /* ① 오늘의 위인 명언 */
+    html += quoteCard(qq);
 
+    /* ② 오늘의 자기객관화 질문 + 사실 1줄 · 내 마음 1줄 + 뽀삐의 마음 상담 */
     html += '<div class="card obj">' +
       '<div class="duck-kicker">오늘의 자기객관화 질문</div>' +
       '<p class="q">' + esc(q.q) + '</p>' +
@@ -303,6 +297,23 @@
       '<div id="poppi-counsel" class="counsel-box">' + counselInner(o.feel, o.fact) + '</div>' +
       '<div class="recent" id="duck-recent">' + recentNotes() + '</div></div>';
 
+    /* ③ 오늘의 마음 근육 — 오늘의 실천 아래에 위인명언 따라 쓰기 빈칸 */
+    html += '<div class="card">' +
+      '<div class="duck-kicker">오늘의 마음 근육 · ' + catName + '</div>' +
+      '<h3>' + esc(d.duck.card.title) + '</h3>' +
+      '<p>' + esc(d.duck.card.body) + '</p>' +
+      '<div class="practice"><b>오늘의 실천</b>' + esc(d.duck.card.practice) + '</div>' +
+      muscleCopyBlock(qq) + '</div>';
+
+    html += '<div class="card tight">' +
+      '<p class="small" style="color:var(--ink-2)">' + esc(d.duck.hint) + '</p>' +
+      '<div class="shorts">' +
+      '<div class="short-row"><b>일희일비</b><span>' + esc(d.shorts.mood) + '</span></div>' +
+      '<div class="short-row"><b>유혹</b><span>' + esc(d.shorts.temptation) + '</span></div>' +
+      '<div class="short-row"><b>인정욕구</b><span>' + esc(d.shorts.recognition) + '</span></div>' +
+      '</div></div>';
+
+    /* ④ 10분 멈춤 — 느낌에 이름 붙이기 아래 뽀삐의 유머러스한 감정 수용법 */
     html += pauseCard();
     $('#sec-duck').innerHTML = html;
   }
@@ -342,13 +353,19 @@
     counselSoon._t = setTimeout(paintCounsel, 350);
   }
 
-  /* 오늘의 위인 명언 — 원전과 대조해 확인한 문장만 */
-  function quoteCard(d) {
+  /* 오늘의 위인 명언 — 원전과 대조해 확인한 문장만
+     명언 카드와 '따라 쓰기' 빈칸이 같은 문장을 쓰도록 한 번만 골라 둡니다. */
+  function quotePick(d) {
     var list = (C.QUOTES || []);
-    if (!list.length) return '';
+    if (!list.length) return null;
     if (state.quoteIdx == null) state.quoteIdx = ((d.seed || 0) % list.length + list.length) % list.length;
     var i = ((state.quoteIdx % list.length) + list.length) % list.length;
-    var q = list[i];
+    return { i: i, n: list.length, q: list[i] };
+  }
+
+  function quoteCard(pick) {
+    if (!pick) return '';
+    var q = pick.q;
     return '<div class="card quote-card">' +
       '<div class="q-top"><span class="q-kicker">오늘의 위인 명언</span>' +
       '<button class="q-flip" data-act="quote-next">다른 명언 보기 ↻</button></div>' +
@@ -356,15 +373,29 @@
       '<p class="q-who">— ' + esc(q.who) + ' <span class="q-work">· ' + esc(q.work) + '</span></p>' +
       (q.sub ? '<p class="q-sub">' + esc(q.sub) + '</p>' : '') +
       '<div class="q-meta">' + (q.tag ? '<span class="q-tag">' + esc(q.tag) + '</span>' : '') +
-      '<span class="tiny muted">' + (i + 1) + ' / ' + list.length + '</span></div></div>';
+      '<span class="tiny muted">' + (pick.i + 1) + ' / ' + pick.n + '</span></div></div>';
+  }
+
+  /* 위인명언 따라 쓰기 — 오늘 명언을 손으로 옮겨 적는 빈칸 (store.quoteCopy[TODAY]) */
+  function muscleCopyBlock(pick) {
+    var saved = (store.quoteCopy && store.quoteCopy[TODAY]) || '';
+    return '<label class="flab" for="muscle-copy">✍️ 오늘의 위인 명언 따라 쓰기</label>' +
+      (pick ? '<p class="mc-ref">' + esc(pick.q.quote) +
+        ' <span class="muted">— ' + esc(pick.q.who) + '</span></p>' : '') +
+      '<textarea id="muscle-copy" class="note-area short" placeholder="위 명언을 그대로 한 번 옮겨 적어 보세요. 손으로 쓰면 마음에 한 번 더 남습니다">' + esc(saved) + '</textarea>' +
+      '<div class="btnrow" style="margin-top:6px">' +
+      '<button class="btn small ghost" data-act="muscle-copy-save">따라 쓴 줄 저장</button>' +
+      '<span class="tiny muted" id="muscle-copy-status">' + (saved ? '저장됨 ✓' : '이 기기에만 저장') + '</span></div>';
   }
 
   function pauseCard() {
     var p = pauseOf(TODAY);
     var steps = C.PAUSE.steps.map(function (s) {
       var on = (p.steps || []).indexOf(s.id) >= 0;
-      return '<button class="check' + (on ? ' on' : '') + '" data-act="pause-step" data-id="' + s.id + '">' +
+      var row = '<button class="check' + (on ? ' on' : '') + '" data-act="pause-step" data-id="' + s.id + '">' +
         '<span class="bx">✓</span><span><span class="t">' + esc(s.text) + '</span></span></button>';
+      /* 1단계 '지금 느낌에 이름 붙이기' 바로 아래에 적는 칸과 뽀삐의 유머 수용법 */
+      return s.id === 'name' ? row + feelBlock(p) : row;
     }).join('');
     var left = pauseLeft(p);
     var label = p.done ? '오늘 10분 채웠습니다' : left > 0 ? fmtSec(left) + ' 남음' : '아직 시작 전';
@@ -377,6 +408,61 @@
       '<span class="pause-time" id="pause-time">' + esc(label) + '</span></div>' +
       '<p class="anchor">' + esc(C.MENTAL_ANCHOR) + '</p></div>';
   }
+  /* ── 지금 느낌에 이름 붙이기 + 뽀삐의 유머러스한 감정 수용법 ──
+     적는 순간 #pause-humor만 다시 그려서 입력칸 초점을 잃지 않습니다. */
+  function feelBlock(p) {
+    var feel = (p && p.feeling) || '';
+    return '<div class="feel-block">' +
+      '<label class="flab" for="pause-feel">지금 느낌, 한 낱말로</label>' +
+      '<input type="text" id="pause-feel" class="tin" maxlength="40" autocomplete="off" ' +
+      'placeholder="예: 서운함 · 조급함 · 짜증 · 불안 · 무기력 · 배고픔" value="' + esc(feel) + '">' +
+      '<div id="pause-humor" class="humor-box">' + humorInner(feel) + '</div></div>';
+  }
+
+  function humorInner(feel) {
+    var d = F.daily(NATAL, TODAY);
+    var r = C.humorAccept(feel, d.seed);
+    var top = '<div class="counsel-head"><span class="paw" aria-hidden="true">🐾</span>' +
+      '<b>뽀삐의 유머러스한 감정 수용법</b>' +
+      (r.empty ? '' : '<span class="counsel-tag">' + esc(r.name) + '</span>') + '</div>';
+    if (r.empty) return top + '<p class="counsel-lead">' + esc(r.lead) + '</p>';
+    return top +
+      '<p class="counsel-echo">“' + esc(r.echo) + '”</p>' +
+      '<p class="humor-line">' + esc(r.line) + '</p>' +
+      r.steps.map(function (t, i) {
+        return '<div class="counsel-part"><span class="n">' + (i + 1) + '</span><div><p>' + esc(t) + '</p></div></div>';
+      }).join('') +
+      '<p class="counsel-tail">' + esc(r.close) + '</p>';
+  }
+
+  function paintHumor() {
+    var box = $('#pause-humor');
+    if (!box) return;
+    var el = $('#pause-feel');
+    box.innerHTML = humorInner(el ? el.value : '');
+  }
+  function humorSoon() {
+    clearTimeout(humorSoon._t);
+    humorSoon._t = setTimeout(paintHumor, 300);
+  }
+
+  /* 위인명언 따라 쓰기 저장 — 적는 중에는 saveSoon, 단추를 누르면 바로 save */
+  function saveMuscleCopy(notify) {
+    var el = $('#muscle-copy');
+    if (!store.quoteCopy) store.quoteCopy = {};
+    if (el) store.quoteCopy[TODAY] = el.value;
+    else if (store.quoteCopy[TODAY] == null) store.quoteCopy[TODAY] = '';
+    var kept = save();
+    var st = $('#muscle-copy-status');
+    if (st) st.textContent = kept ? '저장됨 ✓' : '저장하지 못했습니다';
+    if (notify) {
+      toast(kept
+        ? (String(store.quoteCopy[TODAY] || '').trim() ? '따라 쓴 줄을 저장했습니다' : '빈칸으로 두고 저장했습니다')
+        : '이 브라우저에는 저장하지 못했습니다');
+    }
+    return kept;
+  }
+
   function pauseLeft(p) {
     if (!p || !p.start || p.done) return 0;
     var left = 600 - Math.floor((Date.now() - p.start) / 1000);
@@ -1394,7 +1480,7 @@
   }
   function onPauseStart() {
     var p = pauseOf(TODAY);
-    store.pause[TODAY] = { steps: p.steps || [], start: Date.now(), done: false };
+    store.pause[TODAY] = { steps: p.steps || [], start: Date.now(), done: false, feeling: p.feeling || '' };
     save();
     renderDuck();
     if (pauseTimer) clearInterval(pauseTimer);
@@ -1446,6 +1532,8 @@
       var rec = $('#duck-recent'); if (rec) rec.innerHTML = recentNotes();
       paintCounsel();
       toast('사실과 마음을 나눠 남겼습니다');
+    } else if (act === 'muscle-copy-save') {
+      saveMuscleCopy(true);
     } else if (act === 'pause-step') {
       onPauseStep(t.getAttribute('data-id'));
     } else if (act === 'pause-start') {
@@ -1597,6 +1685,23 @@
       store.obj[TODAY] = o;
       saveSoon();
       counselSoon();
+    } else if (el.id === 'muscle-copy') {
+      if (!store.quoteCopy) store.quoteCopy = {};
+      store.quoteCopy[TODAY] = el.value;
+      saveSoon();
+      var mst = $('#muscle-copy-status');
+      if (mst) mst.textContent = String(el.value || '').trim() ? '적는 중…' : '이 기기에만 저장';
+      clearTimeout(muscleTimer);
+      muscleTimer = setTimeout(function () {
+        var s2 = $('#muscle-copy-status');
+        if (s2) s2.textContent = '저장됨 ✓';
+      }, 400);
+    } else if (el.id === 'pause-feel') {
+      var pz = pauseOf(TODAY);
+      pz.feeling = el.value;
+      store.pause[TODAY] = pz;
+      saveSoon();
+      humorSoon();
     } else if (el.id === 'p-start' || el.id === 'p-end') {
       state.form[el.id === 'p-start' ? 'start' : 'end'] = el.value;
       if (el.id === 'p-start' && el.value && !state.form.end) {
@@ -1700,6 +1805,7 @@
   window.__app = {
     state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
     tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
+    paintHumor: paintHumor, humorInner: humorInner, saveMuscleCopy: saveMuscleCopy,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
     pickFood: pickFood, mealFitNow: mealFitNow, mealSum: mealSum, mealsOf: mealsOf,
     rerender: function () {

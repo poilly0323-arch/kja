@@ -20,6 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js"]
+VERSION = "13"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -255,16 +256,16 @@ def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
     for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
-        ok(('<script src="%s?v=12">' % f) in html, "index.html이 %s?v=12 로드" % f)
-    ok('styles.css?v=12' in html, "styles.css?v=12 캐시 버전")
+        ok(('<script src="%s?v=%s">' % (f, VERSION)) in html, "index.html이 %s?v=%s 로드" % (f, VERSION))
+    ok('styles.css?v=' + VERSION in html, "styles.css?v=%s 캐시 버전" % VERSION)
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
 
     for f in ["manifest.webmanifest", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "icon-512-maskable.png"]:
         ok((ROOT / f).exists(), "PWA 파일 있음: " + f)
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    ok("kja-jina-care-v12" in sw, "sw.js 캐시 이름이 v12")
-    ok(all(("./" + f + "?v=12") in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
+    ok("kja-jina-care-v" + VERSION in sw, "sw.js 캐시 이름이 v%s" % VERSION)
+    ok(all(("./" + f + "?v=" + VERSION) in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
        "sw.js가 스크립트 6개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
@@ -438,6 +439,35 @@ def main():
     longf = j(ctx, "Content.counsel(%s, '', 1)" % json.dumps("서운한 마음이 계속 올라와서 오늘 하루 종일 힘들었고 자꾸 그 사람 생각이 났다. 아무것도 손에 안 잡혔다"))
     ok(len(longf["heard"]) <= 47 and longf["heard"].endswith("…"), "긴 글은 46자로 줄여 인용", len(longf["heard"]))
     ok("1577-0199" in j(ctx, "Content.COUNSEL_TAIL"), "상담이 오래 걸릴 때 전문 상담 안내를 붙임")
+
+    print("\n── 뽀삐의 유머러스한 감정 수용법 ───────────────────")
+    hempty = j(ctx, "Content.humorAccept('', 1)")
+    ok(hempty["empty"] is True and "이름을 붙" in hempty["lead"] and "🐾" in hempty["lead"],
+       "느낌이 비면 이름 붙이기를 권하는 안내 문장", hempty.get("lead", "")[:40])
+    ok(j(ctx, "Content.humorAccept('   ', 1)")["empty"] is True, "공백만 있어도 비어 있는 것으로 봄")
+
+    humor_feels = {
+        "서운함": "서운함", "조급함": "조급함·불안", "짜증": "화·억울함", "무기력": "지침·무기력",
+        "후회": "후회·자책", "유혹": "유혹·흔들림", "허전함": "슬픔·허전함", "기쁨": "기쁨·들뜸", "배고픔": "배고픔"
+    }
+    got_names = {}
+    for feel, want in humor_feels.items():
+        r = j(ctx, "Content.humorAccept(%s, 3)" % json.dumps(feel))
+        got_names[feel] = r["name"]
+        ok(r["empty"] is False and r["name"] == want and len(r["steps"]) == 3,
+           "‘%s’ → %s · 수용법 3단" % (feel, want), r["name"])
+        body = r["line"] + "".join(r["steps"]) + r["close"]
+        ok("undefined" not in body and "NaN" not in body and len(body) >= 180 and "{f}" not in body,
+           "‘%s’ 수용법이 빈값·undefined 없이 충분히 김" % feel, len(body))
+    ok(len(set(got_names.values())) == 9, "아홉 가지 감정결을 각각 다른 이름으로 알아봄", got_names)
+
+    gen = j(ctx, "Content.humorAccept('엄마한테 전화 안 받았다는 생각', 2)")
+    ok(gen["name"] == "오늘의 그 감정" and "엄마한테" in gen["line"] and "엄마한테" in gen["steps"][0],
+       "모르는 감정은 적어 준 말을 그대로 불러 유머로 받아 줌", gen["line"][:50])
+    ok(j(ctx, "Content.humorAccept('서운함', 5)") == j(ctx, "Content.humorAccept('서운함', 5)"),
+       "같은 느낌·같은 날은 같은 문장 (결정적)")
+    mix = j(ctx, "Content.humorAccept('짜증나고 배고파', 1)")
+    ok(mix["name"] in ("화·억울함", "배고픔"), "감정이 섞이면 더 많이 걸린 결을 고름", mix["name"])
 
     print("\n── 화면 실제 그리기 (dom-shim) ─────────────────")
     global checks, fails

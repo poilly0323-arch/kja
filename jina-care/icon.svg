@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="진아님 케어">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf7f0"/>
+      <stop offset="1" stop-color="#e7eede"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fae86"/>
+      <stop offset="1" stop-color="#5d7f5f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="268" r="132" fill="#fffdf9" opacity=".85"/>
+  <path d="M256 372V214" stroke="#5d7f5f" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M256 244c-6-52-44-86-96-92 2 54 40 88 96 92z" fill="url(#leaf)"/>
+  <path d="M256 276c6-46 40-76 86-82-2 48-36 78-86 82z" fill="#9dba8f"/>
+  <circle cx="256" cy="140" r="34" fill="#c07d88" opacity=".9"/>
+  <circle cx="256" cy="140" r="18" fill="#f8e9ea"/>
+</svg>

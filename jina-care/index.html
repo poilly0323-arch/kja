@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>진아님 케어 — 자기객관화 · 멘탈·몸 자기관리 루틴</title>
+<meta name="description" content="1986.3.23 09:00 사주를 오늘을 보는 거울로 쓰는 자기객관화 루틴. 덕담과 사실/마음 기록, 소음인 몸 케어, 춘천 날씨와 옷차림, 통합 스케줄표(개인 일정·신랑 근무·생리).">
+<meta name="theme-color" content="#f7f3ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__errs.push('promise:' + String((e && e.reason) || e)); });
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🌿</span>
+      <div class="brand-txt">
+        <b>진아님 케어</b>
+        <span class="purpose">자기객관화 · 멘탈·몸 자기관리 루틴</span>
+      </div>
+      <span class="top-date" id="top-date">불러오는 중…</span>
+    </div>
+    <nav class="jump" aria-label="바로가기">
+      <a href="#sec-fortune" data-jump="sec-fortune" class="on">운세</a>
+      <a href="#sec-duck" data-jump="sec-duck">덕담</a>
+      <a href="#sec-health" data-jump="sec-health">건강</a>
+      <a href="#sec-weather" data-jump="sec-weather">날씨</a>
+      <a href="#sec-schedule" data-jump="sec-schedule">스케줄</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+  <div id="reminder-bar" class="reminder-bar" hidden></div>
+
+  <section id="sec-fortune" class="sec" aria-label="오늘의 운세"></section>
+  <section id="sec-duck" class="sec" aria-label="오늘의 덕담과 자기객관화"></section>
+  <section id="sec-health" class="sec" aria-label="오늘의 건강관리"></section>
+  <section id="sec-weather" class="sec" aria-label="오늘의 날씨와 옷차림"></section>
+  <section id="sec-schedule" class="sec" aria-label="통합 스케줄표"></section>
+
+  <footer class="foot">
+    <p>운세는 점이 아니라 오늘을 보는 거울입니다. 몸의 증상은 기록이 먼저입니다.</p>
+    <p class="tiny">이 앱은 의학적 진단을 대신하지 않습니다. 기록은 이 기기(브라우저)에만 저장됩니다.</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="saju.js?v=1"></script>
+<script src="content.js?v=1"></script>
+<script src="fortune.js?v=1"></script>
+<script src="period.js?v=1"></script>
+<script src="weather.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

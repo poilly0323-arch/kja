@@ -1,0 +1,1149 @@
+/* app.js — 화면 그리기와 저장(localStorage)
+   5개 구역: 오늘의 운세 → 오늘의 덕담 → 오늘의 건강관리 → 오늘의 날씨 & 옷차림 → 통합 스케줄표 */
+(function () {
+  'use strict';
+
+  var S = window.Saju, C = window.Content, F = window.Fortune, P = window.Period, W = window.Weather;
+  var KEY = 'jinacare.v1';
+  var NATAL = S.pillarsAt(1986, 3, 23, 9, 0);
+  var TODAY = F.isoOf(new Date());
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var SHIFTS = ['주간', '야간', '당직', '휴무'];
+  var REMIND = [['', '알림 없음'], ['0', '정시'], ['10', '10분 전'], ['30', '30분 전'], ['60', '1시간 전'], ['prev21', '전날 21:00']];
+
+  var state = {
+    view: 'day', more: false,
+    stId: 'neck', form: { start: '', end: '' },
+    schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
+    periodOpen: false,
+    form2: { type: 'me', date: TODAY, title: '', shift: '', time: '', note: '', remind: '30' },
+    weather: null, weatherState: 'loading'
+  };
+  var store = null;
+  var timer = { id: null, running: false, endAt: 0, total: 0, set: 1 };
+  var pauseTimer = null;
+  var saveTimer = null;
+  var notified = {};
+
+  /* ── 작은 도구 ── */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function head(n, title, sub) {
+    return '<div class="sec-head"><span class="num">0' + n + '</span><h2>' + esc(title) + '</h2>' +
+      (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>';
+  }
+  function md(iso) {
+    var p = F.parseISO(iso), dt = new Date(p.y, p.m - 1, p.d);
+    return p.m + '.' + p.d + ' (' + WD[dt.getDay()] + ')';
+  }
+  function isoAdd(iso, n) { return P.addDays(iso, n); }
+  function dots(score) {
+    var full = Math.floor(score), half = (score - full) >= 0.5, out = '';
+    for (var i = 0; i < 5; i++) out += '<i class="' + (i < full ? 'on' : (i === full && half ? 'half' : '')) + '"></i>';
+    return '<span class="dots" aria-label="5점 만점에 ' + score + '">' + out + '</span>';
+  }
+  function scoreLabel(s) { return s >= 4.5 ? '아주 좋음' : s >= 3.5 ? '좋음' : s >= 2.5 ? '무난' : s >= 1.5 ? '주의' : '쉬어가기'; }
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  /* ── 저장 ── */
+  function defaults() {
+    return {
+      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, notif: false,
+      period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
+      sched: {
+        events: [
+          { id: 'sample-1', date: '2026-11-30', type: 'me', title: '서류발표 확인', shift: '', time: '', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: '30', done: false, sample: true },
+          { id: 'sample-2', date: '2026-12-03', type: 'me', title: '치매안심센터 면접(예정)', shift: '', time: '10:00', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: 'prev21', done: false, sample: true }
+        ]
+      }
+    };
+  }
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    var base = defaults();
+    if (raw && typeof raw === 'object') {
+      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
+      if (typeof raw.notif === 'boolean') base.notif = raw.notif;
+      if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
+      if (raw.sched && Array.isArray(raw.sched.events)) base.sched = raw.sched;
+    }
+    return base;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
+  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
+
+  function checksOf(iso) { return store.checks[iso] || []; }
+  function symOf(iso) { return store.sym[iso] || { gas: 0, cold: 0, joint: 0, foot: 0, mood: 2 }; }
+  function stretchOf(iso) { return store.stretch[iso] || []; }
+  function objOf(iso) { return store.obj[iso] || { fact: '', feel: '' }; }
+  function pauseOf(iso) { return store.pause[iso] || { steps: [], start: null, done: false }; }
+  function eventsAll() { return (store.sched && store.sched.events) || []; }
+  function matchFilter(e) { return state.schedFilter === 'all' || e.type === state.schedFilter; }
+  function eventsOn(iso) {
+    return eventsAll().filter(function (e) { return e.date === iso && matchFilter(e); })
+      .sort(function (a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); });
+  }
+  function periodRep() { return P.analyze(store.period.records, TODAY); }
+
+  /* ── 상단 ── */
+  function renderTop() {
+    var p = F.parseISO(TODAY), dt = new Date(p.y, p.m - 1, p.d);
+    var dp = S.dayPillar(p.y, p.m, p.d);
+    var el = $('#top-date');
+    if (el) el.textContent = p.m + '.' + p.d + ' (' + WD[dt.getDay()] + ') · ' + dp.text;
+  }
+
+  /* ══ 1. 오늘의 운세 ══════════════════════════════════ */
+  function renderFortune() {
+    var d = F.daily(NATAL, TODAY);
+    var html = head(1, '오늘의 운세', md(TODAY));
+    html += '<div class="seg" role="tablist">' +
+      [['day', '오늘의 운세'], ['week', '금주 운세'], ['month', '월 운세']].map(function (x) {
+        return '<button data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + x[1] + '</button>';
+      }).join('') + '</div>';
+    html += state.view === 'day' ? dayCard(d) : state.view === 'week' ? weekCard() : monthCard();
+    html += natalCard();
+    $('#sec-fortune').innerHTML = html;
+  }
+
+  function dayCard(d) {
+    var relCls = d.relInfo.tone === 'good' ? 'good' : d.relInfo.tone === 'care' ? 'care' : '';
+    var hours = d.goodHours.map(function (g) {
+      return '<div class="hour-row"><span class="tag">힘</span><span>' + esc(g.text) + '</span></div>';
+    }).join('') + '<div class="hour-row care"><span class="tag">천천히</span><span>' + esc(d.careHour.text) + '</span></div>';
+    return '<div class="card">' +
+      '<div class="f-top"><span class="chip">' + d.dayPillar.text + '日</span>' +
+      '<span class="chip line">' + d.tenGod + ' · ' + scoreLabel(d.score) + '</span>' +
+      '<span style="margin-left:auto">' + dots(d.score) + '</span></div>' +
+      '<h3>' + esc(d.theme.title) + '</h3>' +
+      '<p class="f-key">오늘의 키워드 · ' + esc(d.theme.keyword) + '</p>' +
+      '<div class="f-rel ' + relCls + '">' + esc(d.relInfo.line) + '</div>' +
+      '<dl class="kv">' +
+      '<dt>일</dt><dd>' + esc(d.theme.work) + '</dd>' +
+      '<dt>사람</dt><dd>' + esc(d.theme.people) + '</dd>' +
+      '<dt>몸</dt><dd>' + esc(d.theme.body) + '</dd>' +
+      '<dt>마음</dt><dd>' + esc(d.theme.mind) + '</dd>' +
+      '</dl>' +
+      '<div class="hours">' + hours + '</div>' +
+      '<p class="lens">🔍 ' + esc(C.LENS) + '</p>' +
+      '</div>';
+  }
+
+  function weekCard() {
+    var w = F.weekly(NATAL, TODAY);
+    var strip = w.days.map(function (d) {
+      var cls = d.score >= 3.5 ? 'good' : d.score >= 2.5 ? '' : 'care';
+      return '<div class="wd ' + cls + '"><span>' + d.label + '</span><b>' + d.dayPillar.text + '</b><i></i></div>';
+    }).join('');
+    return '<div class="card">' +
+      '<div class="f-top"><span class="chip">금주 · ' + esc(w.rangeText) + '</span><span style="margin-left:auto">' + dots(w.avg) + '</span></div>' +
+      '<h3>' + esc(w.title) + '</h3>' +
+      '<p>' + esc(w.body) + '</p>' +
+      '<div class="week-strip">' + strip + '</div>' +
+      '<dl class="kv" style="margin-top:12px">' + w.lines.map(function (l) {
+        return '<dt>' + l.label + '</dt><dd>' + esc(l.text) + '</dd>';
+      }).join('') + '</dl>' +
+      '<p class="lens">🔍 ' + esc(C.LENS) + '</p></div>';
+  }
+
+  function monthCard() {
+    var m = F.monthly(NATAL, TODAY);
+    var care = m.relationLine.indexOf('沖') >= 0 || m.relationLine.indexOf('刑') >= 0;
+    return '<div class="card">' +
+      '<div class="f-top"><span class="chip">' + m.pillarText + '月</span>' +
+      '<span class="chip line">' + m.pillarKr + ' · ' + m.tenGod + '</span></div>' +
+      '<h3>' + esc(m.title) + '</h3>' +
+      '<p>' + esc(m.body) + '</p>' +
+      '<div class="f-rel ' + (care ? 'care' : 'good') + '">' + esc(m.relationLine) + '</div>' +
+      '<dl class="kv"><dt>과제</dt><dd>' + esc(m.task) + '</dd><dt>몸</dt><dd>' + esc(m.bodyCare) + '</dd></dl>' +
+      '<p class="lens">🔍 ' + esc(C.LENS) + '</p></div>';
+  }
+
+  function natalCard() {
+    var ps = [['년', NATAL.year, NATAL.day.stemIdx], ['월', NATAL.month, NATAL.day.stemIdx], ['일', NATAL.day, null], ['시', NATAL.hour, NATAL.day.stemIdx]];
+    var pil = ps.map(function (x) {
+      var label = x[0], p = x[1], ref = x[2];
+      var tg = ref == null ? '일간' : S.tenGod(ref, p.stemIdx);
+      return '<div class="pil' + (label === '일' ? ' me' : '') + '">' +
+        '<div class="lab">' + label + '주</div>' +
+        '<span class="stem e' + p.stemElem + '">' + p.stem + '</span>' +
+        '<span class="branch e' + p.branchElem + '">' + p.branch + '</span>' +
+        '<div class="tg">' + tg + '</div></div>';
+    }).join('');
+
+    var counts = S.elements(NATAL), tot = 0;
+    counts.forEach(function (c) { tot += c; });
+    var bars = counts.map(function (c, i) {
+      return '<div class="bar-row"><span>' + S.ELEM[i] + '</span>' +
+        '<span class="bar-track"><span class="bar-fill" style="width:' + Math.round(c / tot * 100) + '%"></span></span>' +
+        '<span class="muted">' + c + '</span></div>';
+    }).join('');
+
+    return '<div class="card tight">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+      '<h4>내 사주 명식</h4><span class="tiny muted">1986.3.23 (일) 09:00 · 양력</span></div>' +
+      '<div class="pillars">' + pil + '</div>' +
+      '<p class="small muted">일간은 <b>丙火</b> — 봄 卯月에 태어난 태양입니다. 밝고 표현이 분명하고, 木(인성)이 강해 생각이 많습니다. 土(식상)가 없어 감정을 안으로 삭히기 쉬우니 몸으로 풀어 주세요.</p>' +
+      '<button class="linkbtn" data-act="more">' + (state.more ? '접기' : '오행·체질·자세 자세히 보기') + '</button>' +
+      '<div class="more' + (state.more ? ' open' : '') + '">' +
+      '<div class="bars" style="margin-top:8px">' + bars + '</div>' +
+      '<dl class="kv" style="margin-top:12px">' +
+      '<dt>신체</dt><dd>170cm · 68kg · BMI 23.5 (정상 범위 18.5~24.9 안, 경계선)</dd>' +
+      '<dt>체질</dt><dd>B형 · 소음인 — 손발 냉증, 찬 음식에 아랫배가 예민</dd>' +
+      '<dt>자세</dt><dd>척추측만증 · 일자목 — 40분마다 1분 스트레칭</dd>' +
+      '<dt>발</dt><dd>왼발 무지강직증 · 무지외반증 — 앞볼 넓은 신발</dd>' +
+      '<dt>배</dt><dd>가스·왼쪽 아랫배 콕콕 — 온찜질과 익힌 채소</dd>' +
+      '<dt>마음</dt><dd>일희일비 · 유혹에 약함 · 인정욕구 — 매일 사실/마음 나눠 적기</dd>' +
+      '<dt>삶</dt><dd>운수에 휘둘리지 않고, 나대지 않고, 침묵이 금, 꼼꼼하고 깔끔하게</dd>' +
+      '</dl></div></div>';
+  }
+
+  /* ══ 2. 오늘의 덕담 & 자기객관화 ═══════════════════ */
+  function renderDuck() {
+    var d = F.daily(NATAL, TODAY);
+    var catName = { recognition: '인정욕구', mood: '일희일비', temptation: '유혹' }[d.duck.category];
+    var q = pickOne(C.OBJECTIFY[d.duck.category], d.seed, 2);
+
+    var html = head(2, '오늘의 덕담', '멘탈 · 자기객관화');
+    html += '<div class="card">' +
+      '<div class="duck-kicker">오늘의 마음 근육 · ' + catName + '</div>' +
+      '<h3>' + esc(d.duck.card.title) + '</h3>' +
+      '<p>' + esc(d.duck.card.body) + '</p>' +
+      '<div class="practice"><b>오늘의 실천</b>' + esc(d.duck.card.practice) + '</div></div>';
+
+    html += '<div class="card tight">' +
+      '<p class="small" style="color:var(--ink-2)">' + esc(d.duck.hint) + '</p>' +
+      '<div class="shorts">' +
+      '<div class="short-row"><b>일희일비</b><span>' + esc(d.shorts.mood) + '</span></div>' +
+      '<div class="short-row"><b>유혹</b><span>' + esc(d.shorts.temptation) + '</span></div>' +
+      '<div class="short-row"><b>인정욕구</b><span>' + esc(d.shorts.recognition) + '</span></div>' +
+      '</div></div>';
+
+    html += '<div class="card obj">' +
+      '<div class="duck-kicker">오늘의 자기객관화 질문</div>' +
+      '<p class="q">' + esc(q.q) + '</p>' +
+      '<p class="small muted" style="margin-top:6px">' + esc(q.why) + '</p>' +
+      '<div class="ground-line">🌱 <b>' + esc(d.duck.ground.title) + '</b> ' + esc(d.duck.ground.body) + '</div></div>';
+
+    var o = objOf(TODAY);
+    html += '<div class="card">' +
+      '<h4>사실 1줄 · 내 마음 1줄</h4>' +
+      '<p class="tiny muted" style="margin-bottom:8px">사실은 누가 봐도 같은 것, 마음은 나만 아는 것. 나눠 적으면 한 발 떨어집니다.</p>' +
+      '<label class="flab" for="obj-fact">사실</label>' +
+      '<textarea id="obj-fact" class="note-area short" placeholder="예: 오늘 10시에 연락이 오지 않았다">' + esc(o.fact || '') + '</textarea>' +
+      '<label class="flab" for="obj-feel">내 마음</label>' +
+      '<textarea id="obj-feel" class="note-area short" placeholder="예: 서운하고 조급했다. 무시당한 것 같았다">' + esc(o.feel || '') + '</textarea>' +
+      '<div class="chips">' + C.CHIPS.map(function (c) {
+        return '<button data-act="chip" data-t="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="btnrow"><button class="btn small" data-act="obj-save">오늘 기록 남기기</button>' +
+      '<span class="tiny muted">이 기기에만 저장</span></div>' +
+      '<div class="recent" id="duck-recent">' + recentNotes() + '</div></div>';
+
+    html += pauseCard();
+    $('#sec-duck').innerHTML = html;
+  }
+
+  function pickOne(arr, seed, off) {
+    var i = ((seed + off) % arr.length + arr.length) % arr.length;
+    return arr[i];
+  }
+
+  function pauseCard() {
+    var p = pauseOf(TODAY);
+    var steps = C.PAUSE.steps.map(function (s) {
+      var on = (p.steps || []).indexOf(s.id) >= 0;
+      return '<button class="check' + (on ? ' on' : '') + '" data-act="pause-step" data-id="' + s.id + '">' +
+        '<span class="bx">✓</span><span><span class="t">' + esc(s.text) + '</span></span></button>';
+    }).join('');
+    var left = pauseLeft(p);
+    var label = p.done ? '오늘 10분 채웠습니다' : left > 0 ? fmtSec(left) + ' 남음' : '아직 시작 전';
+    return '<div class="card">' +
+      '<h4>⏸ 10분 멈춤</h4>' +
+      '<p class="tiny muted">' + esc(C.PAUSE.note) + '</p>' +
+      '<div class="checklist">' + steps + '</div>' +
+      '<div class="btnrow" style="margin-top:10px">' +
+      '<button class="btn small ghost" data-act="pause-start">' + (left > 0 ? '10분 다시 시작' : '10분 시작') + '</button>' +
+      '<span class="pause-time" id="pause-time">' + esc(label) + '</span></div></div>';
+  }
+  function pauseLeft(p) {
+    if (!p || !p.start || p.done) return 0;
+    var left = 600 - Math.floor((Date.now() - p.start) / 1000);
+    return left > 0 ? left : 0;
+  }
+  function fmtSec(n) { var m = Math.floor(n / 60), s = n % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+
+  function recentNotes() {
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var iso = isoAdd(TODAY, -i), o = store.obj[iso];
+      if (!o || (!(o.fact || '').trim() && !(o.feel || '').trim())) continue;
+      out.push('<div class="recent-row"><span>' + md(iso) + '</span><span>' +
+        ((o.fact || '').trim() ? '<b class="rf">사실</b> ' + esc(o.fact) + '<br>' : '') +
+        ((o.feel || '').trim() ? '<b class="rf">마음</b> ' + esc(o.feel) : '') + '</span></div>');
+    }
+    return out.length ? out.join('') : '<p class="tiny muted">아직 기록이 없습니다. 사실 한 줄부터.</p>';
+  }
+
+  /* ══ 3. 오늘의 건강관리 ══════════════════════════════════ */
+  function renderHealth() {
+    var rep = periodRep();
+    var html = head(3, '오늘의 건강관리', '소음인 · B형');
+    if (rep.status !== 'empty') {
+      html += '<div class="alert"><span class="ic">' + (rep.status === 'pms' ? '🩸' : '🌿') + '</span><span>' +
+        '<b>' + esc(rep.statusText) + ' · 주기 ' + rep.cycleDay + '일째</b><br>' + esc(C.PMS[rep.status] || '') + '</span></div>';
+    }
+    html += '<div class="card">' +
+      '<div class="progress"><span id="hk-count">0/8</span><span class="track"><span class="fill" id="hk-fill" style="width:0%"></span></span><span class="tiny">오늘</span></div>' +
+      '<div class="checklist" id="hk-checks">' + checksHtml() + '</div></div>';
+    html += '<div class="card"><h4>오늘의 몸 기록</h4>' +
+      '<p class="tiny muted" style="margin-bottom:10px">0은 없음, 4는 심함. 매일 다르게 남겨 주세요.</p>' +
+      '<div id="hk-sym">' + symHtml() + '</div>' +
+      '<div class="trend" id="hk-trend">' + trendHtml() + '</div></div>';
+    html += stretchCard();
+    html += dietCard();
+    $('#sec-health').innerHTML = html;
+    paintTimer();
+    paintChecks();
+  }
+
+  function checksHtml() {
+    var done = checksOf(TODAY);
+    return C.CHECK.map(function (c) {
+      var on = done.indexOf(c.id) >= 0;
+      return '<button class="check' + (on ? ' on' : '') + '" data-act="check" data-id="' + c.id + '">' +
+        '<span class="bx">✓</span><span><span class="t"><span class="ic">' + c.icon + '</span>' + esc(c.title) + '</span>' +
+        '<span class="w">' + esc(c.why) + '</span></span></button>';
+    }).join('');
+  }
+  function paintChecks() {
+    var n = checksOf(TODAY).length;
+    var el = $('#hk-count'); if (el) el.textContent = n + '/8';
+    var f = $('#hk-fill'); if (f) f.style.width = Math.round(n / 8 * 100) + '%';
+  }
+
+  function symHtml() {
+    var v = symOf(TODAY);
+    var rows = C.SYMPTOMS.map(function (s) {
+      var val = v[s.id] || 0;
+      return '<div class="sym-row">' +
+        '<div class="sym-head"><b>' + esc(s.label) + '</b><span id="sv-' + s.id + '">' + val + ' · ' + (val === 0 ? s.low : val >= 4 ? s.high : '중간') + '</span></div>' +
+        '<input type="range" min="0" max="4" step="1" value="' + val + '" data-sym="' + s.id + '" aria-label="' + esc(s.label) + '"></div>';
+    }).join('');
+    var moods = C.MOODS.map(function (m, i) {
+      return '<button class="' + ((v.mood || 0) === i + 1 ? 'on' : '') + '" data-act="mood" data-v="' + (i + 1) + '">' + m + '</button>';
+    }).join('');
+    return rows + '<div class="tiny muted" style="margin-top:6px">오늘의 기분</div><div class="moods">' + moods + '</div>';
+  }
+
+  function trendHtml() {
+    var days = [];
+    for (var i = 6; i >= 0; i--) days.push(isoAdd(TODAY, -i));
+    var rows = C.SYMPTOMS.map(function (s) {
+      var cells = days.map(function (iso) {
+        var v = store.sym[iso] ? (store.sym[iso][s.id] || 0) : 0;
+        var cls = v >= 4 ? 'l4' : v === 3 ? 'l3' : v === 2 ? 'l2' : v === 1 ? 'l1' : '';
+        return '<i class="' + cls + '"></i>';
+      }).join('');
+      return '<div class="trend-row"><span class="lab">' + esc(s.label) + '</span><span class="trend-cells">' + cells + '</span></div>';
+    }).join('');
+    var labs = days.map(function (iso) { return '<span>' + F.parseISO(iso).d + '</span>'; }).join('');
+    return rows + '<div class="trend-days">' + labs + '</div>';
+  }
+  function paintTrend() { var el = $('#hk-trend'); if (el) el.innerHTML = trendHtml(); }
+
+  function stretchCard() {
+    var doneIds = stretchOf(TODAY);
+    var chips = C.STRETCH.map(function (r) {
+      return '<button class="' + (state.stId === r.id ? 'on' : '') + '" data-act="st-pick" data-id="' + r.id + '">' + r.icon + ' ' + esc(r.title) + '</button>';
+    }).join('');
+    var done = doneIds.length ? '오늘 완료: ' + doneIds.map(function (id) {
+      var r = C.STRETCH.filter(function (x) { return x.id === id; })[0];
+      return r ? r.title : id;
+    }).join(', ') : '오늘 아직 채운 동작이 없습니다. 1분부터.';
+    return '<div class="card"><h4>1분 스트레칭 타이머</h4><div class="st-chips">' + chips + '</div>' +
+      '<div class="st-main">' +
+      '<div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<circle class="bgc" cx="60" cy="60" r="52"></circle>' +
+      '<circle class="arc" id="st-arc" cx="60" cy="60" r="52"></circle></svg>' +
+      '<div class="ring-txt"><b id="st-remain">30</b><span>초</span></div></div>' +
+      '<div class="st-side"><div class="st-name" id="st-name"></div><div class="st-cue" id="st-cue"></div>' +
+      '<div class="st-meta" id="st-meta"></div>' +
+      '<div class="btnrow"><button class="btn small" data-act="st-start" id="st-btn">시작</button>' +
+      '<button class="btn small ghost" data-act="st-stop">멈춤</button></div></div></div>' +
+      '<ul class="st-steps" id="st-steps"></ul>' +
+      '<div class="st-done">' + esc(done) + '</div></div>';
+  }
+
+  function dietCard() {
+    var p = F.parseISO(TODAY);
+    var dayIdx = Math.floor(S.jdn(p.y, p.m, p.d)) % 7;
+    if (dayIdx < 0) dayIdx += 7;
+    var meal = C.DIET.days[dayIdx], tip = C.DIET.tips[dayIdx % C.DIET.tips.length];
+    return '<div class="card"><h4>소음인 · 장 편안한 식단</h4>' +
+      '<p class="tiny muted">따뜻하고 익힌 것. 찬 것·유제품·밀가루가 가스의 흔한 원인입니다.</p>' +
+      '<div class="food-chips">' + C.DIET.good.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' +
+      '<div class="food-chips limit">' + C.DIET.limit.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' +
+      '<div class="meal"><b>아침</b><span>' + esc(meal.b) + '</span></div>' +
+      '<div class="meal"><b>점심</b><span>' + esc(meal.l) + '</span></div>' +
+      '<div class="meal"><b>저녁</b><span>' + esc(meal.d) + '</span></div>' +
+      '<div class="meal"><b>간식</b><span>' + esc(meal.s) + '</span></div>' +
+      '<div class="practice" style="margin-top:10px"><b>오늘의 팁</b>' + esc(tip) + '</div></div>';
+  }
+
+  /* ── 스트레칭 타이머 ── */
+  function routine() {
+    var r = C.STRETCH.filter(function (x) { return x.id === state.stId; });
+    return r.length ? r[0] : C.STRETCH[0];
+  }
+  function cueAt(r, elapsed) {
+    var cue = r.cues[0];
+    for (var i = 0; i < r.cues.length; i++) if (elapsed >= r.cues[i].at) cue = r.cues[i];
+    return cue.text;
+  }
+  function paintTimer() {
+    var r = routine();
+    var remain = timer.running ? Math.max(0, (timer.endAt - Date.now()) / 1000) : r.total;
+    var rem = $('#st-remain'); if (rem) rem.textContent = Math.ceil(remain);
+    var arc = $('#st-arc');
+    if (arc) {
+      var c2 = 2 * Math.PI * 52;
+      arc.style.strokeDasharray = c2;
+      arc.style.strokeDashoffset = c2 * (1 - (remain / r.total));
+    }
+    var nm = $('#st-name'); if (nm) nm.textContent = r.icon + ' ' + r.title;
+    var cue = $('#st-cue'); if (cue) cue.textContent = timer.running ? cueAt(r, r.total - remain) : r.cues[0].text;
+    var meta = $('#st-meta'); if (meta) meta.textContent = timer.set + '/' + r.sets + '세트 · ' + r.total + '초 · ' + r.target;
+    var steps = $('#st-steps');
+    if (steps) steps.innerHTML = r.steps.map(function (s, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(s) + '</span></li>'; }).join('');
+    var btn = $('#st-btn'); if (btn) btn.textContent = timer.running ? '진행 중' : (timer.set > 1 ? timer.set + '세트 시작' : '시작');
+  }
+  function startTimer() {
+    if (timer.running) return;
+    var r = routine();
+    timer.total = r.total;
+    timer.endAt = Date.now() + r.total * 1000;
+    timer.running = true;
+    if (!timer.id) timer.id = setInterval(tick, 200);
+    paintTimer();
+  }
+  function stopTimer() {
+    timer.running = false;
+    if (timer.id) { clearInterval(timer.id); timer.id = null; }
+    paintTimer();
+  }
+  function tick() {
+    if (!timer.running) return;
+    paintTimer();
+    if (Date.now() >= timer.endAt) finishSet();
+  }
+  function finishSet() {
+    var r = routine();
+    stopTimer();
+    if (typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { } }
+    if (timer.set < r.sets) { timer.set += 1; toast('한 세트 완료 · ' + timer.set + '세트째 준비'); }
+    else {
+      var list = store.stretch[TODAY] || [];
+      if (list.indexOf(r.id) < 0) list.push(r.id);
+      store.stretch[TODAY] = list;
+      save();
+      timer.set = 1;
+      toast('오늘 ' + r.title + ' 완료');
+      var doneEl = $('.st-done');
+      if (doneEl) doneEl.textContent = '오늘 완료: ' + list.map(function (id) {
+        var x = C.STRETCH.filter(function (y) { return y.id === id; })[0];
+        return x ? x.title : id;
+      }).join(', ');
+    }
+    paintTimer();
+    renderReminders();
+  }
+
+  /* ══ 4. 오늘의 날씨 & 옷차림 ═══════════════════════ */
+  function renderWeather() {
+    var html = head(4, '오늘의 날씨 & 옷차림', W.PLACE.name);
+    if (state.weatherState === 'loading') {
+      html += '<div class="card"><p class="muted small">춘천 날씨를 불러오는 중입니다…</p></div>';
+      $('#sec-weather').innerHTML = html;
+      return;
+    }
+    var w = state.weather, info = W.codeInfo(w.code), outfit = W.outfit(w), live = w.source === 'live';
+    html += '<div class="card">' +
+      '<div class="wx-top"><div>' +
+      '<div class="wx-now"><b>' + w.morning + '</b><span>°C · 오전 8시</span></div>' +
+      '<div class="wx-sky">' + info.text + ' · 최저 ' + w.tmin + '° / 최고 ' + w.tmax + '°</div>' +
+      '</div><div class="wx-icon">' + info.icon + '</div></div>' +
+      '<div class="wx-meta">' +
+      '<span class="chip ' + (w.rain >= 30 ? 'blue' : 'line') + '">☂️ 강수 ' + w.rain + '%</span>' +
+      '<span class="chip ' + (w.air === 'bad' ? 'rose' : w.air === 'good' ? '' : 'gold') + '">' + W.airLabel(w.air) + ' · PM10 ' + (w.pm10 == null ? '-' : w.pm10) + '</span>' +
+      '<span class="chip line">' + (live ? '실시간 · 오픈메테오' : '기본값') + '</span></div>' +
+      '<div class="hourly">' + (w.hourly || []).map(function (h) {
+        return '<div><span>' + h.h + '시</span><b>' + h.t + '°</b><span class="ic">' + W.codeInfo(h.code).icon + '</span></div>';
+      }).join('') + '</div></div>';
+
+    html += '<div class="card"><h4>오늘의 옷차림</h4>' +
+      '<p class="small">' + esc(outfit.line) + '</p>' +
+      '<div class="layers">' + outfit.layers.map(function (l) {
+        return '<div class="layer"><div class="lab">' + esc(l.label) + '</div><div class="val">' + esc(l.value) + '</div></div>';
+      }).join('') + '</div>' +
+      outfit.notes.map(function (n) { return '<div class="note-line"><span>👕</span><span>' + esc(n) + '</span></div>'; }).join('') +
+      '<div class="note-line"><span>' + outfit.rainIcon + '</span><span>' + esc(outfit.rainText) + '</span></div>' +
+      '<div class="note-line"><span>' + outfit.airIcon + '</span><span>' + esc(outfit.airText) + '</span></div>' +
+      '<div class="tiny muted" style="margin-top:12px">외출·등교 준비물</div>' +
+      '<div class="prep">' + outfit.prep.map(function (p) { return '<span>' + p.icon + ' ' + esc(p.text) + '</span>'; }).join('') + '</div></div>';
+
+    html += '<p class="tiny muted" style="margin:2px 4px 0">춘천시 기준 · Open-Meteo 실시간 예보. 아침 기온으로 한 벌만 추천합니다.</p>';
+    $('#sec-weather').innerHTML = html;
+  }
+
+  /* ══ 5. 통합 스케줄표 (개인 · 신랑 근무 · 생리) ══════ */
+  function relDay(iso) {
+    var d = P.diffDays(TODAY, iso);
+    if (d === 0) return '오늘';
+    if (d === 1) return '내일';
+    if (d === -1) return '어제';
+    if (d > 1 && d < 7) return d + '일 뒤';
+    return '';
+  }
+
+  function renderSchedule() {
+    if (state.scY == null) { var t = F.parseISO(TODAY); state.scY = t.y; state.scM = t.m; }
+    var rep = periodRep();
+    var html = head(5, '통합 스케줄표', '일정 · 근무 · 생리');
+    html += '<div class="filters">' +
+      [['all', '전체'], ['me', '👩 개인 일정'], ['husband', '🧑 신랑 근무'], ['period', '🩸 생리·가임기']].map(function (f) {
+        return '<button data-act="sched-filter" data-v="' + f[0] + '" class="' + (state.schedFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
+    html += reminderCard();
+    html += periodBar(rep);
+    html += '<div class="card">' + unifiedCalendar(rep) + '</div>';
+    html += '<div class="card">' + selPanel(rep) + '</div>';
+    html += '<div class="card">' + schedForm() + '</div>';
+    html += '<div class="card tight">' + upcomingPanel() + '</div>';
+    if (state.periodOpen) html += periodManage(rep);
+    $('#sec-schedule').innerHTML = html;
+  }
+
+  /* ── 알림 ── */
+  function evDateTime(e) {
+    var t = e.time || '09:00', hm = String(t).split(':');
+    var p = F.parseISO(e.date);
+    return new Date(p.y, p.m - 1, p.d, +hm[0] || 0, +hm[1] || 0);
+  }
+  function alertAt(e) {
+    if (!e.remind) return null;
+    var dt = evDateTime(e);
+    if (e.remind === 'prev21') return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1, 21, 0);
+    return new Date(dt.getTime() - (+e.remind) * 60000);
+  }
+  function dueReminders(now) {
+    now = now || new Date();
+    var out = [];
+    eventsAll().forEach(function (e) {
+      if (e.type !== 'me' || !e.remind || e.done) return;
+      var a = alertAt(e);
+      if (!a) return;
+      var dt = evDateTime(e);
+      if (now >= a && now.getTime() <= dt.getTime() + 60 * 60000) out.push({ e: e, at: a, dt: dt });
+    });
+    return out.sort(function (x, y) { return x.dt - y.dt; });
+  }
+  function remText(r) {
+    var t = r.e.time || '';
+    var when = P.pretty(r.e.date) + (t ? ' ' + t : '');
+    var mins = Math.round((r.dt - new Date()) / 60000);
+    var lead = mins > 60 ? Math.round(mins / 60) + '시간 뒤' : mins > 0 ? mins + '분 뒤' : '지금';
+    return '<b>' + esc(r.e.title) + '</b> · ' + esc(when) + ' <span class="tiny muted">(' + lead + ')</span>';
+  }
+  function reminderCard() {
+    var due = dueReminders();
+    var perm = notifState();
+    var on = store.notif && perm === 'granted';
+    var label = perm === 'unsupported' ? '알림 지원 안 됨'
+      : on ? '🔔 브라우저 알림 켜짐' : perm === 'denied' ? '🔕 브라우저에서 차단됨' : '🔔 브라우저 알림 켜기';
+    return '<div class="card tight rem-card">' +
+      '<div class="sel-head"><h4>🔔 다가오는 개인 일정 알림</h4>' +
+      '<button class="linkbtn" data-act="notif-toggle">' + label + '</button></div>' +
+      (due.length ? due.slice(0, 3).map(function (r) {
+        return '<div class="rem-row">🔔 ' + remText(r) + '</div>';
+      }).join('') : '<p class="tiny muted">지금 울릴 알림은 없습니다. 개인 일정을 넣을 때 알림을 고를 수 있어요.</p>') +
+      '<div class="btnrow" style="margin-top:8px">' +
+      '<button class="btn small ghost" data-act="ics">📥 캘린더에 저장 (.ics)</button>' +
+      '<span class="tiny muted">탭이 열려 있을 때 알림이 울립니다</span></div></div>';
+  }
+  function notifState() {
+    if (typeof Notification === 'undefined') return 'unsupported';
+    return Notification.permission;
+  }
+  function checkReminders() {
+    var due = dueReminders();
+    due.forEach(function (r) {
+      var key = r.e.id + '|' + r.e.date + '|' + r.e.remind;
+      if (notified[key]) return;
+      notified[key] = 1;
+      toast('🔔 ' + r.e.title + ' · ' + (r.e.time || '시간 미정') + ' ' + (P.diffDays(TODAY, r.e.date) === 0 ? '오늘' : P.short(r.e.date)));
+      if (store.notif && notifState() === 'granted') {
+        try {
+          new Notification('진아님 개인 일정', { body: r.e.title + ' · ' + (r.e.time || '') + ' ' + P.pretty(r.e.date), tag: key });
+        } catch (e) { }
+      }
+    });
+    renderReminders();
+  }
+  function renderReminders() {
+    var bar = $('#reminder-bar');
+    if (!bar) return;
+    var due = dueReminders();
+    if (!due.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    bar.innerHTML = '<div class="rem-bar-inner">🔔 ' + due.slice(0, 2).map(remText).join(' &nbsp;·&nbsp; ') +
+      '<a href="#sec-schedule" class="rem-more">일정 보기</a></div>';
+  }
+
+  /* ── 생리 요약 바 ── */
+  function periodBar(rep) {
+    if (rep.status === 'empty') return '';
+    var dday = rep.dDay > 0 ? 'D-' + rep.dDay : rep.dDay === 0 ? 'D-DAY' : 'D+' + Math.abs(rep.dDay);
+    return '<div class="card tight pbar">' +
+      '<div class="pbar-row"><span class="ptag">🩸 다음 생리</span>' +
+      '<span><b>' + P.pretty(rep.nextStart) + '</b> · ' + dday + ' · 변동 ' + P.short(rep.rangeStart) + '~' + P.short(rep.rangeEnd) + ' · ' + rep.avgPeriod + '일</span></div>' +
+      '<div class="pbar-row"><span class="ptag sage">🌿 가임기</span>' +
+      '<span>' + P.short(rep.fertileStart) + '~' + P.short(rep.fertileEnd) + ' · 배란 <b>' + P.short(rep.ovulation) + '</b> · 주기 ' + rep.cycleDay + '일째</span></div>' +
+      '<div class="pbar-row"><span class="ptag plain">평균</span>' +
+      '<span>' + rep.avgCycle + '일 (범위 ' + rep.minCycle + '~' + rep.maxCycle + '일)</span>' +
+      '<button class="linkbtn" data-act="period-toggle">' + (state.periodOpen ? '접기' : '＋ 생리일 추가') + '</button></div>' +
+      '</div>';
+  }
+
+  function periodManage(rep) {
+    var rows = rep.records.slice().reverse().map(function (r, i) {
+      var idx = rep.records.length - 1 - i;
+      var len = P.diffDays(r.start, r.end) + 1;
+      var cyc = idx > 0 ? P.diffDays(rep.records[idx - 1].start, r.start) : null;
+      var out = cyc != null && (cyc < 21 || cyc > 45);
+      return '<div class="hrow">' +
+        '<div class="d"><b>' + F.parseISO(r.start).m + '월 ' + F.parseISO(r.start).d + '일 – ' +
+        F.parseISO(r.end).m + '월 ' + F.parseISO(r.end).d + '일</b>' +
+        '<span class="len">' + len + '일</span></div>' +
+        (cyc != null ? '<span class="cyc' + (out ? ' out' : '') + '">' + cyc + '</span>' : '<span></span>') +
+        '<button class="del" data-act="p-del" data-i="' + idx + '" aria-label="기록 삭제">✕</button></div>';
+    }).join('');
+
+    return '<div class="card">' +
+      '<div class="sel-head"><h4>🩸 생리 기록</h4><span class="tiny muted">주기 21~45일만 평균 반영</span></div>' +
+      '<div class="hist">' + rows + '</div>' +
+      (rep.outliers.length ? '<p class="tiny muted" style="margin-top:6px">55일처럼 긴 주기는 평균에서 빼고 계산했습니다.</p>' : '') +
+      '<div class="form-row">' +
+      '<div><label for="p-start">시작일</label><input type="date" id="p-start" value="' + esc(state.form.start) + '" max="' + TODAY + '"></div>' +
+      '<div><label for="p-end">마지막 날</label><input type="date" id="p-end" value="' + esc(state.form.end) + '" max="' + TODAY + '"></div></div>' +
+      '<div class="btnrow"><button class="btn small rose" data-act="p-add">추가하기</button>' +
+      '<button class="btn small ghost" data-act="p-reset">기본 기록으로</button></div></div>';
+  }
+
+  /* ── 통합 달력 ── */
+  function unifiedCalendar(rep) {
+    var y = state.scY, m = state.scM;
+    var pad = new Date(y, m - 1, 1).getDay();
+    var dim = new Date(y, m, 0).getDate();
+    var cells = [], i;
+    for (i = 0; i < pad; i++) cells.push(null);
+    for (i = 1; i <= dim; i++) {
+      var iso = y + '-' + S.pad2(m) + '-' + S.pad2(i);
+      var tags = (state.schedFilter === 'all' || state.schedFilter === 'period')
+        ? P.tagsFor(iso, rep).filter(function (t) { return t !== 'today' && t !== 'pms'; }) : [];
+      var evs = state.schedFilter === 'period' ? [] : eventsAll().filter(function (e) { return e.date === iso && matchFilter(e); });
+      cells.push({ day: i, iso: iso, tags: tags, evs: evs });
+    }
+    while (cells.length % 7 !== 0) cells.push(null);
+    while (cells.length < 35) cells.push(null);
+
+    var dows = ['일', '월', '화', '수', '목', '금', '토'].map(function (d, k) {
+      return '<div class="dow' + (k === 0 ? ' sun' : k === 6 ? ' sat' : '') + '">' + d + '</div>';
+    }).join('');
+
+    var body = cells.map(function (c) {
+      if (!c) return '<div class="day pad"></div>';
+      var cls = ['day'];
+      if (c.tags.indexOf('period') >= 0) cls.push('period');
+      else if (c.tags.indexOf('predicted') >= 0) cls.push('predicted');
+      else if (c.tags.indexOf('ovulation') >= 0) cls.push('ovu');
+      else if (c.tags.indexOf('fertile') >= 0) cls.push('fertile');
+      if (c.iso === TODAY) cls.push('today');
+      if (c.iso === state.selDate) cls.push('sel');
+      var types = {};
+      c.evs.forEach(function (e) { types[e.type] = 1; });
+      var marks = '';
+      if (types.me) marks += '<i class="ev-me"></i>';
+      if (types.husband) marks += '<i class="ev-hub"></i>';
+      var star = c.tags.indexOf('ovulation') >= 0 ? '<span class="star">★</span>' : '';
+      return '<button class="' + cls.join(' ') + '" data-act="sched-day" data-iso="' + c.iso + '">' +
+        star + '<span class="n">' + c.day + '</span>' +
+        (marks ? '<span class="ev">' + marks + '</span>' : '') + '</button>';
+    }).join('');
+
+    return '<div class="cal-top"><b>' + y + '년 ' + m + '월</b>' +
+      '<div class="cal-nav"><button data-act="scal" data-v="-1" aria-label="이전 달">‹</button>' +
+      '<button data-act="scal" data-v="1" aria-label="다음 달">›</button></div></div>' +
+      '<div class="cal">' + dows + body + '</div>' +
+      '<div class="legend">' +
+      '<span><i class="l-me"></i>개인</span><span><i class="l-hub"></i>신랑 근무</span>' +
+      '<span><i class="l-period"></i>생리</span><span><i class="l-pred"></i>생리 예상</span>' +
+      '<span><i class="l-fert"></i>가임기</span><span><i class="l-ovu"></i>배란 ★</span>' +
+      '</div>' +
+      '<p class="tiny muted" style="margin-top:6px">검은 테두리 오늘 · 회색 테두리 선택한 날</p>';
+  }
+
+  function evRow(e) {
+    var bits = [];
+    if (e.shift) bits.push(e.shift);
+    if (e.time) bits.push(e.time);
+    if (e.note) bits.push(e.note);
+    var rem = e.remind ? (REMIND.filter(function (x) { return x[0] === e.remind; })[0] || ['', ''])[1] : '';
+    if (e.remind) bits.push('🔔 ' + rem);
+    return '<div class="ev-row ' + e.type + (e.done ? ' done' : '') + '">' +
+      '<span class="bar"></span>' +
+      '<span class="ev-main"><b>' + esc(e.title) + '</b>' +
+      '<span class="tiny muted">' + esc(bits.join(' · ')) + '</span>' +
+      (e.sample ? '<span class="tiny sample">예시</span>' : '') + '</span>' +
+      '<span class="ev-btns">' +
+      '<button data-act="sched-done" data-id="' + e.id + '" aria-label="완료">✓</button>' +
+      '<button data-act="sched-edit" data-id="' + e.id + '" aria-label="고치기">✎</button>' +
+      '<button data-act="sched-del" data-id="' + e.id + '" aria-label="지우기">✕</button>' +
+      '</span></div>';
+  }
+
+  function selPanel(rep) {
+    var evs = eventsOn(state.selDate);
+    var rel = relDay(state.selDate);
+    var tags = (state.schedFilter === 'all' || state.schedFilter === 'period')
+      ? P.tagsFor(state.selDate, rep).filter(function (t) { return t !== 'today'; }) : [];
+    var tagName = { period: '생리 중', predicted: '생리 예상', fertile: '가임기', ovulation: '배란 예정', pms: 'PMS 시작' };
+    var tagHtml = tags.map(function (t) {
+      return '<span class="chip ' + (t === 'period' || t === 'predicted' ? 'rose' : '') + '">' + (tagName[t] || t) + '</span>';
+    }).join('');
+    return '<div class="sel-head"><h4>' + P.pretty(state.selDate) + '</h4>' +
+      '<span>' + (rel ? '<span class="chip line">' + rel + '</span> ' : '') + tagHtml + '</span></div>' +
+      (evs.length ? evs.map(evRow).join('') : '<p class="tiny muted">이 날은 일정이 없습니다. 아래에서 추가해 보세요.</p>');
+  }
+
+  function schedForm() {
+    var f = state.form2;
+    var editing = state.editing ? eventsAll().filter(function (e) { return e.id === state.editing; })[0] : null;
+    var shiftChips = f.type === 'husband'
+      ? '<div class="filters small" style="margin:8px 0 2px">' + SHIFTS.map(function (s) {
+        return '<button data-act="sched-shift" data-v="' + s + '" class="' + (f.shift === s ? 'on' : '') + '">' + s + '</button>';
+      }).join('') + '</div>' : '';
+    var remChips = f.type === 'me'
+      ? '<div class="filters small" style="margin:8px 0 2px">' + REMIND.map(function (r) {
+        return '<button data-act="sched-remind" data-v="' + r[0] + '" class="' + (f.remind === r[0] ? 'on' : '') + '">' + r[1] + '</button>';
+      }).join('') + '</div>' : '';
+    return '<div class="sel-head"><h4>' + (editing ? '일정 고치기' : '＋ 일정 추가') + '</h4>' +
+      (editing ? '<button class="linkbtn" data-act="sched-cancel">취소</button>' : '') + '</div>' +
+      '<div class="filters small" style="margin-bottom:8px">' +
+      '<button data-act="sched-type" data-v="me" class="' + (f.type === 'me' ? 'on' : '') + '">👩 개인 일정</button>' +
+      '<button data-act="sched-type" data-v="husband" class="' + (f.type === 'husband' ? 'on' : '') + '">🧑 신랑 근무</button></div>' +
+      shiftChips +
+      '<div class="form-row">' +
+      '<div><label for="sc-date">날짜</label><input type="date" id="sc-date" value="' + esc(f.date) + '"></div>' +
+      '<div><label for="sc-time">시간 (선택)</label><input type="time" id="sc-time" value="' + esc(f.time) + '"></div></div>' +
+      '<input class="tin" id="sc-title" placeholder="일정 이름 (예: 면접, 병원, 야간 근무)" value="' + esc(f.title) + '">' +
+      '<input class="tin" id="sc-note" placeholder="메모 (선택)" value="' + esc(f.note) + '">' +
+      remChips +
+      '<div class="btnrow" style="margin-top:10px">' +
+      '<button class="btn small ' + (f.type === 'husband' ? 'blue' : '') + '" data-act="sched-save">' + (editing ? '수정 저장' : '+ 추가하기') + '</button>' +
+      '<span class="tiny muted">' + (f.type === 'husband' ? '신랑 근무는 파란색' : '개인 일정은 분홍색') + '</span></div>';
+  }
+
+  function upcomingPanel() {
+    var limit = isoAdd(TODAY, 30);
+    var list = eventsAll().filter(function (e) { return e.date >= TODAY && e.date <= limit && matchFilter(e); })
+      .sort(function (a, b) { return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')); })
+      .slice(0, 8);
+    var meN = list.filter(function (e) { return e.type === 'me'; }).length;
+    var hubN = list.filter(function (e) { return e.type === 'husband'; }).length;
+    var rows = '', lastDate = '';
+    list.forEach(function (e) {
+      if (e.date !== lastDate) {
+        rows += '<div class="up-day"><b>' + P.short(e.date) + '</b> ' + (relDay(e.date) || '') + '</div>';
+        lastDate = e.date;
+      }
+      rows += evRow(e);
+    });
+    return '<div class="sel-head"><h4>앞으로 30일</h4><span class="tiny muted">개인 ' + meN + ' · 신랑 ' + hubN + '</span></div>' +
+      (list.length ? rows : '<p class="tiny muted">앞으로 30일 동안 잡힌 일정이 없습니다. 신랑 근무표를 미리 넣어 두면 편합니다.</p>');
+  }
+
+  function schedSave() {
+    var f = state.form2, title = (f.title || '').trim();
+    if (!f.date) { toast('날짜를 골라 주세요'); return; }
+    if (!title) { toast('일정 이름을 적어 주세요'); return; }
+    if (state.editing) {
+      var ev = eventsAll().filter(function (e) { return e.id === state.editing; })[0];
+      if (ev) {
+        ev.date = f.date; ev.type = f.type; ev.title = title;
+        ev.shift = f.shift; ev.time = f.time; ev.note = f.note; ev.remind = f.remind;
+      }
+      state.editing = null;
+      toast('일정을 고쳤습니다');
+    } else {
+      eventsAll().push({
+        id: 'e' + Date.now() + Math.floor(Math.random() * 1000),
+        date: f.date, type: f.type, title: title,
+        shift: f.shift, time: f.time, note: f.note,
+        remind: f.type === 'me' ? f.remind : '', done: false
+      });
+      toast(f.type === 'husband' ? '신랑 근무를 넣었습니다' : '일정을 넣었습니다');
+    }
+    save();
+    state.form2 = { type: f.type, date: f.date, title: '', shift: '', time: '', note: '', remind: '30' };
+    state.selDate = f.date;
+    renderSchedule();
+    renderReminders();
+  }
+
+  /* .ics — 캘린더 앱으로 내보내기 */
+  function buildICS() {
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    function stamp(d) {
+      return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+    }
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//jina-care//KO', 'CALSCALE:GREGORIAN'];
+    var rep = periodRep();
+    eventsAll().forEach(function (e, i) {
+      var start = evDateTime(e);
+      var end = new Date(start.getTime() + (e.type === 'husband' ? 8 : 1) * 3600000);
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:jina-care-' + (e.id || i) + '@local');
+      lines.push('DTSTAMP:' + stamp(new Date()));
+      lines.push('DTSTART:' + stamp(start));
+      lines.push('DTEND:' + stamp(end));
+      lines.push('SUMMARY:' + (e.type === 'husband' ? '[신랑] ' : '') + e.title);
+      if (e.note) lines.push('DESCRIPTION:' + String(e.note).replace(/[\r\n]+/g, ' '));
+      lines.push('END:VEVENT');
+    });
+    if (rep.nextStart) {
+      [[rep.nextStart, rep.nextEnd, '생리 예상'], [rep.fertileStart, rep.fertileEnd, '가임기'], [rep.ovulation, rep.ovulation, '배란 예정']].forEach(function (x, i) {
+        var s = P.parseISO(x[0]), en = P.parseISO(x[1]);
+        lines.push('BEGIN:VEVENT');
+        lines.push('UID:jina-care-period-' + i + '@local');
+        lines.push('DTSTAMP:' + stamp(new Date()));
+        lines.push('DTSTART;VALUE=DATE:' + s.getFullYear() + pad(s.getMonth() + 1) + pad(s.getDate()));
+        lines.push('DTEND;VALUE=DATE:' + en.getFullYear() + pad(en.getMonth() + 1) + pad(en.getDate() + 1));
+        lines.push('SUMMARY:' + x[2]);
+        lines.push('END:VEVENT');
+      });
+    }
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+  function downloadICS() {
+    try {
+      var blob = new Blob([buildICS()], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'jina-care-' + TODAY + '.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      toast('캘린더 파일을 만들었습니다');
+    } catch (e) { toast('이 브라우저에서는 저장이 막혔습니다'); }
+  }
+
+  /* ── 이벤트 ── */
+  function onCheck(id) {
+    var list = checksOf(TODAY).slice(), i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1); else list.push(id);
+    store.checks[TODAY] = list;
+    save();
+    var box = $('#hk-checks');
+    if (box) box.innerHTML = checksHtml();
+    paintChecks();
+    if (list.length === 8) toast('오늘 8개 모두 채웠습니다 🌿');
+  }
+  function onSym(id, val) {
+    var v = symOf(TODAY);
+    v[id] = val;
+    store.sym[TODAY] = v;
+    saveSoon();
+    var s = C.SYMPTOMS.filter(function (x) { return x.id === id; })[0];
+    var el = $('#sv-' + id);
+    if (el) el.textContent = val + ' · ' + (val === 0 ? s.low : val >= 4 ? s.high : '중간');
+    paintTrend();
+  }
+  function onMood(v) {
+    var s = symOf(TODAY);
+    s.mood = v;
+    store.sym[TODAY] = s;
+    save();
+    $$('.moods button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === v); });
+    toast('오늘 기분을 남겼습니다');
+  }
+  function onAddPeriod() {
+    var st = state.form.start, en = state.form.end;
+    if (!st) { toast('시작일을 골라 주세요'); return; }
+    if (st > TODAY) { toast('오늘 이후 날짜는 기록할 수 없습니다'); return; }
+    if (!en) en = isoAdd(st, 4);
+    if (en < st) { toast('마지막 날이 시작일보다 빠릅니다'); return; }
+    if (P.diffDays(st, en) > 14) { toast('한 번의 생리는 보통 3~10일입니다'); return; }
+    if (store.period.records.filter(function (r) { return r.start === st; }).length) { toast('이미 같은 시작일 기록이 있습니다'); return; }
+    store.period.records.push({ start: st, end: en });
+    store.period.records = P.normalize(store.period.records);
+    state.form = { start: '', end: '' };
+    save();
+    renderSchedule();
+    renderHealth();
+    toast('생리 기록을 추가했습니다');
+  }
+  function onPauseStep(id) {
+    var p = pauseOf(TODAY);
+    p.steps = p.steps || [];
+    var i = p.steps.indexOf(id);
+    if (i >= 0) p.steps.splice(i, 1); else p.steps.push(id);
+    store.pause[TODAY] = p;
+    save();
+    renderDuck();
+  }
+  function onPauseStart() {
+    var p = pauseOf(TODAY);
+    store.pause[TODAY] = { steps: p.steps || [], start: Date.now(), done: false };
+    save();
+    renderDuck();
+    if (pauseTimer) clearInterval(pauseTimer);
+    pauseTimer = setInterval(function () {
+      var cur = pauseOf(TODAY);
+      var left = pauseLeft(cur);
+      var el = $('#pause-time');
+      if (!el) { clearInterval(pauseTimer); pauseTimer = null; return; }
+      if (left <= 0) {
+        cur.done = true;
+        store.pause[TODAY] = cur;
+        save();
+        el.textContent = '오늘 10분 채웠습니다';
+        clearInterval(pauseTimer); pauseTimer = null;
+        toast('10분 멈춤 완료 · 다시 볼 준비가 되었습니다');
+      } else {
+        el.textContent = fmtSec(left) + ' 남음';
+      }
+    }, 1000);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'view') {
+      state.view = t.getAttribute('data-v');
+      renderFortune();
+      var f = $('#sec-fortune');
+      if (f && f.offsetTop != null && window.scrollTo) window.scrollTo({ top: f.offsetTop - 80, behavior: 'smooth' });
+    } else if (act === 'more') {
+      state.more = !state.more; renderFortune();
+    } else if (act === 'check') {
+      onCheck(t.getAttribute('data-id'));
+    } else if (act === 'mood') {
+      onMood(+t.getAttribute('data-v'));
+    } else if (act === 'chip') {
+      var ta = $('#obj-feel');
+      if (ta) {
+        var add = t.getAttribute('data-t');
+        ta.value = ta.value ? ta.value.replace(/\s+$/, '') + ' / ' + add : add;
+        var o = objOf(TODAY);
+        o.feel = ta.value;
+        store.obj[TODAY] = o;
+        saveSoon();
+      }
+    } else if (act === 'obj-save') {
+      var factEl = $('#obj-fact'), feelEl = $('#obj-feel');
+      store.obj[TODAY] = { fact: factEl ? factEl.value : '', feel: feelEl ? feelEl.value : '' };
+      save();
+      var rec = $('#duck-recent'); if (rec) rec.innerHTML = recentNotes();
+      toast('사실과 마음을 나눠 남겼습니다');
+    } else if (act === 'pause-step') {
+      onPauseStep(t.getAttribute('data-id'));
+    } else if (act === 'pause-start') {
+      onPauseStart();
+    } else if (act === 'st-pick') {
+      stopTimer();
+      state.stId = t.getAttribute('data-id');
+      timer.set = 1;
+      $$('.st-chips button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-id') === state.stId); });
+      paintTimer();
+    } else if (act === 'st-start') {
+      startTimer();
+    } else if (act === 'st-stop') {
+      stopTimer();
+    } else if (act === 'sched-filter') {
+      state.schedFilter = t.getAttribute('data-v');
+      if (state.schedFilter === 'period') state.periodOpen = true;
+      renderSchedule();
+    } else if (act === 'sched-day') {
+      state.selDate = t.getAttribute('data-iso');
+      state.form2.date = state.selDate;
+      renderSchedule();
+    } else if (act === 'scal') {
+      var v = +t.getAttribute('data-v'), m = state.scM + v, y = state.scY;
+      if (m < 1) { m = 12; y -= 1; } else if (m > 12) { m = 1; y += 1; }
+      state.scM = m; state.scY = y;
+      renderSchedule();
+    } else if (act === 'sched-type') {
+      state.form2.type = t.getAttribute('data-v');
+      renderSchedule();
+    } else if (act === 'sched-shift') {
+      var sv = t.getAttribute('data-v');
+      state.form2.shift = sv;
+      if (!state.form2.title.trim()) state.form2.title = sv === '휴무' ? '휴무' : sv + ' 근무';
+      renderSchedule();
+    } else if (act === 'sched-remind') {
+      state.form2.remind = t.getAttribute('data-v');
+      renderSchedule();
+    } else if (act === 'sched-save') {
+      schedSave();
+    } else if (act === 'sched-cancel') {
+      state.editing = null;
+      var d = state.form2.date;
+      state.form2 = { type: 'me', date: d, title: '', shift: '', time: '', note: '', remind: '30' };
+      renderSchedule();
+    } else if (act === 'sched-edit') {
+      var ev = eventsAll().filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
+      if (ev) {
+        state.editing = ev.id;
+        state.form2 = { type: ev.type, date: ev.date, title: ev.title, shift: ev.shift || '', time: ev.time || '', note: ev.note || '', remind: ev.remind || '' };
+        state.selDate = ev.date;
+        renderSchedule();
+      }
+    } else if (act === 'sched-del') {
+      var id = t.getAttribute('data-id');
+      if (confirm('이 일정을 지울까요?')) {
+        store.sched.events = eventsAll().filter(function (x) { return x.id !== id; });
+        save(); renderSchedule(); renderReminders();
+        toast('일정을 지웠습니다');
+      }
+    } else if (act === 'sched-done') {
+      var ev2 = eventsAll().filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
+      if (ev2) { ev2.done = !ev2.done; save(); renderSchedule(); }
+    } else if (act === 'period-toggle') {
+      state.periodOpen = !state.periodOpen;
+      renderSchedule();
+    } else if (act === 'p-add') {
+      onAddPeriod();
+    } else if (act === 'p-del') {
+      var idx = +t.getAttribute('data-i');
+      if (confirm('이 기록을 지울까요?')) {
+        store.period.records.splice(idx, 1);
+        if (!store.period.records.length) store.period.records = P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; });
+        save(); renderSchedule(); renderHealth();
+        toast('기록을 지웠습니다');
+      }
+    } else if (act === 'p-reset') {
+      if (confirm('지난 기록을 처음 6건으로 되돌릴까요?')) {
+        store.period.records = P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; });
+        save(); renderSchedule(); renderHealth();
+        toast('기본 기록으로 되돌렸습니다');
+      }
+    } else if (act === 'notif-toggle') {
+      var perm = notifState();
+      if (perm === 'unsupported') { toast('이 브라우저는 알림을 지원하지 않습니다'); return; }
+      if (perm === 'denied') { toast('브라우저 설정에서 알림을 허용해 주세요'); return; }
+      if (perm === 'default') {
+        try {
+          Notification.requestPermission().then(function (p) {
+            store.notif = (p === 'granted'); save();
+            renderSchedule();
+            toast(p === 'granted' ? '알림을 켰습니다' : '알림이 허용되지 않았습니다');
+          });
+        } catch (err) { toast('알림을 켜지 못했습니다'); }
+        return;
+      }
+      store.notif = !store.notif;
+      save(); renderSchedule();
+      toast(store.notif ? '알림 켜짐' : '알림 꺼짐');
+    } else if (act === 'ics') {
+      downloadICS();
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.sym) {
+      onSym(el.dataset.sym, +el.value);
+    } else if (el.id === 'obj-fact' || el.id === 'obj-feel') {
+      var o = objOf(TODAY);
+      o[el.id === 'obj-fact' ? 'fact' : 'feel'] = el.value;
+      store.obj[TODAY] = o;
+      saveSoon();
+    } else if (el.id === 'p-start' || el.id === 'p-end') {
+      state.form[el.id === 'p-start' ? 'start' : 'end'] = el.value;
+      if (el.id === 'p-start' && el.value && !state.form.end) {
+        state.form.end = isoAdd(el.value, 4);
+        var pe = $('#p-end'); if (pe) pe.value = state.form.end;
+      }
+    } else if (el.id === 'sc-date') {
+      state.form2.date = el.value;
+    } else if (el.id === 'sc-title') {
+      state.form2.title = el.value;
+    } else if (el.id === 'sc-time') {
+      state.form2.time = el.value;
+    } else if (el.id === 'sc-note') {
+      state.form2.note = el.value;
+    }
+  });
+
+  /* 상단 바로가기 활성 표시 */
+  function watchJump() {
+    var ids = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule'];
+    var links = $$('.jump a');
+    function upd() {
+      var best = 0;
+      ids.forEach(function (id, i) {
+        var el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 140) best = i;
+      });
+      links.forEach(function (a, i) { a.classList.toggle('on', i === best); });
+    }
+    window.addEventListener('scroll', upd, { passive: true });
+    upd();
+  }
+
+  /* ── 시작 ── */
+  function boot() {
+    store = load();
+    renderTop();
+    renderFortune();
+    renderDuck();
+    renderHealth();
+    renderWeather();
+    renderSchedule();
+    renderReminders();
+    watchJump();
+    W.load(TODAY).then(function (w) {
+      state.weather = w;
+      state.weatherState = 'ready';
+      renderWeather();
+    });
+    setTimeout(checkReminders, 1500);
+    setInterval(checkReminders, 60000);
+  }
+
+  window.__app = {
+    state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
+    buildICS: buildICS, dueReminders: dueReminders,
+    rerender: function () {
+      renderTop(); renderFortune(); renderDuck(); renderHealth();
+      renderWeather(); renderSchedule(); renderReminders();
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

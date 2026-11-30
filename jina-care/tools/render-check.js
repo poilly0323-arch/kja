@@ -1,0 +1,152 @@
+/* tools/render-check.js — dom-shim 위에서 app.js를 실제로 돌려 보는 점검
+   (verify.py가 quickjs로 실행하고, PASS/FAIL 줄을 읽습니다) */
+(function () {
+  'use strict';
+
+  var out = [], fails = 0;
+  function ok(cond, msg, detail) {
+    out.push((cond ? 'PASS ' : 'FAIL ') + msg + (cond ? '' : ('  → ' + String(detail))));
+    if (!cond) fails++;
+  }
+  var shim = window.__shim, app = window.__app;
+  if (!app) { out.push('FAIL app.js가 시작되지 않았습니다'); return 'FAIL boot\n__RESULT__' + JSON.stringify({ fails: 1 }); }
+
+  function html(sel) { return shim.el(sel).innerHTML || ''; }
+  function text(s) { return String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); }
+  var T = app.today;
+
+  /* ── 첫 화면 ── */
+  ok(Array.isArray(window.__errs) && window.__errs.length === 0, 'window.__errs === [] (그리는 중 오류 없음)', window.__errs);
+
+  var order = ['#sec-fortune', '#sec-duck', '#sec-health', '#sec-weather', '#sec-schedule'];
+  var orderOk = order.every(function (s) { return html(s).length > 100; });
+  ok(orderOk, '다섯 구역이 모두 내용으로 그려짐', order.map(function (s) { return s + ':' + html(s).length; }).join(' '));
+
+  ok(text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '1) 운세 구역: 오늘의 운세');
+  ok(text(html('#sec-fortune')).indexOf('戊申') >= 0, '1) 운세 구역: 오늘 일진 戊申');
+  ok(text(html('#sec-fortune')).indexOf('명식') >= 0, '1) 운세 구역: 사주 명식 카드');
+  ok(text(html('#sec-duck')).indexOf('자기객관화 질문') >= 0, '2) 덕담 구역: 자기객관화 질문');
+  ok(text(html('#sec-duck')).indexOf('사실 1줄') >= 0, '2) 덕담 구역: 사실/마음 기록');
+  ok(text(html('#sec-duck')).indexOf('10분 멈춤') >= 0, '2) 덕담 구역: 10분 멈춤');
+  ok(text(html('#sec-health')).indexOf('1분 스트레칭') >= 0, '3) 건강 구역: 스트레칭 타이머');
+  ok(html('#sec-weather').length > 0, '4) 날씨 구역이 그려졌음');
+  ok(text(html('#sec-schedule')).indexOf('통합 스케줄표') >= 0 || text(html('#sec-schedule')).indexOf('스케줄') >= 0, '5) 스케줄 구역');
+
+  /* 날씨는 비동기라 기본값으로 채워 다시 그림 */
+  app.state.weather = Weather.fallback(T);
+  app.state.weatherState = 'ready';
+  app.state.scY = 2026; app.state.scM = 11; app.state.selDate = T;
+  app.state.form2.date = T;
+  app.rerender();
+  ok(text(html('#sec-weather')).indexOf('춘천') >= 0, '4) 날씨: 춘천 표시');
+  ok(text(html('#sec-weather')).indexOf('옷차림') >= 0, '4) 날씨: 옷차림 카드');
+  ok(text(html('#sec-weather')).indexOf('경량 패딩') >= 0, '4) 날씨: 아침 3도 기준 겉옷 추천');
+
+  /* ── 통합 달력 ── */
+  var cal = text(html('#sec-schedule'));
+  ok(cal.indexOf('🩸 생리·가임기') >= 0, '스케줄: 생리 필터 칩');
+  ok(cal.indexOf('👩 개인 일정') >= 0 && cal.indexOf('🧑 신랑 근무') >= 0, '스케줄: 개인/신랑 필터 칩');
+  ok(html('#sec-schedule').indexOf('ev-me') >= 0, '스케줄: 개인 일정 점 표시');
+  ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
+  ok(cal.indexOf('D-5') >= 0, '스케줄: D-5 카운트');
+  ok(cal.indexOf('12/14') >= 0 && cal.indexOf('12/19') >= 0, '스케줄: 가임기·배란 요약');
+
+  shim.click('scal', { 'data-v': '1' });   /* 12월로 */
+  var dec = html('#sec-schedule');
+  ok(dec.indexOf('predicted') >= 0, '12월 달력: 생리 예상일 칠해짐', dec.length);
+  ok(dec.indexOf('ovu') >= 0, '12월 달력: 배란 예정일 ★');
+  ok(dec.indexOf('fertile') >= 0, '12월 달력: 가임기 표시');
+  shim.click('scal', { 'data-v': '-1' });
+
+  /* ── 개인 일정 추가 ── */
+  shim.input('#sc-date', '2026-12-08');
+  shim.input('#sc-title', '병원 정기검진');
+  shim.input('#sc-time', '14:00');
+  shim.click('sched-remind', { 'data-v': '30' });
+  shim.click('sched-save');
+  var evs = app.store().sched.events;
+  var mine = evs.filter(function (e) { return e.title === '병원 정기검진'; })[0];
+  ok(!!mine, '개인 일정 추가됨', evs.length);
+  ok(mine && mine.date === '2026-12-08' && mine.time === '14:00' && mine.remind === '30', '추가한 개인 일정 값', mine && [mine.date, mine.time, mine.remind]);
+  ok(html('#sec-schedule').indexOf('병원 정기검진') >= 0, '추가한 일정이 화면에 보임');
+  ok(html('#sec-schedule').indexOf('🔔 30분 전') >= 0, '추가한 일정에 알림 배지');
+
+  /* ── 신랑 근무 추가 ── */
+  shim.click('sched-type', { 'data-v': 'husband' });
+  shim.input('#sc-date', '2026-12-09');
+  shim.click('sched-shift', { 'data-v': '야간' });
+  shim.click('sched-save');
+  var hub = app.store().sched.events.filter(function (e) { return e.type === 'husband'; })[0];
+  ok(!!hub && hub.title === '야간 근무', '신랑 근무 프리셋으로 추가', hub && hub.title);
+  shim.click('scal', { 'data-v': '1' });   /* 12월: 신랑 근무가 있는 달 */
+  ok(html('#sec-schedule').indexOf('ev-hub') >= 0, '신랑 근무가 달력에 파란 점으로');
+  shim.click('scal', { 'data-v': '-1' });
+
+  /* ── 필터 ── */
+  shim.click('sched-filter', { 'data-v': 'husband' });
+  var hubView = html('#sec-schedule');
+  ok(hubView.indexOf('병원 정기검진') < 0 && hubView.indexOf('야간 근무') >= 0, '신랑 필터: 개인 일정 숨김, 근무만', '');
+  ok(hubView.indexOf('predicted') < 0, '신랑 필터: 생리 예상 표시 숨김');
+  shim.click('sched-filter', { 'data-v': 'period' });
+  var pView = html('#sec-schedule');
+  ok(pView.indexOf('predicted') >= 0 || pView.indexOf('가임기') >= 0, '생리 필터: 생리·가임기 표시');
+  ok(pView.indexOf('ev-row husband') < 0, '생리 필터: 근무 숨김');
+  ok(pView.indexOf('ev-row me') < 0, '생리 필터: 개인 일정도 숨김');
+  shim.click('sched-filter', { 'data-v': 'all' });
+
+  /* ── 고치기 / 지우기 ── */
+  shim.click('sched-edit', { 'data-id': mine.id });
+  ok(app.state.editing === mine.id, '일정 고치기 모드 진입');
+  shim.input('#sc-title', '병원 검진 (오전)');
+  shim.click('sched-save');
+  var edited = app.store().sched.events.filter(function (e) { return e.id === mine.id; })[0];
+  ok(edited.title === '병원 검진 (오전)', '일정 제목 수정 저장', edited.title);
+  shim.click('sched-del', { 'data-id': hub.id });
+  ok(app.store().sched.events.filter(function (e) { return e.id === hub.id; }).length === 0, '신랑 근무 삭제');
+
+  /* ── 알림 계산 ── */
+  var now = new Date();
+  var hh = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+  shim.input('#sc-date', T);
+  shim.input('#sc-title', '지금 알림 확인용');
+  shim.input('#sc-time', hh);
+  shim.click('sched-remind', { 'data-v': '0' });
+  shim.click('sched-save');
+  var due = app.dueReminders(new Date());
+  ok(due.length > 0, '지금 시각 일정이 알림 목록에 잡힘', due.length);
+  ok(due.some(function (r) { return r.e.title === '지금 알림 확인용'; }), '알림 대상에 방금 넣은 일정');
+  ok(text(html('#sec-duck')).length > 0 && window.__errs.length === 0, '알림 계산 후에도 오류 없음', window.__errs);
+
+  /* ── .ics ── */
+  var ics = app.buildICS();
+  ok(ics.indexOf('BEGIN:VCALENDAR') >= 0 && ics.indexOf('END:VCALENDAR') >= 0, '.ics 파일 형식');
+  ok(ics.indexOf('SUMMARY:지금 알림 확인용') >= 0, '.ics에 개인 일정 포함');
+  ok(ics.indexOf('SUMMARY:생리 예상') >= 0, '.ics에 생리 예상 포함');
+
+  /* ── 건강·덕담 상호작용 ── */
+  shim.click('check', { 'data-id': 'water' });
+  ok(app.store().checks[T].indexOf('water') >= 0, '건강 체크 저장');
+  shim.input('[data-sym="gas"]', '3', { sym: 'gas' });
+  ok(app.store().sym[T].gas === 3, '증상 기록 저장', app.store().sym[T].gas);
+  shim.input('#obj-fact', '연락이 오지 않았다');
+  shim.input('#obj-feel', '서운했다');
+  shim.click('obj-save');
+  ok(app.store().obj[T].fact === '연락이 오지 않았다' && app.store().obj[T].feel === '서운했다', '사실/마음 기록 저장');
+  shim.click('pause-step', { 'data-id': 'fact' });
+  ok((app.store().pause[T].steps || []).indexOf('fact') >= 0, '10분 멈춤 단계 저장');
+  shim.click('view', { 'data-v': 'week' });
+  ok(text(html('#sec-fortune')).indexOf('금주') >= 0, '금주 운세 전환');
+  shim.click('view', { 'data-v': 'month' });
+  ok(text(html('#sec-fortune')).indexOf('己亥') >= 0, '월 운세 전환 (己亥月)');
+  shim.click('view', { 'data-v': 'day' });
+
+  /* ── localStorage 저장/복원 ── */
+  var raw = localStorage.getItem('jinacare.v1');
+  ok(!!raw && raw.indexOf('지금 알림 확인용') >= 0, 'localStorage에 저장됨');
+  var parsed = JSON.parse(raw);
+  ok(parsed.period && parsed.period.records.length === 6, '생리 기록 6건이 함께 저장됨', parsed.period && parsed.period.records.length);
+
+  ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);
+
+  return out.join('\n') + '\n__RESULT__' + JSON.stringify({ fails: fails });
+})();

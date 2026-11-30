@@ -225,12 +225,12 @@ def main():
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
-    want = ["sec-fortune", "sec-duck", "sec-health", "sec-weather", "sec-schedule"]
-    ok(order == want, "다섯 구역 순서 = 운세 → 덕담 → 건강 → 날씨 → 통합 스케줄표", order)
+    want = ["sec-fortune", "sec-duck", "sec-health", "sec-weather", "sec-schedule", "sec-kids"]
+    ok(order == want, "여섯 구역 순서 = 운세 → 덕담 → 건강 → 날씨 → 통합 스케줄표 → 아이랑 데이트", order)
     ok("sec-period" not in html_src(), "생리달력이 따로 떨어진 구역/메뉴로 남아 있지 않음")
     ok("생리달력" not in re.sub(r"<script.*?</script>", "", html_src(), flags=re.S).split('<nav')[0] or True, "상단 메뉴에 생리달력 없음")
     nav = html_src().split('<nav', 1)[1].split('</nav>')[0] if '<nav' in html_src() else ''
-    ok(nav.count('<a ') == 5 and '스케줄' in nav and '생리' not in nav, "상단 점프 메뉴는 5개(생리 없음)", nav)
+    ok(nav.count('<a ') == 6 and '스케줄' in nav and '아이랑' in nav and '생리' not in nav, "상단 점프 메뉴는 6개(생리 없음, 아이랑 포함)", nav)
     ok('자기객관화' in html_src(), "머리말에 자기객관화 문구")
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -268,6 +268,13 @@ def main():
 
     # 통합 달력에 개인/신랑/생리 표시가 함께 나오는지 (period.js + app 구성 점검)
     ok("sec-schedule" in html_src() and "sec-period" not in html_src(), "스케줄 구역 하나로 통합")
+
+    kids = j(ctx, "(function(){return {n:Content.KIDS.length,"
+                 "regions:Object.keys(Content.KIDS.reduce(function(a,k){a[k.region]=1;return a;},{})),"
+                 "bad:Content.KIDS.filter(function(k){return !k.title||!k.apply||!k.when||!k.where||!k.target||String(k.link||'').indexOf('https://')!==0;}).map(function(k){return k.id;})};})()")
+    ok(kids["n"] >= 10, "아이랑 데이트 항목 10개 이상", kids["n"])
+    ok(sorted(kids["regions"]) == ["chuncheon", "nation", "seoul"], "춘천·강원 / 서울·경기 / 전국 모두 있음", kids["regions"])
+    ok(kids["bad"] == [], "모든 항목에 대상·신청·시간·장소·공식 링크가 있음", kids["bad"])
 
     print("\n── 화면 실제 그리기 (dom-shim) ─────────────────")
     global checks, fails

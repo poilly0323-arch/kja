@@ -275,6 +275,167 @@
     note: '감정이 올라온 순간, 판단을 10분만 미루면 절반은 사라집니다. 그 10분을 여기서 세어 보세요.'
   };
 
+
+  /* ── 아이랑 데이트: 초등 무료 행사·체험 (공식 안내로 확인한 것만) ── */
+  var KIDS = [
+    {
+      id: 'cc-museum-sat', region: 'chuncheon', org: '국립춘천박물관',
+      title: '토요일의 박물관 — 춘박 명품 클로즈업',
+      target: '어린이 동반 가족 (초등 포함)',
+      apply: '현장 참여 · 참가비 무료 (사전 예약 없음)',
+      when: '2026.4.4~12.19 · 1·3·5주 토요일 10:00~17:00 (남은 날 12/5·12/19, 공휴일 제외)',
+      where: '국립춘천박물관 문화놀이터 (춘천시 우석로 70)',
+      link: 'https://www.culture.go.kr/portal/cltKnw/cltEdu/view.do?indRow=264&menuNo=200144&rcrtSn=213466&sWord=&selectType=&viewTp=3&weekju=&yearmonth=',
+      note: '국보·보물 등 문화유산 6종을 즐기는 프로그램. 어린이 100명 선착순 키트 배부.',
+      date: '2026-12-05'
+    },
+    {
+      id: 'cc-craft', region: 'chuncheon', org: '국립춘천박물관 · 한국공예디자인문화진흥원',
+      title: '찾아가는 공예명작전 (자수·매듭·목가구 체험)',
+      target: '누구나 (어린이 동반 좋음)',
+      apply: '전시 관람 무료 · 체험은 공예명작전 공식 인스타그램 사전 신청',
+      when: '2026.11.24~12.27',
+      where: '국립춘천박물관 열린 전시실',
+      link: 'https://www.yna.co.kr/view/AKR20261124079600062',
+      note: '공예 작가·단체 27팀, 작품 136점. 전시 기간 중 체험 행사 함께 운영.',
+      date: null
+    },
+    {
+      id: 'cc-lib', region: 'chuncheon', org: '춘천시립공공도서관',
+      title: '어린이 문화행사·독서 프로그램',
+      target: '어린이 (프로그램별 학년 다름)',
+      apply: '도서관 누리집 → 독서문화행사 → 문화행사 신청 (대상 ‘어린이’로 검색)',
+      when: '공고마다 다름 · 12월 접수중/접수예정 목록 확인',
+      where: '춘천시립도서관 외 10개 분관 (청소년·아이디어·신사우·동내·소양 등)',
+      link: 'https://library.chuncheon.go.kr/book-event/event-application/list/',
+      note: '문의 033-245-5063·5138·5301. 겨울 독서교실·독서&코딩 융합교육은 방학 특강으로 열립니다.',
+      date: null
+    },
+    {
+      id: 'cc-museum-free', region: 'chuncheon', org: '국립춘천박물관',
+      title: '국립춘천박물관 상설전시 (무료 관람)',
+      target: '누구나 (어린이 동반)',
+      apply: '예약 없이 무료 입장',
+      when: '09:00~18:00 (입장 마감 17:30) · 매주 월요일 휴관',
+      where: '춘천시 우석로 70',
+      link: 'https://www.chuncheon.go.kr/tour/destination/ai-tour/place-to-visit/chuncheon-museum/',
+      note: '입장료·주차 무료. 비 오는 날 대안으로 좋습니다. 문의 033-260-1500.',
+      date: null
+    },
+    {
+      id: 'se-childmuseum', region: 'seoul', org: '국립중앙박물관 어린이박물관',
+      title: '어린이박물관 체험관 (무료 예약제)',
+      target: '안내상 5~9세 중심 (초1·초2 잘 맞음, 초4는 본관 상설전시와 함께)',
+      apply: '관람일 14일 전 0시부터 온라인 선착순 (1회 최대 5매, 현장 발권 없음)',
+      when: '매일 9:30~17:20 · 80분씩 5회차 (9:30 / 11:00 / 13:00 / 14:30 / 16:00)',
+      where: '서울 용산구 서빙고로 137 국립중앙박물관',
+      link: 'https://mvcm.museum.go.kr/MUSEUM/contents/M0104090000.do',
+      note: '무료. 2026.12.15 관람부터 미입장 자동취소가 회차 시작 20분(이전 30분)으로 변경.',
+      date: null
+    },
+    {
+      id: 'se-science-open', region: 'seoul', org: '서울시립과학관',
+      title: '열린과학나눔터 — 학교 과학동아리 체험부스',
+      target: '누구나 (초등 동반 좋음)',
+      apply: '현장 참여 · 참가비 무료',
+      when: '2026.4~12월 13:00~17:00 · 12월은 13일·20일 부스 운영',
+      where: '서울시립과학관 2층 (서울 노원구)',
+      link: 'https://wf1.eseoul.go.kr/sciEdu/experience/read?menuId=70&progMstId=2020',
+      note: '12/20 시온시광물감 캐릭터 만들기·생활 속 과학원리 부스 등. 과학관 관람료 무료(일부 교육 유료).',
+      date: '2026-12-20'
+    },
+    {
+      id: 'se-water', region: 'seoul', org: '서울하수도과학관',
+      title: '물방울의 변신 (초1~3 실험 수업)',
+      target: '초등 1~3학년',
+      apply: '서울시 공공서비스예약 온라인 · 현재 예약마감 (취소분 확인)',
+      when: '2026.10.10~12.12 매주 토요일 14:30~16:10 (100분)',
+      where: '서울하수도과학관',
+      link: 'https://seoulmohae.com/program/S260909165201790436/',
+      note: '무료 · 회당 20명 · 계정당 교육생 1명 신청.',
+      date: null
+    },
+    {
+      id: 'se-3dpen', region: 'seoul', org: '동대문구정보화도서관',
+      title: '3D펜으로 책 속 주인공 그립톡 만들기',
+      target: '초등 1~3학년',
+      apply: '도서관 누리집 접수 2026.11.27 09:00~12.12 18:00 (정원 10명 마감, 대기 2명)',
+      when: '12.13(일) 14:00~14:50',
+      where: '동대문구정보화도서관 세미나실(지하2층), 서울 동대문구',
+      link: 'https://www.l4d.or.kr/info/lecturePbDetail.do?lecturePbIdx=14692',
+      note: '무료 · 준비물 없음.',
+      date: '2026-12-13'
+    },
+    {
+      id: 'se-nlcy', region: 'seoul', org: '국립어린이청소년도서관 미꿈소',
+      title: '12월 미꿈소 — 3D펜·드론·메타버스·AI코딩블록',
+      target: '초등저(3D펜·드론) / 초3~6(메타버스) / 초등고(AI코딩블록)',
+      apply: '2026.11.23(월) 10시~선착순 · 본인 이름으로 도서관 회원가입 후 신청',
+      when: '12/5 14:00~16:00 3D펜 · 12/12 14:00~16:00 드론 · 12/19 10:00~12:00 메타버스 · 12/19 14:00~16:00 AI코딩블록',
+      where: '서울 강남구 테헤란로7길 21, 1층 꿈 창작실',
+      link: 'https://www.nlcy.go.kr/NLCY/contents/C40401000000.do?id=1121799&schBcid=nlcy_normal01&schM=view',
+      note: '무료 · 프로그램별 10~15명 선착순.',
+      date: '2026-12-19'
+    },
+    {
+      id: 'gg-bucheon', region: 'seoul', org: '부천자연생태박물관',
+      title: '주말체험 — 숲속마을 다람쥐·루돌프 팽이 만들기',
+      target: '성인 동반 유아 및 초등학생',
+      apply: '현장 접수 (체험 운영 시간 내)',
+      when: '토·일 13:30~16:30 · 12월 토요일 ‘숲속마을 다람쥐’, 일요일 ‘루돌프 팽이’',
+      where: '부천자연생태공원 교육장2 (식물원 2층)',
+      link: 'https://ecopark.bucheon.go.kr/site/program/board/basicboard/view?boardid=1215266&boardtypeid=26696&currentpage=1&menuid=149005001&pagesize=10&searchword=',
+      note: '무료 (박물관 관람료 별도) · 1인 10~15분 · 문의 032-625-4877.',
+      date: null
+    },
+    {
+      id: 'gg-dalhangari', region: 'seoul', org: '명지대학교 박물관',
+      title: '나만의 달항아리 만들기 (전시연계 체험)',
+      target: '초등학생 이상 경기도민 (초등은 보호자 동반 필수)',
+      apply: '구글폼 온라인 접수 선착순 (1인 1신청서)',
+      when: '11.4~12.13 총 9회 중 택1, 14:00~16:30',
+      where: '명지대학교 박물관 (명진당 6층), 경기 용인',
+      link: 'https://forms.gle/LZ4xJ3vV7k9Jy58aA',
+      note: '무료 (경기도·용인시 후원) · 작품 완성까지 4주 이상 · 문의 museum@mju.ac.kr.',
+      date: null
+    },
+    {
+      id: 'gg-nyj-tree', region: 'seoul', org: '남양주시 펀그라운드 퇴계원',
+      title: '크리스마스 트리 만들기 (상시 체험)',
+      target: '9~24세 청소년 (초2 이상)',
+      apply: '현장 접수 (사전 신청 없이 방문, 출석부 작성)',
+      when: '2026.12.1~12.31 상시 (화~토)',
+      where: '펀그라운드퇴계원 1층 안내데스크 (경기 남양주 퇴계원로 58-7)',
+      link: 'https://www.nyj.go.kr/youth/www/34?action=read&action-value=d6a1b207403b858243caa2eabbcf77b3',
+      note: '무료 · 총 60명 · 문의 031-560-1382~3.',
+      date: null
+    },
+    {
+      id: 'kr-science-tech', region: 'nation', org: '국립중앙과학관 (대전)',
+      title: '2026 첨단기술 원정대 겨울 시즌 (드론·로봇·자율주행·AI)',
+      target: '초등학생 (보호자는 별도 대기)',
+      apply: '2026.11.23 10시~11.30 18시 · 통합예약누리집 온라인 선착순',
+      when: '2026.12.6(일) 10:00 / 13:00 / 15:30 (회차 100명)',
+      where: '국립중앙과학관 미래기술관 3층 특별전시실 (대전 유성)',
+      link: 'https://science.go.kr/mps/0/bbs/431/moveBbsNttDetail.do?nttSn=50329',
+      note: '무료 (주차 유료). 오늘 18시 접수 마감. 문의 042-719-8084.',
+      date: '2026-12-06', urgent: '오늘 18시 마감'
+    },
+    {
+      id: 'kr-science-24', region: 'nation', org: '국립중앙과학관 (대전)',
+      title: '「이십사」 연계 체험 — 조선시대 여행자라면?',
+      target: '초등 3학년 이상',
+      apply: '2026.11.30(월) 11:00~선착순 · rsvn.science.go.kr → 공연행사예약 → 과학문화행사',
+      when: '2026.12.6(일) 11:00 / 14:00 (회당 30명)',
+      where: '국립중앙과학관 한국과학기술사관 전시실·세미나실',
+      link: 'https://www.science.go.kr/mps/0/bbs/163/moveBbsNttDetail.do?nttSn=50381',
+      note: '무료. 혼개통헌의 오토마타 만들기. 문의 042-601-8045.',
+      date: '2026-12-06', urgent: '오늘 11시 접수 시작'
+    }
+  ];
+
+  var KIDS_REGIONS = [['all', '전체'], ['chuncheon', '춘천·강원'], ['seoul', '서울·경기'], ['nation', '전국']];
+
   var CHECK = [
     { id: 'water', icon: '💧', title: '일어나자마자 따뜻한 물 한 컵', why: '찬 음식으로 굳은 아랫배를 데워 줍니다' },
     { id: 'tea', icon: '🍵', title: '생강차·계피차 한 잔', why: '손발 냉증에 따뜻한 기운을 더합니다' },
@@ -421,6 +582,7 @@
     GROUP_HINT: GROUP_HINT, CHIPS: CHIPS, WEEK: WEEK, WEEK_LINES: WEEK_LINES, MONTH: MONTH,
     CHECK: CHECK, SYMPTOMS: SYMPTOMS, MOODS: MOODS, STRETCH: STRETCH, DIET: DIET, PMS: PMS,
     OUTFIT: OUTFIT, SHORT: SHORT,
+    KIDS: KIDS, KIDS_REGIONS: KIDS_REGIONS,
     LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

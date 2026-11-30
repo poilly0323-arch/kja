@@ -15,6 +15,7 @@
     view: 'day', more: false,
     stId: 'neck', form: { start: '', end: '' },
     schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
+    kidsFilter: 'all',
     periodOpen: false,
     form2: { type: 'me', date: TODAY, title: '', shift: '', time: '', note: '', remind: '30' },
     weather: null, weatherState: 'loading'
@@ -817,31 +818,36 @@
 
   function upcomingPanel() {
     var limit = isoAdd(TODAY, 30);
-    var list = eventsAll().filter(function (e) {
+    var meList = eventsAll().filter(function (e) {
       return e.type !== 'husband' && e.date >= TODAY && e.date <= limit && matchFilter(e);
-    });
-    if (state.schedFilter === 'all' || state.schedFilter === 'husband') {
-      var hubDays = state.schedFilter === 'husband' ? 7 : 7;
-      for (var d = 0; d < hubDays; d++) {
-        var iso = isoAdd(TODAY, d);
-        var ev0 = eventsAll().filter(function (e) { return e.type === 'husband' && e.date === iso; })[0];
-        if (ev0) list.push(ev0);
-        else { var syn = syntheticShift(iso); if (syn) list.push(syn); }
-      }
-    }
-    list = list.sort(function (a, b) { return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')); }).slice(0, 12);
-    var meN = list.filter(function (e) { return e.type === 'me'; }).length;
-    var hubN = list.filter(function (e) { return e.type === 'husband'; }).length;
+    }).sort(function (a, b) {
+      return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99'));
+    }).slice(0, 8);
+
     var rows = '', lastDate = '';
-    list.forEach(function (e) {
+    meList.forEach(function (e) {
       if (e.date !== lastDate) {
         rows += '<div class="up-day"><b>' + P.short(e.date) + '</b> ' + (relDay(e.date) || '') + '</div>';
         lastDate = e.date;
       }
       rows += evRow(e);
     });
-    return '<div class="sel-head"><h4>앞으로 30일</h4><span class="tiny muted">개인 ' + meN + ' · 신랑 ' + hubN + '</span></div>' +
-      (list.length ? rows : '<p class="tiny muted">앞으로 30일 동안 잡힌 일정이 없습니다. 신랑 근무표를 미리 넣어 두면 편합니다.</p>');
+    if (!meList.length) rows = '<p class="tiny muted">앞으로 30일 동안 잡힌 개인 일정이 없습니다.</p>';
+
+    var strip = '';
+    if (state.schedFilter === 'all' || state.schedFilter === 'husband') {
+      strip = '<div class="hub-strip">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) {
+        var iso = isoAdd(TODAY, d);
+        var h = husbandOn(iso);
+        var wd = ['일', '월', '화', '수', '목', '금', '토'][F.parseISO(iso) ? new Date(F.parseISO(iso).y, F.parseISO(iso).m - 1, F.parseISO(iso).d).getDay() : 0];
+        return '<div class="hs' + (iso === TODAY ? ' today' : '') + '"><span>' + F.parseISO(iso).d + '<i>' + wd + '</i></span>' +
+          '<b class="sh lg ' + (h ? 's-' + shiftKey(h.shift) : '') + '">' + (h ? esc(h.shift) : '-') + '</b></div>';
+      }).join('') + '</div>';
+    }
+
+    return '<div class="sel-head"><h4>앞으로 30일</h4><span class="tiny muted">개인 ' + meList.length + '건</span></div>' +
+      rows +
+      (strip ? '<div class="tiny muted" style="margin-top:12px">신랑 근무 (앞으로 7일)</div>' + strip : '');
   }
 
   function schedSave() {
@@ -920,6 +926,71 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
       toast('캘린더 파일을 만들었습니다');
     } catch (e) { toast('이 브라우저에서는 저장이 막혔습니다'); }
+  }
+
+  /* ══ 6. 아이랑 데이트 ══════════════════════════════ */
+  function renderKids() {
+    var html = head(6, '아이랑 데이트', '초등 무료 행사·체험');
+    html += '<p class="tiny muted" style="margin:-2px 4px 10px">공식 안내로 확인한 무료 프로그램만 모았습니다. 날짜·접수는 바뀔 수 있으니 링크에서 꼭 확인하세요.</p>';
+    html += '<div class="filters">' + C.KIDS_REGIONS.map(function (r) {
+      return '<button data-act="kids-filter" data-v="' + r[0] + '" class="' + (state.kidsFilter === r[0] ? 'on' : '') + '">' + r[1] + '</button>';
+    }).join('') + '</div>';
+
+    var list = C.KIDS.filter(function (k) { return state.kidsFilter === 'all' || k.region === state.kidsFilter; });
+    var regionName = { chuncheon: '춘천·강원', seoul: '서울·경기', nation: '전국' };
+    html += list.map(function (k) {
+      var d = k.date ? P.pretty(k.date, false) : '';
+      return '<article class="kd-card">' +
+        '<div class="kd-top"><span class="chip ' + (k.region === 'chuncheon' ? '' : k.region === 'seoul' ? 'blue' : 'gold') + '">' + regionName[k.region] + '</span>' +
+        '<span class="chip line">무료</span>' +
+        (k.urgent ? '<span class="chip rose">' + esc(k.urgent) + '</span>' : '') +
+        (d ? '<span class="kd-when">' + esc(d) + '</span>' : '') + '</div>' +
+        '<h4>' + esc(k.title) + '</h4>' +
+        '<p class="tiny muted" style="margin:-2px 0 8px">' + esc(k.org) + '</p>' +
+        '<dl class="kd-kv">' +
+        '<dt>대상</dt><dd>' + esc(k.target) + '</dd>' +
+        '<dt>신청</dt><dd>' + esc(k.apply) + '</dd>' +
+        '<dt>시간</dt><dd>' + esc(k.when) + '</dd>' +
+        '<dt>장소</dt><dd>' + esc(k.where) + '</dd>' +
+        '</dl>' +
+        (k.note ? '<p class="kd-note">' + esc(k.note) + '</p>' : '') +
+        '<div class="kd-actions">' +
+        '<a class="btn small ghost" href="' + esc(k.link) + '" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a>' +
+        '<button class="btn small" data-act="kd-add" data-id="' + k.id + '">📅 스케줄에 담기</button>' +
+        '</div></article>';
+    }).join('');
+
+    html += '<p class="tiny muted" style="margin:6px 4px 0">무료 행사는 대개 선착순이라 접수 시작 시각에 맞춰 신청하는 게 좋습니다. 담아 두면 통합 스케줄표에서 알림으로 알려 드립니다.</p>';
+    $('#sec-kids').innerHTML = html;
+  }
+
+  function kidsAdd(id) {
+    var k = C.KIDS.filter(function (x) { return x.id === id; })[0];
+    if (!k) return;
+    var title = '🎨 ' + k.title;
+    var note = k.org + ' · ' + k.link;
+    var time = '';
+    var m = String(k.when).match(/(\d{1,2}):(\d{2})/);
+    if (m) time = ('0' + m[1]).slice(-2) + ':' + m[2];
+    if (k.date) {
+      eventsAll().push({
+        id: 'e' + Date.now() + Math.floor(Math.random() * 1000),
+        date: k.date, type: 'me', title: title, shift: '', time: time,
+        note: note, remind: 'prev21', done: false
+      });
+      save();
+      state.selDate = k.date;
+      var p = F.parseISO(k.date);
+      state.scY = p.y; state.scM = p.m;
+      renderSchedule(); renderReminders();
+      toast('통합 스케줄표에 담았습니다 · ' + P.short(k.date));
+    } else {
+      state.form2 = { type: 'me', date: state.selDate, title: title, shift: '', time: time, note: note, remind: 'prev21' };
+      renderSchedule();
+      var sec = $('#sec-schedule');
+      if (sec && sec.offsetTop != null && window.scrollTo) window.scrollTo({ top: sec.offsetTop - 70, behavior: 'smooth' });
+      toast('스케줄표에 채워 뒀습니다. 날짜를 확인하고 추가를 눌러 주세요');
+    }
   }
 
   /* ── 이벤트 ── */
@@ -1076,6 +1147,11 @@
       var d = state.form2.date;
       state.form2 = { type: 'me', date: d, title: '', shift: '', time: '', note: '', remind: '30' };
       renderSchedule();
+    } else if (act === 'kids-filter') {
+      state.kidsFilter = t.getAttribute('data-v');
+      renderKids();
+    } else if (act === 'kd-add') {
+      kidsAdd(t.getAttribute('data-id'));
     } else if (act === 'cycle-toggle') {
       var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
       cy.on = !cy.on;
@@ -1201,6 +1277,7 @@
     renderHealth();
     renderWeather();
     renderSchedule();
+    renderKids();
     renderReminders();
     watchJump();
     W.load(TODAY).then(function (w) {
@@ -1217,7 +1294,7 @@
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
     rerender: function () {
       renderTop(); renderFortune(); renderDuck(); renderHealth();
-      renderWeather(); renderSchedule(); renderReminders();
+      renderWeather(); renderSchedule(); renderKids(); renderReminders();
     }
   };
 

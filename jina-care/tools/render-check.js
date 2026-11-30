@@ -18,9 +18,9 @@
   /* ── 첫 화면 ── */
   ok(Array.isArray(window.__errs) && window.__errs.length === 0, 'window.__errs === [] (그리는 중 오류 없음)', window.__errs);
 
-  var order = ['#sec-fortune', '#sec-duck', '#sec-health', '#sec-weather', '#sec-schedule'];
+  var order = ['#sec-fortune', '#sec-duck', '#sec-health', '#sec-weather', '#sec-schedule', '#sec-kids'];
   var orderOk = order.every(function (s) { return html(s).length > 100; });
-  ok(orderOk, '다섯 구역이 모두 내용으로 그려짐', order.map(function (s) { return s + ':' + html(s).length; }).join(' '));
+  ok(orderOk, '여섯 구역이 모두 내용으로 그려짐', order.map(function (s) { return s + ':' + html(s).length; }).join(' '));
 
   ok(text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '1) 운세 구역: 오늘의 운세');
   ok(text(html('#sec-fortune')).indexOf('戊申') >= 0, '1) 운세 구역: 오늘 일진 戊申');
@@ -31,6 +31,18 @@
   ok(text(html('#sec-health')).indexOf('1분 스트레칭') >= 0, '3) 건강 구역: 스트레칭 타이머');
   ok(html('#sec-weather').length > 0, '4) 날씨 구역이 그려졌음');
   ok(text(html('#sec-schedule')).indexOf('통합 스케줄표') >= 0 || text(html('#sec-schedule')).indexOf('스케줄') >= 0, '5) 스케줄 구역');
+  ok(text(html('#sec-kids')).indexOf('아이랑 데이트') >= 0, '6) 아이랑 데이트 구역');
+  ok(text(html('#sec-kids')).indexOf('춘천·강원') >= 0 && text(html('#sec-kids')).indexOf('서울·경기') >= 0 && text(html('#sec-kids')).indexOf('전국') >= 0, '아이랑: 지역 필터 4개');
+  ok(html('#sec-kids').indexOf('https://') >= 0, '아이랑: 공식 링크 표시');
+  ok(text(html('#sec-kids')).indexOf('대상') >= 0 && text(html('#sec-kids')).indexOf('신청') >= 0 && text(html('#sec-kids')).indexOf('장소') >= 0, '아이랑: 대상·신청·시간·장소 표기');
+  shim.click('kids-filter', { 'data-v': 'chuncheon' });
+  var kc = text(html('#sec-kids'));
+  ok(kc.indexOf('국립춘천박물관') >= 0 && kc.indexOf('국립중앙과학관') < 0, '아이랑 필터: 춘천·강원만');
+  shim.click('kids-filter', { 'data-v': 'all' });
+  shim.click('kd-add', { 'data-id': 'cc-museum-sat' });
+  var added = app.store().sched.events.filter(function (e) { return String(e.title).indexOf('토요일의 박물관') >= 0; })[0];
+  ok(!!added && added.date === '2026-12-05' && added.remind, '아이랑 → 스케줄표에 담기(12/5, 알림)', added && [added.date, added.remind]);
+  ok(window.__errs.length === 0, '아이랑 담은 뒤에도 오류 없음', window.__errs);
 
   /* 날씨는 비동기라 기본값으로 채워 다시 그림 */
   app.state.weather = Weather.fallback(T);

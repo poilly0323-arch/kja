@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js"]
-VERSION = "13"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "14"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -275,12 +275,45 @@ def main():
                "cues:Content.STRETCH.map(function(r){var bad=0;for(var i=1;i<r.cues.length;i++){if(r.cues[i].at<=r.cues[i-1].at)bad++;}"
                "return [r.id,r.cues[r.cues.length-1].at<=r.total,bad];}),"
                "duck:Object.keys(Content.DUCK).map(function(k){return [k,Content.DUCK[k].length];})};})()")
-    ok(c["check"] == 8, "건강관리 체크 8개", c["check"])
+    ok(c["check"] == 7, "건강관리 체크 7개 (아침→밤→걸음수)", c["check"])
     ok(c["stretch"] == 4, "스트레칭 4동작", c["stretch"])
     ok(all(x[1] for x in c["cues"]), "스트레칭 신호가 모두 동작 시간 안에 있음", c["cues"])
     ok(c["diet"] == 7, "7일 식단", c["diet"])
     ok(c["tiers"] == 5, "옷차림 5단계", c["tiers"])
     ok(all(n >= 3 for _, n in c["duck"]), "덕담 주제마다 3개 이상", c["duck"])
+
+    print("\n── 하루 체크리스트 (v14) ───────────────────────")
+    ck = j(ctx, "(function(){return {ids:Content.CHECK.map(function(c){return c.id;}),"
+               "titles:Content.CHECK.map(function(c){return c.title;}),"
+               "whens:Content.CHECK.map(function(c){return c.when;}),"
+               "why:Content.CHECK.map(function(c){return c.why;}),"
+               "last:Content.CHECK[Content.CHECK.length-1].steps===true,"
+               "goal:Content.STEP_GOAL, quick:Content.STEP_QUICK};})()")
+    ok(ck["titles"] == ["기상 후 스트레칭", "기상 후 500번 제자리뛰기", "커피 안 마시기", "유제품·밀가루 안 먹기",
+                        "헬스장 가기", "자기 전 스트레칭", "하루 6,000보 이상 걷기"],
+       "체크리스트 7개가 아침→밤→걸음수 순서", ck["titles"])
+    ok(ck["last"] is True, "걸음수 항목이 맨 마지막(steps: true)", ck["ids"])
+    ok(ck["whens"] == ["아침", "아침", "하루", "하루", "낮·저녁", "밤", "마무리"],
+       "시간대 표시가 아침부터 마무리까지 늘어섬", ck["whens"])
+    ok(all(w and len(w) >= 8 for w in ck["why"]), "모든 항목에 이유 한 줄이 채워짐", ck["why"])
+    ok(len(set(ck["ids"])) == 7, "항목 id가 겹치지 않음", ck["ids"])
+    ok(ck["goal"] == 6000, "걸음수 목표는 6,000보", ck["goal"])
+    ok(ck["quick"] == [500, 1000, 2000], "빠른 더하기는 +500 · +1,000 · +2,000보", ck["quick"])
+
+    print("\n── 상단 액막이 명태 ───────────────────────────")
+    css = (ROOT / "styles.css").read_text(encoding="utf-8")
+    ok('class="charm"' in html_src(), "머리말에 액막이 명태(charm) 매달개가 있음")
+    ok('id="charm-fish"' in html_src() and 'id="charm-ring"' in html_src(),
+       "명태 몸·금 고리를 직접 그린 그라데이션으로 채움")
+    ok(html_src().index('class="charm"') > html_src().index('class="brand-txt"')
+       and html_src().index('class="charm"') < html_src().index('id="top-date"'),
+       "액막이 명태가 '진아님 케어'와 날짜 사이(이름 바로 옆)에 걸려 있음")
+    ok('charmSway' in css and 'animation: charmSway' in css, "살랑살랑 흔들리는 CSS 애니메이션")
+    ok('prefers-reduced-motion: reduce) { .charm { animation: none; } }' in css,
+       "움직임 줄이기 설정에서는 흔들지 않음")
+    ok('supertoss://' in (ROOT / "app.js").read_text(encoding="utf-8")
+       and 'kakaotalk://' in (ROOT / "app.js").read_text(encoding="utf-8"),
+       "토스·카카오톡 열기 링크(supertoss:// · kakaotalk://)가 걸려 있음")
 
     extra = j(ctx, "(function(){return {obj:Object.keys(Content.OBJECTIFY).map(function(k){return [k,Content.OBJECTIFY[k].length];}),"
                    "pause:Content.PAUSE.steps.length, remind:Content.LENS.length>10};})()")

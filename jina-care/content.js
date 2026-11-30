@@ -831,16 +831,20 @@
 
   var KIDS_REGIONS = [['all', '전체'], ['chuncheon', '춘천·강원'], ['seoul', '서울·경기'], ['nation', '전국']];
 
+  /* 하루 체크리스트 — 아침에 하는 일부터 자기 전까지, 걸음수는 맨 마지막.
+     'steps'는 store.steps[날짜]가 6,000보를 넘으면 저절로 체크됩니다. */
   var CHECK = [
-    { id: 'water', icon: '💧', title: '일어나자마자 따뜻한 물 한 컵', why: '찬 음식으로 굳은 아랫배를 데워 줍니다' },
-    { id: 'tea', icon: '🍵', title: '생강차·계피차 한 잔', why: '손발 냉증에 따뜻한 기운을 더합니다' },
-    { id: 'stretch', icon: '🧘', title: '40분마다 1분 스트레칭', why: '일자목·척추측만증·뚝뚝 소리를 줄입니다' },
-    { id: 'warm', icon: '🔥', title: '아랫배 온찜질 15분', why: '가스와 왼쪽 아랫배 콕콕을 풀어 줍니다' },
-    { id: 'shoes', icon: '👟', title: '앞볼 넓은 발 편한 신발', why: '무지외반증·무지강직증 자극을 줄입니다' },
-    { id: 'foot', icon: '🦶', title: '저녁 족욕 10분', why: '냉증과 잠드는 시간에 좋습니다' },
-    { id: 'diet', icon: '🥛', title: '유제품·밀가루·탄산 줄이기', why: '가스가 차는 가장 흔한 이유입니다' },
-    { id: 'knee', icon: '🌙', title: '자기 전 무릎 당기기 10회', why: '아랫배 가스를 빼는 가장 쉬운 자세입니다' }
+    { id: 'wake-stretch', icon: '🧘', when: '아침', title: '기상 후 스트레칭', why: '기상 직후 뭉친 척추·목 풀기' },
+    { id: 'jump500', icon: '🤸', when: '아침', title: '기상 후 500번 제자리뛰기', why: '손발 냉증·순환 깨우기' },
+    { id: 'no-coffee', icon: '☕', when: '하루', title: '커피 안 마시기', why: '카페인·위장·아랫배 자극 줄이기' },
+    { id: 'no-dairy-flour', icon: '🥛', when: '하루', title: '유제품·밀가루 안 먹기', why: '가스·복부 팽만 예방' },
+    { id: 'gym', icon: '🏋️', when: '낮·저녁', title: '헬스장 가기', why: '근력·체력 키우기' },
+    { id: 'night-stretch', icon: '🌙', when: '밤', title: '자기 전 스트레칭', why: '척추·골반 풀고 숙면 준비' },
+    { id: 'steps', icon: '👟', when: '마무리', title: '하루 6,000보 이상 걷기', why: '오늘 걸음수 기록 & 6,000보 채우기', steps: true }
   ];
+
+  var STEP_GOAL = 6000;
+  var STEP_QUICK = [500, 1000, 2000];
 
   var SYMPTOMS = [
     { id: 'gas', label: '아랫배 가스·콕콕', low: '없음', high: '심함' },
@@ -1386,7 +1390,8 @@
   G.Content = {
     TG: TG, GROUP_OF: GROUP_OF, REL: REL, DUCK: DUCK, DUCK_ORDER: DUCK_ORDER, QUOTES: QUOTES,
     GROUP_HINT: GROUP_HINT, CHIPS: CHIPS, WEEK: WEEK, WEEK_LINES: WEEK_LINES, MONTH: MONTH,
-    CHECK: CHECK, SYMPTOMS: SYMPTOMS, MOODS: MOODS, STRETCH: STRETCH, DIET: DIET, PMS: PMS,
+    CHECK: CHECK, STEP_GOAL: STEP_GOAL, STEP_QUICK: STEP_QUICK,
+    SYMPTOMS: SYMPTOMS, MOODS: MOODS, STRETCH: STRETCH, DIET: DIET, PMS: PMS,
     OUTFIT: OUTFIT, SHORT: SHORT,
     KIDS: KIDS, KIDS_REGIONS: KIDS_REGIONS,
     LENS: LENS, OBJECTIFY: OBJECTIFY, PAUSE: PAUSE, MENTAL_ANCHOR: MENTAL_ANCHOR,

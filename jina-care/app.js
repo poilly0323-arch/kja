@@ -62,7 +62,7 @@
   /* ── 저장 ── */
   function defaults() {
     return {
-      v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, quoteCopy: {}, notif: false,
+      v: 3, checks: {}, steps: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, quoteCopy: {}, notif: false,
       period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
       sched: {
         cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
@@ -80,7 +80,7 @@
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
     var base = defaults();
     if (raw && typeof raw === 'object') {
-      ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals', 'quoteCopy'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
+      ['checks', 'steps', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals', 'quoteCopy'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
       if (typeof raw.notif === 'boolean') base.notif = raw.notif;
       if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
       if (raw.sched && Array.isArray(raw.sched.events)) {
@@ -93,6 +93,13 @@
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
 
   function checksOf(iso) { return store.checks[iso] || []; }
+  function stepsOf(iso) { var v = store.steps && store.steps[iso]; return v > 0 ? Math.round(v) : 0; }
+  function fmtSteps(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* 오늘 체크는 지금 목록에 있는 7개 중에서만 셉니다 (예전 목록 id는 무시) */
+  function knownDone() {
+    var list = checksOf(TODAY);
+    return C.CHECK.filter(function (c) { return list.indexOf(c.id) >= 0; });
+  }
   function symOf(iso) { return store.sym[iso] || { gas: 0, cold: 0, joint: 0, foot: 0, mood: 2 }; }
   function mealsOf(iso) { return (store.meals && store.meals[iso]) || []; }
   function stretchOf(iso) { return store.stretch[iso] || []; }
@@ -491,7 +498,8 @@
         '<b>' + esc(rep.statusText) + ' · 주기 ' + rep.cycleDay + '일째</b><br>' + esc(C.PMS[rep.status] || '') + '</span></div>';
     }
     html += '<div class="card">' +
-      '<div class="progress"><span id="hk-count">0/8</span><span class="track"><span class="fill" id="hk-fill" style="width:0%"></span></span><span class="tiny">오늘</span></div>' +
+      '<div class="progress"><span id="hk-count">' + knownDone().length + '/' + C.CHECK.length + '</span><span class="track"><span class="fill" id="hk-fill" style="width:' +
+      (C.CHECK.length ? Math.round(knownDone().length / C.CHECK.length * 100) : 0) + '%"></span></span><span class="tiny">오늘</span></div>' +
       '<div class="checklist" id="hk-checks">' + checksHtml() + '</div></div>';
     html += '<div class="card"><h4>오늘의 몸 기록</h4>' +
       '<p class="tiny muted" style="margin-bottom:10px">0은 없음, 4는 심함. 매일 다르게 남겨 주세요.</p>' +
@@ -505,19 +513,87 @@
     paintChecks();
   }
 
+  function checkRowHtml(c, on) {
+    return '<button class="check' + (on ? ' on' : '') + '" data-act="check" data-id="' + c.id + '">' +
+      '<span class="bx">✓</span><span><span class="t"><span class="ic">' + c.icon + '</span>' +
+      (c.when ? '<span class="when">' + esc(c.when) + '</span>' : '') + esc(c.title) + '</span>' +
+      '<span class="w">' + esc(c.why) + '</span></span></button>';
+  }
+
+  /* 걸음수는 맨 마지막 항목 안에서 기록합니다. 6,000보를 넘으면 그 항목이 저절로 체크됩니다. */
+  function stepsPanelHtml() {
+    var n = stepsOf(TODAY), goal = C.STEP_GOAL, pct = Math.round(n / goal * 100), over = n >= goal;
+    return '<div class="steps-panel' + (over ? ' done' : '') + '" id="hk-steps-panel">' +
+      '<div class="steps-top"><span class="steps-num"><b id="hk-steps-now">' + fmtSteps(n) + '</b> / ' + fmtSteps(goal) + '보</span>' +
+      '<span class="steps-pct" id="hk-steps-pct">' + pct + '%' + (over ? ' 달성!' : '') + '</span></div>' +
+      '<div class="steps-track"><span class="steps-fill" id="hk-steps-fill" style="width:' + Math.min(100, pct) + '%"></span></div>' +
+      '<p class="steps-hint" id="hk-steps-badge">' +
+        (over ? '🎉 6,000보 달성! 오늘 걸음수까지 채웠습니다' : fmtSteps(goal - n) + '보 남았습니다') + '</p>' +
+      '<div class="steps-row">' +
+        '<input type="number" id="step-input" class="tin step-input" inputmode="numeric" min="0" max="200000" step="1" ' +
+        'value="' + n + '" aria-label="오늘 걸음수">' +
+        '<button class="btn small" data-act="step-save">기록</button>' +
+      '</div>' +
+      '<div class="steps-quick">' + C.STEP_QUICK.map(function (q) {
+        return '<button class="btn xs ghost" data-act="step-add" data-v="' + q + '">+' + fmtSteps(q) + '보</button>';
+      }).join('') + '</div>' +
+      '<div class="steps-apps">' +
+        '<a class="app-btn toss" href="supertoss://">🏦 토스 만보기 열기</a>' +
+        '<a class="app-btn kakao" href="kakaotalk://">💬 카카오톡 열기</a>' +
+      '</div>' +
+      '<p class="tiny muted">웹앱에서는 폰 걸음수 자동 연동·앱 내 자동 포인트 수령이 안 되어, 토스·카카오톡을 바로 열어 포인트를 받으실 수 있게 단추를 달았어요.</p>' +
+      '<p class="tiny muted">토스는 앱에서 ‘만보기’를, 카카오톡은 걸음수 혜택 화면을 열어 확인해 주세요. 앱이 안 열리면 ' +
+        '<a class="tiny-link" href="https://toss.im" target="_blank" rel="noopener">toss.im</a>에서 열 수 있어요.</p>' +
+      '</div>';
+  }
+
   function checksHtml() {
     var done = checksOf(TODAY);
     return C.CHECK.map(function (c) {
-      var on = done.indexOf(c.id) >= 0;
-      return '<button class="check' + (on ? ' on' : '') + '" data-act="check" data-id="' + c.id + '">' +
-        '<span class="bx">✓</span><span><span class="t"><span class="ic">' + c.icon + '</span>' + esc(c.title) + '</span>' +
-        '<span class="w">' + esc(c.why) + '</span></span></button>';
+      var row = checkRowHtml(c, done.indexOf(c.id) >= 0);
+      return c.steps ? '<div class="check-wrap" data-steps="1">' + row + stepsPanelHtml() + '</div>' : row;
     }).join('');
   }
   function paintChecks() {
-    var n = checksOf(TODAY).length;
-    var el = $('#hk-count'); if (el) el.textContent = n + '/8';
-    var f = $('#hk-fill'); if (f) f.style.width = Math.round(n / 8 * 100) + '%';
+    var n = knownDone().length, total = C.CHECK.length;
+    var el = $('#hk-count'); if (el) el.textContent = n + '/' + total;
+    var f = $('#hk-fill'); if (f) f.style.width = (total ? Math.round(n / total * 100) : 0) + '%';
+  }
+
+  /* 걸음수 칸만 다시 칠합니다 (입력 중에 초점을 잃지 않도록 통째로 그리지 않습니다) */
+  function paintSteps() {
+    var n = stepsOf(TODAY), goal = C.STEP_GOAL, pct = Math.round(n / goal * 100), over = n >= goal;
+    var set = function (sel, txt) { var el = $(sel); if (el) el.textContent = txt; };
+    set('#hk-steps-now', fmtSteps(n));
+    set('#hk-steps-pct', pct + '%' + (over ? ' 달성!' : ''));
+    set('#hk-steps-badge', over ? '🎉 6,000보 달성! 오늘 걸음수까지 채웠습니다' : fmtSteps(goal - n) + '보 남았습니다');
+    var f = $('#hk-steps-fill'); if (f) f.style.width = Math.min(100, pct) + '%';
+    var panel = $('#hk-steps-panel'); if (panel && panel.classList) panel.classList.toggle('done', over);
+    var inp = $('#step-input');
+    if (inp && (!document.activeElement || document.activeElement !== inp)) inp.value = String(n);
+  }
+
+  /* 걸음수를 바꾸면 그 항목 체크도 같은 방향으로 맞춥니다 */
+  function applySteps(n, opts) {
+    opts = opts || {};
+    n = Math.round(+n || 0);
+    if (n < 0) n = 0;
+    if (n > 200000) n = 200000;
+    store.steps[TODAY] = n;
+    var list = checksOf(TODAY).slice(), i = list.indexOf('steps');
+    if (n >= C.STEP_GOAL) { if (i < 0) list.push('steps'); }
+    else if (i >= 0) list.splice(i, 1);
+    store.checks[TODAY] = list;
+    if (opts.rerender) save(); else saveSoon();
+    if (opts.rerender) { var box = $('#hk-checks'); if (box) box.innerHTML = checksHtml(); }
+    else paintSteps();
+    paintChecks();
+    if (opts.notify) {
+      toast(n >= C.STEP_GOAL
+        ? '6,000보 달성! 오늘 걸음수 항목도 함께 체크했습니다 🎉'
+        : '오늘 걸음수 ' + fmtSteps(n) + '보로 기록했습니다');
+    }
+    return n;
   }
 
   function symHtml() {
@@ -1424,14 +1500,19 @@
 
   /* ── 이벤트 ── */
   function onCheck(id) {
+    var item = C.CHECK.filter(function (c) { return c.id === id; })[0];
     var list = checksOf(TODAY).slice(), i = list.indexOf(id);
+    if (item && item.steps && i < 0 && stepsOf(TODAY) < C.STEP_GOAL) {
+      toast('걸음수를 6,000보 이상으로 올리면 저절로 체크됩니다 · 지금 ' + fmtSteps(stepsOf(TODAY)) + '보');
+      return;
+    }
     if (i >= 0) list.splice(i, 1); else list.push(id);
     store.checks[TODAY] = list;
     save();
     var box = $('#hk-checks');
     if (box) box.innerHTML = checksHtml();
     paintChecks();
-    if (list.length === 8) toast('오늘 8개 모두 채웠습니다 🌿');
+    if (knownDone().length === C.CHECK.length) toast('오늘 ' + C.CHECK.length + '개 모두 채웠습니다 🌿');
   }
   function onSym(id, val) {
     var v = symOf(TODAY);
@@ -1523,6 +1604,12 @@
       }
     } else if (act === 'check') {
       onCheck(t.getAttribute('data-id'));
+    } else if (act === 'step-add') {
+      applySteps(stepsOf(TODAY) + (+t.getAttribute('data-v') || 0), { rerender: true, notify: true });
+    } else if (act === 'step-save') {
+      var sIn = $('#step-input');
+      var typed = sIn ? String(sIn.value).replace(/[^0-9]/g, '') : '';
+      applySteps(typed ? +typed : 0, { rerender: true, notify: true });
     } else if (act === 'mood') {
       onMood(+t.getAttribute('data-v'));
     } else if (act === 'obj-save') {
@@ -1716,6 +1803,9 @@
       state.form2.time = el.value;
     } else if (el.id === 'sc-note') {
       state.form2.note = el.value;
+    } else if (el.id === 'step-input') {
+      /* 치는 동안에는 숫자와 막대만 바로 반영하고, 통째로 다시 그리지 않습니다 */
+      applySteps(String(el.value).replace(/[^0-9]/g, '') || 0, {});
     } else if (el.id === 'ml-q') {
       onMealQuery(el.value);
     } else if (el.id === 'ml-kcal') {
@@ -1726,6 +1816,9 @@
 
   document.addEventListener('change', function (e) {
     if (e && e.target && e.target.id === 'ml-file') onMealFile(e.target);
+    else if (e && e.target && e.target.id === 'step-input') {
+      applySteps(String(e.target.value).replace(/[^0-9]/g, '') || 0, { rerender: true });
+    }
   });
 
   /* ── 메뉴(탭) 전환 ─────────────────────────────────
@@ -1804,6 +1897,7 @@
 
   window.__app = {
     state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
+    stepsOf: stepsOf, applySteps: applySteps, knownDone: knownDone, fmtSteps: fmtSteps,
     tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
     paintHumor: paintHumor, humorInner: humorInner, saveMuscleCopy: saveMuscleCopy,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,

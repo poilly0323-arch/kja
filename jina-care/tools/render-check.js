@@ -352,10 +352,75 @@
   ok(ics.indexOf('SUMMARY:생리 예상') >= 0, '.ics에 생리 예상 포함');
 
   /* ── 건강·덕담 상호작용 ── */
-  shim.click('check', { 'data-id': 'water' });
-  ok(app.store().checks[T].indexOf('water') >= 0, '건강 체크 저장');
+  shim.click('check', { 'data-id': 'wake-stretch' });
+  ok(app.store().checks[T].indexOf('wake-stretch') >= 0, '건강 체크 저장 (기상 후 스트레칭)');
   shim.input('[data-sym="gas"]', '3', { sym: 'gas' });
   ok(app.store().sym[T].gas === 3, '증상 기록 저장', app.store().sym[T].gas);
+
+  /* ── 하루 체크리스트 (v14: 7개, 아침→밤, 걸음수는 맨 마지막) ── */
+  var ck = html('#hk-checks');
+  var CNT = (ck.match(/data-act="check" data-id=/g) || []).length;
+  ok(CNT === 7, '건강 체크리스트는 7개', CNT);
+  var TITLES = ['기상 후 스트레칭', '기상 후 500번 제자리뛰기', '커피 안 마시기', '유제품·밀가루 안 먹기',
+                '헬스장 가기', '자기 전 스트레칭', '하루 6,000보 이상 걷기'];
+  var POS = TITLES.map(function (t) { return ck.indexOf(t); });
+  ok(POS.every(function (p, i) { return p > 0 && (i === 0 || p > POS[i - 1]); }),
+     '아침 → 하루 → 낮·저녁 → 밤 → 걸음수 순서로 늘어섬', POS);
+  ok(ck.indexOf('data-id="steps"') > ck.indexOf('data-id="night-stretch"'), '걸음수 항목이 맨 마지막');
+  ok(ck.indexOf('<span class="when">아침</span>') >= 0 && ck.indexOf('<span class="when">마무리</span>') >= 0,
+     '항목마다 아침·하루·낮·저녁·밤·마무리 시간대 표시');
+
+  /* 걸음수 칸 */
+  ok(ck.indexOf('id="step-input"') >= 0 && ck.indexOf('id="hk-steps-fill"') >= 0,
+     '걸음수 입력칸과 달성 막대가 걸음수 항목 안에 있음');
+  ok(ck.indexOf('+500보') >= 0 && ck.indexOf('+1,000보') >= 0 && ck.indexOf('+2,000보') >= 0,
+     '빠른 더하기 +500 · +1,000 · +2,000보');
+  ok(ck.indexOf('href="supertoss://"') >= 0 && ck.indexOf('href="kakaotalk://"') >= 0 &&
+     ck.indexOf('토스 만보기 열기') >= 0 && ck.indexOf('카카오톡 열기') >= 0,
+     '토스·카카오톡 바로 열기 단추 (supertoss:// · kakaotalk://)');
+  ok(ck.indexOf('웹앱에서는 폰 걸음수 자동 연동·앱 내 자동 포인트 수령이 안 되어') >= 0,
+     '걸음수 자동 연동·자동 포인트 수령이 안 된다는 안내를 그대로 적음');
+  ok(text(ck).indexOf('0 / 6,000보') >= 0 && text(ck).indexOf('0%') >= 0, '처음엔 0 / 6,000보 (0%)', text(ck).slice(0, 80));
+
+  /* 6,000보 전에는 수동 체크도 막고, 채우면 저절로 체크 */
+  shim.click('check', { 'data-id': 'steps' });
+  ok(app.store().checks[T].indexOf('steps') < 0, '걸음수가 모자르면 걸음수 칸을 눌러도 체크되지 않음');
+  shim.click('step-add', { 'data-v': '2000' });
+  ok(app.stepsOf(T) === 2000 && app.store().checks[T].indexOf('steps') < 0, '2,000보만으로는 아직 체크 전', app.stepsOf(T));
+  shim.click('step-add', { 'data-v': '2000' });
+  ok(app.stepsOf(T) === 4000 && html('#hk-checks').indexOf('4,000') >= 0, '2,000보 두 번 → 4,000보', app.stepsOf(T));
+  shim.click('step-add', { 'data-v': '2000' });
+  ok(app.stepsOf(T) === 6000, '6,000보를 채움', app.stepsOf(T));
+  ok(app.store().checks[T].indexOf('steps') >= 0, '6,000보를 채우면 걸음수 항목이 저절로 체크됨');
+  ok(html('#hk-checks').indexOf('100% 달성!') >= 0 && html('#hk-checks').indexOf('6,000보 달성!') >= 0,
+     '채우면 100% 달성! 표시', html('#hk-checks').match(/\d+%[^<]*/g));
+  ok(shim.el('#hk-count').textContent === '2/7', '진행 표시는 2/7 (스트레칭 + 걸음수)', shim.el('#hk-count').textContent);
+
+  /* 직접 입력 · 기록 단추 · 초과 달성 */
+  shim.input('#step-input', '7000');
+  ok(app.stepsOf(T) === 7000, '입력칸에 직접 쓴 숫자도 바로 기록', app.stepsOf(T));
+  shim.click('step-save');
+  ok(app.stepsOf(T) === 7000 && html('#hk-checks').indexOf('>7,000<') >= 0, '기록 단추로 7,000보 저장', app.stepsOf(T));
+  ok(html('#hk-checks').indexOf('117% 달성!') >= 0, '막대는 100%에서 멈추고 117% 달성 표시');
+  ok(html('#hk-checks').indexOf('width:100%') >= 0, '막대 폭은 100%를 넘지 않음');
+  shim.click('step-add', { 'data-v': '500' });
+  ok(app.stepsOf(T) === 7500 && html('#hk-checks').indexOf('7,500') >= 0, '+500보를 더하면 7,500보');
+
+  /* 낮추면 체크도 함께 풀림 */
+  shim.input('#step-input', '3000');
+  ok(app.stepsOf(T) === 3000 && app.store().checks[T].indexOf('steps') < 0, '걸음수를 낮추면 걸음수 체크도 함께 풀림', app.stepsOf(T));
+  shim.click('step-save');
+  ok(html('#hk-checks').indexOf('50%') >= 0 && html('#hk-checks').indexOf('3,000보 남았습니다') >= 0, '3,000 / 6,000 = 50%, 3,000보 남음');
+
+  /* 예전 목록 id가 남아 있어도 7개 기준으로 셈 */
+  app.store().checks[T] = ['water', 'tea', 'stretch', 'wake-stretch'];
+  app.rerender();
+  ok(shim.el('#hk-count').textContent === '1/7', '예전 체크 id는 빼고 1/7로 셈', shim.el('#hk-count').textContent);
+  app.store().checks[T] = ['wake-stretch'];
+  app.applySteps(6400, { rerender: true });
+  ok(app.stepsOf(T) === 6400 && app.store().checks[T].indexOf('steps') >= 0, '다시 6,000보를 넣으면 다시 체크됨', [app.stepsOf(T), app.store().checks[T]]);
+  ok(shim.el('#hk-count').textContent === '2/7', '6,400보면 2/7', shim.el('#hk-count').textContent);
+  ok(/class="check on" data-act="check" data-id="steps"/.test(html('#hk-checks')), '걸음수 항목이 채워지면 체크 표시(on)가 붙음');
 
   /* ── 🍽️ 오늘 먹은 음식 기록 (v11) ── */
   shim.input('[data-sym="gas"]', '0', { sym: 'gas' });
@@ -445,6 +510,8 @@
      '따라 쓴 명언이 localStorage에도 남음', parsed.quoteCopy && parsed.quoteCopy[T]);
   ok(parsed.pause && parsed.pause[T] && parsed.pause[T].feeling === '무기력',
      '10분 멈춤의 느낌도 함께 저장됨', parsed.pause && parsed.pause[T] && parsed.pause[T].feeling);
+  ok(parsed.steps && parsed.steps[T] === 6400, '오늘 걸음수도 localStorage에 남음', parsed.steps && parsed.steps[T]);
+  ok(parsed.checks && parsed.checks[T] && parsed.checks[T].indexOf('steps') >= 0, '걸음수 체크도 함께 저장됨', parsed.checks && parsed.checks[T]);
 
   ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);
 

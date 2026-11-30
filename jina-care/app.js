@@ -739,7 +739,7 @@
       var label = '';
       if (c.mine.length) {
         var t0 = String(c.mine[0].title);
-        label = '<span class="evt">' + esc(t0.length > 5 ? t0.slice(0, 5) : t0) + (c.mine.length > 1 ? '+' : '') + '</span>';
+        label = '<span class="evt">' + esc(t0.length > 4 ? t0.slice(0, 4) : t0) + (c.mine.length > 1 ? '+' : '') + '</span>';
       }
       return '<button class="' + cls.join(' ') + '" data-act="sched-day" data-iso="' + c.iso + '" aria-label="' + c.iso + '">' +
         star + '<span class="n">' + c.day + '</span>' + label + badge + '</button>';

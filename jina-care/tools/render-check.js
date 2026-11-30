@@ -58,7 +58,7 @@
   var cal = text(html('#sec-schedule'));
   ok(cal.indexOf('🩸 생리·가임기') >= 0, '스케줄: 생리 필터 칩');
   ok(cal.indexOf('👩 개인 일정') >= 0 && cal.indexOf('🧑 신랑 근무') >= 0, '스케줄: 개인/신랑 필터 칩');
-  ok(html('#sec-schedule').indexOf('ev-me') >= 0, '스케줄: 개인 일정 점 표시');
+  ok(html('#sec-schedule').indexOf('class="evt"') >= 0, '스케줄: 개인 일정 이름이 달력 칸에 표시');
   ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
   ok(cal.indexOf('D-5') >= 0, '스케줄: D-5 카운트');
   ok(cal.indexOf('12/14') >= 0 && cal.indexOf('12/19') >= 0, '스케줄: 가임기·배란 요약');

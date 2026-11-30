@@ -623,7 +623,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .s-ya { background: #303a4a; color: #fff; }
 .s-hyu { background: #f6b9a6; color: #94452c; }
 .s-il { background: #c3d3e2; color: #3a5570; }
-.day .sh { position: absolute; bottom: 3px; left: 3px; }
+.day .sh { position: static; margin-top: auto; margin-bottom: 3px; }
 .day .ev { right: 4px; bottom: 4px; }
 .sh.ov { box-shadow: 0 0 0 1.5px #35312b inset; }
 .cycle-seq { display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap; }

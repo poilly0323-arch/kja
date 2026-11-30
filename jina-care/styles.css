@@ -442,7 +442,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--ink-2);
   cursor: pointer; line-height: 1;
 }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .dow { text-align: center; font-size: 10.5px; color: var(--muted); padding-bottom: 3px; }
 .dow.sun { color: #c08080; }
 .dow.sat { color: #7e91ad; }
@@ -623,7 +623,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .s-ya { background: #303a4a; color: #fff; }
 .s-hyu { background: #f6b9a6; color: #94452c; }
 .s-il { background: #c3d3e2; color: #3a5570; }
-.day .sh { position: static; margin-top: auto; margin-bottom: 3px; }
+.day .sh { position: static; margin-top: auto; margin-bottom: 2px; }
 .day .ev { right: 4px; bottom: 4px; }
 .sh.ov { box-shadow: 0 0 0 1.5px #35312b inset; }
 .cycle-seq { display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap; }

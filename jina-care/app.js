@@ -12,7 +12,7 @@
   var REMIND = [['', '알림 없음'], ['0', '정시'], ['10', '10분 전'], ['30', '30분 전'], ['60', '1시간 전'], ['prev21', '전날 21:00']];
 
   var state = {
-    view: 'day', more: false,
+    view: 'day', showNatal: false, more: false,
     stId: 'neck', form: { start: '', end: '' },
     schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
     kidsFilter: 'all',
@@ -147,7 +147,10 @@
         return '<button data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + x[1] + '</button>';
       }).join('') + '</div>';
     html += state.view === 'day' ? dayCard(d) : state.view === 'week' ? weekCard() : monthCard();
-    html += natalCard();
+    html += '<div style="margin-top:10px;display:flex;justify-content:flex-end">' +
+      '<button class="btn ghost sm" data-act="toggle-natal">' +
+      (state.showNatal ? '내 사주 명식 닫기 ▲' : '🪪 내 사주 명식 보기') + '</button></div>';
+    if (state.showNatal) html += natalCard();
     $('#sec-fortune').innerHTML = html;
   }
 
@@ -1107,6 +1110,8 @@
       renderFortune();
       var f = $('#sec-fortune');
       if (f && f.offsetTop != null && window.scrollTo) window.scrollTo({ top: f.offsetTop - 80, behavior: 'smooth' });
+    } else if (act === 'toggle-natal') {
+      state.showNatal = !state.showNatal; renderFortune();
     } else if (act === 'more') {
       state.more = !state.more; renderFortune();
     } else if (act === 'quote-next') {

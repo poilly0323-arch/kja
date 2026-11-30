@@ -74,12 +74,13 @@
   /* ── 신랑 근무 추가 ── */
   shim.click('sched-type', { 'data-v': 'husband' });
   shim.input('#sc-date', '2026-12-09');
-  shim.click('sched-shift', { 'data-v': '야간' });
+  shim.click('sched-shift', { 'data-v': '야' });
   shim.click('sched-save');
   var hub = app.store().sched.events.filter(function (e) { return e.type === 'husband'; })[0];
-  ok(!!hub && hub.title === '야간 근무', '신랑 근무 프리셋으로 추가', hub && hub.title);
-  shim.click('scal', { 'data-v': '1' });   /* 12월: 신랑 근무가 있는 달 */
-  ok(html('#sec-schedule').indexOf('ev-hub') >= 0, '신랑 근무가 달력에 파란 점으로');
+  ok(!!hub && hub.shift === '야', '신랑 근무 프리셋(야)으로 추가', hub && hub.shift);
+  shim.click('scal', { 'data-v': '1' });   /* 12월 */
+  var decCal = html('#sec-schedule');
+  ok(decCal.indexOf('s-ya') >= 0, '신랑 근무가 달력에 야간 배지로');
   shim.click('scal', { 'data-v': '-1' });
 
   /* ── 필터 ── */
@@ -104,9 +105,66 @@
   shim.click('sched-del', { 'data-id': hub.id });
   ok(app.store().sched.events.filter(function (e) { return e.id === hub.id; }).length === 0, '신랑 근무 삭제');
 
+  /* ── 신랑 4일 순환 (주→야→휴→일) ── */
+  var MAP = {
+    '2026-11-29': '휴', '2026-11-30': '일', '2026-12-01': '주', '2026-12-02': '야',
+    '2026-12-03': '휴', '2026-12-04': '일', '2026-12-05': '주', '2026-12-06': '야',
+    '2026-12-07': '휴', '2026-12-08': '일', '2026-12-09': '주', '2026-12-10': '야',
+    '2026-12-11': '휴', '2026-12-12': '일', '2026-12-13': '주', '2026-12-14': '야',
+    '2026-12-15': '휴', '2026-12-16': '일', '2026-12-17': '주', '2026-12-18': '야',
+    '2026-12-19': '휴', '2026-12-20': '일', '2026-12-21': '주', '2026-12-22': '야',
+    '2026-12-23': '휴', '2026-12-24': '일', '2026-12-25': '주', '2026-12-26': '야',
+    '2026-12-27': '휴', '2026-12-28': '일', '2026-12-29': '주', '2026-12-30': '야',
+    '2026-12-31': '휴', '2027-01-01': '일', '2027-01-02': '주'
+  };
+  var wrong = [];
+  Object.keys(MAP).forEach(function (iso) {
+    var h = app.husbandOn(iso);
+    if (!h || h.shift !== MAP[iso]) wrong.push(iso + '=' + (h && h.shift));
+  });
+  ok(wrong.length === 0, '신랑 4일 순환 35일 모두 일치', wrong.slice(0, 8).join(' '));
+
+  /* 2027년까지 자동으로 이어짐 */
+  ok((app.husbandOn('2027-03-01') || {}).shift === '휴', '순환이 다음 해까지 자동 연장 (2027-03-01 = 휴)', (app.husbandOn('2027-03-01') || {}).shift);
+
+  /* 12월 달력에 네 가지 배지가 모두 보임 */
+  shim.click('scal', { 'data-v': '1' });
+  var decHtml = html('#sec-schedule');
+  ok(['s-ju', 's-ya', 's-hyu', 's-il'].every(function (k) { return decHtml.indexOf(k) >= 0; }), '12월 달력에 주/야/휴/일 배지 모두 표시');
+  ok(text(decHtml).indexOf('12월 5일 (토)') >= 0 && decHtml.indexOf('predicted') >= 0, '12월 달력에 생리 예상(12/5~)');
+  ok(decHtml.indexOf('fertile') >= 0 && decHtml.indexOf('ovu') >= 0, '12월 달력에 가임기·배란');
+  ok(text(decHtml).indexOf('한림대') >= 0 && text(decHtml).indexOf('정수기') >= 0, '12월 달력/목록에 한림대·정수기 일정');
+  shim.click('scal', { 'data-v': '-1' });
+
+  /* 개인 약속 값 */
+  var lim = app.store().sched.events.filter(function (e) { return e.title === '한림대'; })[0];
+  var pur = app.store().sched.events.filter(function (e) { return e.title === '정수기'; })[0];
+  ok(lim && lim.date === '2026-12-02' && lim.time === '14:02' && lim.remind, '12/2 14:02 한림대 (알림 켬)', lim && [lim.date, lim.time, lim.remind]);
+  ok(pur && pur.date === '2026-12-18' && pur.time === '15:20' && pur.remind, '12/18 15:20 정수기 (알림 켬)', pur && [pur.date, pur.time, pur.remind]);
+
+  /* 순환 끄고 켜기 */
+  shim.click('cycle-toggle');
+  ok(app.store().sched.cycle.on === false, '4일 순환 자동 끄기');
+  ok(app.husbandOn('2026-12-10') === null, '자동이 꺼지면 근무 표시 없음');
+  shim.click('cycle-toggle');
+  ok(app.store().sched.cycle.on === true, '4일 순환 자동 다시 켜기');
+
+  /* 하루만 덮어쓰기 */
+  shim.click('sched-edit', { 'data-id': 'cycle-2026-12-10' });
+  ok(app.state.form2.type === 'husband' && app.state.form2.date === '2026-12-10', '순환 근무 고치기 폼 열림');
+  shim.click('sched-shift', { 'data-v': '휴' });
+  shim.click('sched-save');
+  var ov = app.husbandOn('2026-12-10');
+  ok(ov && ov.override && ov.shift === '휴', '그날만 휴로 덮어쓰기', ov && ov.shift);
+  ok(app.husbandOn('2026-12-11').shift === '휴', '덮어쓴 다음 날은 다시 순환대로');
+  var ovEv = app.store().sched.events.filter(function (e) { return e.date === '2026-12-10' && e.type === 'husband'; })[0];
+  shim.click('sched-del', { 'data-id': ovEv.id });
+  ok(app.husbandOn('2026-12-10').shift === '야', '덮어쓰기 지우면 순환으로 복귀', app.husbandOn('2026-12-10').shift);
+
   /* ── 알림 계산 ── */
   var now = new Date();
   var hh = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+  shim.click('sched-type', { 'data-v': 'me' });
   shim.input('#sc-date', T);
   shim.input('#sc-title', '지금 알림 확인용');
   shim.input('#sc-time', hh);

@@ -8,7 +8,7 @@
   var NATAL = S.pillarsAt(1986, 3, 23, 9, 0);
   var TODAY = F.isoOf(new Date());
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
-  var SHIFTS = ['주간', '야간', '당직', '휴무'];
+  var SHIFTS = ['주', '야', '휴', '일'];
   var REMIND = [['', '알림 없음'], ['0', '정시'], ['10', '10분 전'], ['30', '30분 전'], ['60', '1시간 전'], ['prev21', '전날 21:00']];
 
   var state = {
@@ -59,9 +59,12 @@
       v: 2, checks: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, notif: false,
       period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
       sched: {
+        cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
         events: [
           { id: 'sample-1', date: '2026-11-30', type: 'me', title: '서류발표 확인', shift: '', time: '', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: '30', done: false, sample: true },
-          { id: 'sample-2', date: '2026-12-03', type: 'me', title: '치매안심센터 면접(예정)', shift: '', time: '10:00', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: 'prev21', done: false, sample: true }
+          { id: 'sample-2', date: '2026-12-02', type: 'me', title: '한림대', shift: '', time: '14:02', note: '신랑 12월 달력 메모', remind: '60', done: false, sample: true },
+          { id: 'sample-3', date: '2026-12-03', type: 'me', title: '치매안심센터 면접(예정)', shift: '', time: '10:00', note: '예시 일정 — 직접 고치거나 지울 수 있어요', remind: 'prev21', done: false, sample: true },
+          { id: 'sample-4', date: '2026-12-18', type: 'me', title: '정수기', shift: '', time: '15:20', note: '신랑 12월 달력 메모', remind: '60', done: false, sample: true }
         ]
       }
     };
@@ -74,7 +77,9 @@
       ['checks', 'sym', 'notes', 'stretch', 'obj', 'pause'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
       if (typeof raw.notif === 'boolean') base.notif = raw.notif;
       if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
-      if (raw.sched && Array.isArray(raw.sched.events)) base.sched = raw.sched;
+      if (raw.sched && Array.isArray(raw.sched.events)) {
+        base.sched = { events: raw.sched.events, cycle: raw.sched.cycle || base.sched.cycle };
+      }
     }
     return base;
   }
@@ -88,9 +93,38 @@
   function pauseOf(iso) { return store.pause[iso] || { steps: [], start: null, done: false }; }
   function eventsAll() { return (store.sched && store.sched.events) || []; }
   function matchFilter(e) { return state.schedFilter === 'all' || e.type === state.schedFilter; }
+  function sortEv(a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); }
+
+  /* 신랑 근무: 그날 고정 기록이 있으면 그것, 없으면 4일 순환으로 계산 */
+  function husbandOn(iso) {
+    var ov = eventsAll().filter(function (e) { return e.type === 'husband' && e.date === iso; })[0];
+    if (ov) return { shift: ov.shift || ov.title, override: true, ev: ov };
+    var cy = store.sched && store.sched.cycle;
+    if (!cy || !cy.on) return null;
+    var pat = cy.pattern && cy.pattern.length ? cy.pattern : ['주', '야', '휴', '일'];
+    var idx = P.diffDays(cy.anchor || '2026-12-01', iso);
+    return { shift: pat[((idx % pat.length) + pat.length) % pat.length], override: false, ev: null };
+  }
+  function shiftKey(s) { return s === '주' ? 'ju' : s === '야' ? 'ya' : s === '휴' ? 'hyu' : 'il'; }
+  function shiftTitle(s) { return s === '휴' ? '휴무' : s + ' 근무'; }
+  function syntheticShift(iso) {
+    var h = husbandOn(iso);
+    if (!h || h.override) return null;
+    return {
+      id: 'cycle-' + iso, date: iso, type: 'husband', title: shiftTitle(h.shift), shift: h.shift,
+      time: '', note: '4일 순환 자동', remind: '', done: false, cycle: true
+    };
+  }
   function eventsOn(iso) {
-    return eventsAll().filter(function (e) { return e.date === iso && matchFilter(e); })
-      .sort(function (a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); });
+    var out = eventsAll().filter(function (e) {
+      return e.date === iso && e.type !== 'husband' && matchFilter(e);
+    }).slice();
+    if (state.schedFilter === 'all' || state.schedFilter === 'husband') {
+      var hs = eventsAll().filter(function (e) { return e.date === iso && e.type === 'husband'; });
+      if (hs.length) out = out.concat(hs);
+      else { var syn = syntheticShift(iso); if (syn) out.push(syn); }
+    }
+    return out.sort(sortEv);
   }
   function periodRep() { return P.analyze(store.period.records, TODAY); }
 
@@ -524,6 +558,7 @@
         return '<button data-act="sched-filter" data-v="' + f[0] + '" class="' + (state.schedFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>';
       }).join('') + '</div>';
     html += reminderCard();
+    html += cycleBar();
     html += periodBar(rep);
     html += '<div class="card">' + unifiedCalendar(rep) + '</div>';
     html += '<div class="card">' + selPanel(rep) + '</div>';
@@ -609,6 +644,22 @@
       '<a href="#sec-schedule" class="rem-more">일정 보기</a></div>';
   }
 
+  /* ── 신랑 4일 순환 ── */
+  function cycleBar() {
+    var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
+    var h = husbandOn(TODAY);
+    var seq = ['주', '야', '휴', '일'].map(function (x) {
+      return '<b class="sh lg s-' + shiftKey(x) + '">' + x + '</b>';
+    }).join('<span class="arrow">→</span>');
+    return '<div class="card tight cycle-card">' +
+      '<div class="sel-head"><h4>🔄 신랑 4일 순환</h4>' +
+      '<button class="linkbtn" data-act="cycle-toggle">' + (cy.on ? '자동 채우기 끄기' : '자동 채우기 켜기') + '</button></div>' +
+      '<div class="cycle-seq">' + seq + '<span class="tiny muted">&nbsp;· 기준 ' + P.short(cy.anchor) + ' 주</span></div>' +
+      '<p class="small" style="margin:6px 0 0">' + (cy.on
+        ? '오늘은 <b>' + esc(h ? h.shift : '-') + '</b>. 달력의 날짜를 눌러 <b>✎</b>를 누르면 그날만 근무를 덮어쓸 수 있어요.'
+        : '자동 채우기가 꺼져 있어 직접 넣은 근무만 보입니다.') + '</p></div>';
+  }
+
   /* ── 생리 요약 바 ── */
   function periodBar(rep) {
     if (rep.status === 'empty') return '';
@@ -660,8 +711,11 @@
       var iso = y + '-' + S.pad2(m) + '-' + S.pad2(i);
       var tags = (state.schedFilter === 'all' || state.schedFilter === 'period')
         ? P.tagsFor(iso, rep).filter(function (t) { return t !== 'today' && t !== 'pms'; }) : [];
-      var evs = state.schedFilter === 'period' ? [] : eventsAll().filter(function (e) { return e.date === iso && matchFilter(e); });
-      cells.push({ day: i, iso: iso, tags: tags, evs: evs });
+      var mine = state.schedFilter === 'period' ? [] : eventsAll().filter(function (e) {
+        return e.date === iso && e.type === 'me' && matchFilter(e);
+      });
+      var hub = (state.schedFilter === 'all' || state.schedFilter === 'husband') ? husbandOn(iso) : null;
+      cells.push({ day: i, iso: iso, tags: tags, mine: mine, hub: hub });
     }
     while (cells.length % 7 !== 0) cells.push(null);
     while (cells.length < 35) cells.push(null);
@@ -679,15 +733,11 @@
       else if (c.tags.indexOf('fertile') >= 0) cls.push('fertile');
       if (c.iso === TODAY) cls.push('today');
       if (c.iso === state.selDate) cls.push('sel');
-      var types = {};
-      c.evs.forEach(function (e) { types[e.type] = 1; });
-      var marks = '';
-      if (types.me) marks += '<i class="ev-me"></i>';
-      if (types.husband) marks += '<i class="ev-hub"></i>';
       var star = c.tags.indexOf('ovulation') >= 0 ? '<span class="star">★</span>' : '';
-      return '<button class="' + cls.join(' ') + '" data-act="sched-day" data-iso="' + c.iso + '">' +
-        star + '<span class="n">' + c.day + '</span>' +
-        (marks ? '<span class="ev">' + marks + '</span>' : '') + '</button>';
+      var badge = c.hub ? '<span class="sh s-' + shiftKey(c.hub.shift) + '">' + esc(c.hub.shift) + '</span>' : '';
+      var dot = c.mine.length ? '<span class="ev"><i class="ev-me"></i></span>' : '';
+      return '<button class="' + cls.join(' ') + '" data-act="sched-day" data-iso="' + c.iso + '" aria-label="' + c.iso + '">' +
+        star + '<span class="n">' + c.day + '</span>' + badge + dot + '</button>';
     }).join('');
 
     return '<div class="cal-top"><b>' + y + '년 ' + m + '월</b>' +
@@ -695,7 +745,8 @@
       '<button data-act="scal" data-v="1" aria-label="다음 달">›</button></div></div>' +
       '<div class="cal">' + dows + body + '</div>' +
       '<div class="legend">' +
-      '<span><i class="l-me"></i>개인</span><span><i class="l-hub"></i>신랑 근무</span>' +
+      '<span><i class="l-me"></i>개인</span>' +
+      '<span><b class="sh lg s-ju">주</b><b class="sh lg s-ya">야</b><b class="sh lg s-hyu">휴</b><b class="sh lg s-il">일</b>신랑 근무</span>' +
       '<span><i class="l-period"></i>생리</span><span><i class="l-pred"></i>생리 예상</span>' +
       '<span><i class="l-fert"></i>가임기</span><span><i class="l-ovu"></i>배란 ★</span>' +
       '</div>' +
@@ -704,21 +755,21 @@
 
   function evRow(e) {
     var bits = [];
-    if (e.shift) bits.push(e.shift);
     if (e.time) bits.push(e.time);
     if (e.note) bits.push(e.note);
     var rem = e.remind ? (REMIND.filter(function (x) { return x[0] === e.remind; })[0] || ['', ''])[1] : '';
     if (e.remind) bits.push('🔔 ' + rem);
-    return '<div class="ev-row ' + e.type + (e.done ? ' done' : '') + '">' +
+    var badge = e.type === 'husband' && e.shift
+      ? '<b class="sh s-' + shiftKey(e.shift) + '">' + esc(e.shift) + '</b> ' : '';
+    var btns = '<button data-act="sched-edit" data-id="' + e.id + '" aria-label="고치기">✎</button>' +
+      (e.cycle ? '' : '<button data-act="sched-done" data-id="' + e.id + '" aria-label="완료">✓</button>' +
+        '<button data-act="sched-del" data-id="' + e.id + '" aria-label="지우기">✕</button>');
+    return '<div class="ev-row ' + e.type + (e.done ? ' done' : '') + (e.cycle ? ' cyc' : '') + '">' +
       '<span class="bar"></span>' +
-      '<span class="ev-main"><b>' + esc(e.title) + '</b>' +
+      '<span class="ev-main"><b>' + badge + esc(e.title) + '</b>' +
       '<span class="tiny muted">' + esc(bits.join(' · ')) + '</span>' +
       (e.sample ? '<span class="tiny sample">예시</span>' : '') + '</span>' +
-      '<span class="ev-btns">' +
-      '<button data-act="sched-done" data-id="' + e.id + '" aria-label="완료">✓</button>' +
-      '<button data-act="sched-edit" data-id="' + e.id + '" aria-label="고치기">✎</button>' +
-      '<button data-act="sched-del" data-id="' + e.id + '" aria-label="지우기">✕</button>' +
-      '</span></div>';
+      '<span class="ev-btns">' + btns + '</span></div>';
   }
 
   function selPanel(rep) {
@@ -740,7 +791,8 @@
     var editing = state.editing ? eventsAll().filter(function (e) { return e.id === state.editing; })[0] : null;
     var shiftChips = f.type === 'husband'
       ? '<div class="filters small" style="margin:8px 0 2px">' + SHIFTS.map(function (s) {
-        return '<button data-act="sched-shift" data-v="' + s + '" class="' + (f.shift === s ? 'on' : '') + '">' + s + '</button>';
+        return '<button data-act="sched-shift" data-v="' + s + '" class="' + (f.shift === s ? 'on' : '') + '">' +
+          '<b class="sh s-' + shiftKey(s) + '">' + s + '</b> ' + esc(shiftTitle(s)) + '</button>';
       }).join('') + '</div>' : '';
     var remChips = f.type === 'me'
       ? '<div class="filters small" style="margin:8px 0 2px">' + REMIND.map(function (r) {
@@ -765,9 +817,19 @@
 
   function upcomingPanel() {
     var limit = isoAdd(TODAY, 30);
-    var list = eventsAll().filter(function (e) { return e.date >= TODAY && e.date <= limit && matchFilter(e); })
-      .sort(function (a, b) { return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')); })
-      .slice(0, 8);
+    var list = eventsAll().filter(function (e) {
+      return e.type !== 'husband' && e.date >= TODAY && e.date <= limit && matchFilter(e);
+    });
+    if (state.schedFilter === 'all' || state.schedFilter === 'husband') {
+      var hubDays = state.schedFilter === 'husband' ? 7 : 7;
+      for (var d = 0; d < hubDays; d++) {
+        var iso = isoAdd(TODAY, d);
+        var ev0 = eventsAll().filter(function (e) { return e.type === 'husband' && e.date === iso; })[0];
+        if (ev0) list.push(ev0);
+        else { var syn = syntheticShift(iso); if (syn) list.push(syn); }
+      }
+    }
+    list = list.sort(function (a, b) { return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')); }).slice(0, 12);
     var meN = list.filter(function (e) { return e.type === 'me'; }).length;
     var hubN = list.filter(function (e) { return e.type === 'husband'; }).length;
     var rows = '', lastDate = '';
@@ -1002,7 +1064,7 @@
     } else if (act === 'sched-shift') {
       var sv = t.getAttribute('data-v');
       state.form2.shift = sv;
-      if (!state.form2.title.trim()) state.form2.title = sv === '휴무' ? '휴무' : sv + ' 근무';
+      if (!state.form2.title.trim()) state.form2.title = shiftTitle(sv);
       renderSchedule();
     } else if (act === 'sched-remind') {
       state.form2.remind = t.getAttribute('data-v');
@@ -1014,6 +1076,21 @@
       var d = state.form2.date;
       state.form2 = { type: 'me', date: d, title: '', shift: '', time: '', note: '', remind: '30' };
       renderSchedule();
+    } else if (act === 'cycle-toggle') {
+      var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
+      cy.on = !cy.on;
+      store.sched.cycle = cy;
+      save();
+      renderSchedule();
+      toast(cy.on ? '4일 순환 자동 채우기를 켰습니다' : '자동 채우기를 껐습니다');
+    } else if (act === 'sched-edit' && String(t.getAttribute('data-id')).indexOf('cycle-') === 0) {
+      var ciso = t.getAttribute('data-id').slice(6);
+      var ch = husbandOn(ciso);
+      state.editing = null;
+      state.form2 = { type: 'husband', date: ciso, title: shiftTitle(ch ? ch.shift : '주'), shift: ch ? ch.shift : '주', time: '', note: '자동 순환 덮어쓰기', remind: '' };
+      state.selDate = ciso;
+      renderSchedule();
+      toast('그날 근무를 바꾸면 자동 위에 고정됩니다');
     } else if (act === 'sched-edit') {
       var ev = eventsAll().filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
       if (ev) {
@@ -1137,7 +1214,7 @@
 
   window.__app = {
     state: state, store: function () { return store; }, today: TODAY, natal: NATAL,
-    buildICS: buildICS, dueReminders: dueReminders,
+    buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
     rerender: function () {
       renderTop(); renderFortune(); renderDuck(); renderHealth();
       renderWeather(); renderSchedule(); renderReminders();

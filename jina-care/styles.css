@@ -611,3 +611,22 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 }
 .tin:focus { outline: 2px solid rgba(111, 143, 111, .28); outline-offset: 1px; }
 .btn.blue { background: var(--blue); }
+
+/* ── 신랑 근무 배지 (주:노랑 / 야:먹색 / 휴:코랄 / 일:슬레이트) ── */
+.sh {
+  display: inline-block; font-size: 8.5px; font-weight: 800; line-height: 1;
+  padding: 2px 3px; border-radius: 5px; font-style: normal; text-align: center;
+  min-width: 14px; vertical-align: middle;
+}
+.sh.lg { font-size: 10.5px; padding: 3px 6px; border-radius: 6px; min-width: 18px; }
+.s-ju { background: #f7dd6a; color: #6d5308; }
+.s-ya { background: #303a4a; color: #fff; }
+.s-hyu { background: #f6b9a6; color: #94452c; }
+.s-il { background: #c3d3e2; color: #3a5570; }
+.day .sh { position: absolute; bottom: 3px; left: 3px; }
+.day .ev { right: 4px; bottom: 4px; }
+.sh.ov { box-shadow: 0 0 0 1.5px #35312b inset; }
+.cycle-seq { display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
+.cycle-seq .arrow { font-size: 10px; color: var(--muted); }
+.legend .sh.lg { margin-right: 2px; }
+.ev-row .sh { margin-right: 4px; }

@@ -1536,6 +1536,10 @@
     if (gym.myHp <= 0) gym.finished = true;
     gymTimerStop();
     save();
+    if (typeof document !== 'undefined') {
+      toast('⏰ 시간 초과! 다음 문제로 넘어가요.');
+      render();
+    }
     return { timeout: true };
   }
   function gymNext() {
@@ -1677,7 +1681,7 @@
       '<div class="step' + (s1 ? ' done' : ' on') + '">' +
       '<span class="step-tag">STEP 1</span>' +
       '<div class="step-body"><b>한자 도감 등록</b>' +
-      '<span class="step-desc">' + (s1 ? '목표 10자를 채웠어요. 이제 야생 한자몬을 만나러 가요!' : '이 급수 한자 ' + STUDY_NEED + '자를 등록하면 STEP 2 포획 배틀이 열려요') + '</span>' +
+      '<span class="step-desc">' + (s1 ? '10자를 채웠어요. 이제 야생 한자몬을 만나러 가요!' : '한자 ' + STUDY_NEED + '자를 등록하면 배틀이 열려요') + '</span>' +
       '<div class="step-bar"><span class="bar"><i style="width:' + pct + '%"></i></span><em>' + Math.min(studied, STUDY_NEED) + '/' + STUDY_NEED + '자</em></div>' +
       '</div>' +
       '<button class="btn btn-mint step-btn" data-act="study-go" data-key="' + g.key + '">도감 열기</button>' +
@@ -1690,8 +1694,8 @@
       '<span class="step-tag">STEP 2</span>' +
       '<div class="step-body"><b>포획 배틀</b>' +
       '<span class="step-desc">' + (locked
-        ? '앞 급수 포획에 먼저 성공하면 이 급수를 볼 수 있어요'
-        : (exam ? wildName(g.key) + ' 야생 한자몬과 배틀 — 이기면 포획 성공!' : '도감 ' + studied + '/' + STUDY_NEED + ' 등록 후 배틀 가능')) + '</span>' +
+        ? '앞 급수 포획에 먼저 성공해 주세요'
+        : (exam ? wildName(g.key) + '와 배틀 — 이기면 포획!' : '도감 ' + studied + '/' + STUDY_NEED + ' 등록 후 배틀')) + '</span>' +
       '</div>' +
       (exam
         ? '<button class="btn btn-gold step-btn" data-act="start-quiz" data-key="' + g.key + '">🔴 포획 배틀</button>'
@@ -2588,6 +2592,10 @@
       state.name = nm || '트레이너';
       if (!state.partners[state.activePartner]) {
         state.partners[state.activePartner] = { affinity: 20, feeds: 0, pats: 0, wins: 0 };
+      }
+      // 온보딩에서 고른 스타팅만 남깁니다 (기본 파이토가 함께 남지 않도록)
+      if (state.activePartner !== 'pyto' && state.partners.pyto && !state.partners.pyto.feeds && !state.partners.pyto.pats) {
+        delete state.partners.pyto;
       }
       state.onboarded = true;
       save();

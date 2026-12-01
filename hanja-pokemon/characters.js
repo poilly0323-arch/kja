@@ -456,11 +456,18 @@
     out += '<g fill="#fff6c8"><circle cx="60" cy="164" r="3"/><circle cx="74" cy="170" r="2.4"/><circle cx="300" cy="168" r="3"/><circle cx="316" cy="174" r="2.2"/></g>';
 
     if (lv === 1) {
-      out += '<ellipse cx="180" cy="186" rx="82" ry="20" fill="#c9a06b"/>' +
-        '<path d="M110 186 q0 -34 70 -34 q70 0 70 34 z" fill="#e2bd8b"/>' +
-        '<ellipse cx="180" cy="170" rx="40" ry="26" fill="#fff6e1" stroke="#e0c9a4" stroke-width="2"/>' +
-        '<path d="M150 168 q30 24 60 0" stroke="#d9bf96" stroke-width="2" fill="none"/>' +
-        '<circle cx="180" cy="176" r="16" fill="#fff" opacity="0.6"/>';
+      out += '<ellipse cx="180" cy="188" rx="78" ry="18" fill="#b98a55" opacity="0.55"/>' +
+        '<ellipse cx="180" cy="176" rx="66" ry="24" fill="#d2a267"/>' +
+        '<ellipse cx="180" cy="172" rx="54" ry="17" fill="#b9873f"/>' +
+        '<g stroke="#e8c58c" stroke-width="2.4" fill="none" stroke-linecap="round">' +
+        '<path d="M126 176 q14 -10 28 0 q14 10 28 0 q14 -10 28 0 q14 10 28 0"/>' +
+        '<path d="M132 182 q14 -8 26 0 q14 8 26 0 q14 -8 26 0"/>' +
+        '<path d="M140 168 l6 -8 M180 164 l4 -8 M216 170 l6 -7"/></g>' +
+        '<ellipse cx="180" cy="150" rx="25" ry="31" fill="#fffaf0" stroke="#e2d2b4" stroke-width="2.4"/>' +
+        '<path d="M162 146 q10 -8 20 -2 q8 5 16 0" stroke="#f0e2c8" stroke-width="2" fill="none"/>' +
+        '<path d="M170 158 l8 6 7 -6" stroke="#e8d9c0" stroke-width="1.8" fill="none"/>' +
+        '<circle cx="170" cy="140" r="4" fill="#ffffff" opacity="0.95"/>' +
+        '<path d="M206 128 l2 5 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1 z" fill="#fff3b0"/>';
     } else if (lv === 2) {
       out += '<path d="M120 178 l58 -66 58 66 z" fill="#ff9f7a" stroke="#e07850" stroke-width="3"/>' +
         '<path d="M120 178 h116 v-66 h-116 z" fill="#ffd9a8" opacity="0.55"/>' +
@@ -502,7 +509,8 @@
   }
 
   /* 캠프 방 안(장면) — 테마 배경 + 파트너 + 꾸미기 */
-  var SCENE_SPOTS = [[92, 168], [268, 168], [180, 150], [128, 196], [232, 196], [60, 190], [300, 192], [180, 118]];
+  var SCENE_SPOTS = [[66, 186], [300, 186], [40, 152], [320, 150], [108, 140], [252, 140], [72, 166], [288, 166]];
+  var SCENE_LEAD = [[180, 150, 1.0], [92, 166, 0.7], [270, 166, 0.7]];
 
   function campSceneSVG(opts) {
     opts = opts || {};
@@ -524,7 +532,11 @@
     }
     out += '<path d="M0 150 q70 -24 140 -8 q80 18 140 -6 q50 -18 80 4 v100 H0 z" fill="' + theme.ground + '" opacity="0.75"/>';
     out += '<rect x="0" y="176" width="360" height="44" fill="' + theme.ground + '"/>';
-    out += '<ellipse cx="180" cy="186" rx="130" ry="26" fill="#ffffff" opacity="0.18"/>';
+    out += '<ellipse cx="180" cy="188" rx="132" ry="28" fill="#ffffff" opacity="0.18"/>';
+    // 기본 캠프 세트 — 텐트 · 모닥불 · 표지판
+    out += '<g transform="translate(52 178)"><path d="M-34 0 l34 -44 34 44 z" fill="#ffb08a" stroke="#d9784f" stroke-width="2.4"/><path d="M0 -44 v44" stroke="#d9784f" stroke-width="2.4"/><path d="M-10 0 l10 -18 10 18 z" fill="#ffe7c4"/></g>';
+    out += '<g transform="translate(300 178)"><path d="M-4 2 l8 -22 8 22 -8 -6 z" fill="#ff8a3d"/><path d="M0 2 l6 -14 6 14 -6 -4 z" fill="#ffd76e"/><path d="M-14 4 h28" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="4" cy="-24" r="3" fill="#fff3b0" opacity="0.9"/></g>';
+    out += '<g transform="translate(180 132)"><path d="M-22 0 v-30" stroke="#8a5a3c" stroke-width="3"/><path d="M-22 -30 l44 6 -44 6 z" fill="' + theme.accent + '" stroke="#b98a55" stroke-width="1.4"/><text x="-2" y="-11" font-size="10" font-weight="700" fill="#5b3a00" text-anchor="middle">캠프</text></g>';
     if (theme.id === 'theme_star') {
       out += '<path d="M0 120 q90 -46 180 0 q90 46 180 0" stroke="#ffd76e" stroke-width="6" fill="none" opacity="0.5"/>' +
         '<path d="M0 132 q90 -46 180 0 q90 46 180 0" stroke="#ff9fb8" stroke-width="5" fill="none" opacity="0.45"/>';
@@ -537,15 +549,14 @@
       var sp = SCENE_SPOTS[i];
       out += '<g transform="translate(' + sp[0] + ' ' + sp[1] + ')">' + decorIcon(d.id) + '</g>';
     }
-    // 파트너들
+    // 파트너들 — 앞에 나온 파트너가 가운데
     var partners = opts.partners || [];
     for (var j = 0; j < partners.length && j < 3; j++) {
       var pid = partners[j];
-      var px = 120 + j * 70, py = 150 + (j === 1 ? -8 : 0);
-      out += '<g transform="translate(' + (px - 60) + ' ' + (py - 60) + ') scale(' + (j === 0 ? 0.92 : 0.78) + ')">' +
+      var ps = SCENE_LEAD[j];
+      out += '<g transform="translate(' + (ps[0] - 60) + ' ' + (ps[1] - 60) + ') scale(' + ps[2] + ')">' +
         monsterInner(monsterById(pid), opts.stages && opts.stages[pid] ? opts.stages[pid] : 1, j === 0 ? 'happy' : 'joy', '') + '</g>';
     }
-    out += '<text x="16" y="208" font-size="11" fill="#3d3348" opacity="0.55">' + theme.name + ' 캠프</text>';
     return '<svg class="scene-svg" viewBox="0 0 360 220" width="100%" role="img" aria-label="트레이너 캠프 장면">' + out + '</svg>';
   }
 

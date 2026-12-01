@@ -1,0 +1,19 @@
+{
+  "name": "한자몬 트레이너 · 포획 배틀 한문 급수",
+  "short_name": "한자몬",
+  "description": "오리지널 몬스터 8종과 함께 한자 120자를 포획하는 한문 급수 RPG",
+  "start_url": "/kja/hanja-pokemon/",
+  "scope": "/kja/hanja-pokemon/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff6e8",
+  "theme_color": "#e8463f",
+  "lang": "ko",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -184,7 +184,9 @@
     var k = c.kind, out = '';
     if (k === 'panda') {
       out += '<ellipse cx="46" cy="67" rx="11.5" ry="13" fill="' + c.ear + '" transform="rotate(-8 46 67)"/>' +
-        '<ellipse cx="74" cy="67" rx="11.5" ry="13" fill="' + c.ear + '" transform="rotate(8 74 67)"/>';
+        '<ellipse cx="74" cy="67" rx="11.5" ry="13" fill="' + c.ear + '" transform="rotate(8 74 67)"/>' +
+        '<ellipse cx="46" cy="68" rx="6.8" ry="8.2" fill="#fffaf6" opacity="0.95"/>' +
+        '<ellipse cx="74" cy="68" rx="6.8" ry="8.2" fill="#fffaf6" opacity="0.95"/>';
     }
     if (k === 'owl') {
       out += '<circle cx="46" cy="66" r="15" fill="#fff8ec" stroke="' + c.shade + '" stroke-width="1.6"/>' +
@@ -221,10 +223,11 @@
   function accSVG(c) {
     var a = c.acc, out = '';
     if (a === 'glasses') {
-      out += '<g fill="none" stroke="#7a6a5e" stroke-width="2.2">' +
-        '<rect x="35" y="59" width="21" height="17" rx="6" fill="#ffffff" fill-opacity="0.35"/>' +
-        '<rect x="64" y="59" width="21" height="17" rx="6" fill="#ffffff" fill-opacity="0.35"/>' +
-        '<path d="M56 67 q4 -2 8 0"/><path d="M35 65 l-7 -4"/><path d="M85 65 l7 -4"/></g>';
+      out += '<g fill="#eaf6ff" fill-opacity="0.28" stroke="#7d6a5c" stroke-width="2">' +
+        '<rect x="35" y="59" width="21" height="17" rx="6"/>' +
+        '<rect x="64" y="59" width="21" height="17" rx="6"/>' +
+        '<path d="M56 67 q4 -2 8 0" fill="none"/><path d="M35 65 l-7 -4" fill="none"/><path d="M85 65 l7 -4" fill="none"/></g>' +
+        '<path d="M40 62 l4 -3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>';
     } else if (a === 'bow') {
       out += '<g transform="translate(86 42) rotate(12)">' +
         '<path d="M0 0 q-11 -8 -13 1 q2 9 13 3 z" fill="' + c.accent + '"/>' +

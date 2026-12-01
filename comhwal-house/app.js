@@ -1098,8 +1098,8 @@
           '<div class="u-body"><b>' + u.emoji + ' ' + esc(u.name) + '</b>' +
           '<span class="u-desc">' + esc(u.intro) + '</span>' +
           '<div class="u-btns">' +
-          '<button class="mini" data-act="unit-open" data-key="' + u.key + '">' + (open ? '암기 카드' : '🔒 잠김') + '</button>' +
-          '<button class="mini' + (ready && open ? ' gold' : '') + '" data-act="unit-quiz" data-key="' + u.key + '">단원 문제</button>' +
+          '<button class="mini' + (open ? '' : ' lock') + '" data-act="unit-open" data-key="' + u.key + '">' + (open ? '암기 카드' : '🔒 잠김') + '</button>' +
+          '<button class="mini' + (ready && open ? ' gold' : (open ? '' : ' lock')) + '" data-act="unit-quiz" data-key="' + u.key + '">단원 문제</button>' +
           '</div></div>' + right + '</li>';
       }).join('');
       return '<div class="panel subject-panel" style="--c:' + subj.color + ';--tint:' + subj.tint + '">' +
@@ -1396,7 +1396,7 @@
       '<div><span>받은 동전</span><b>' + (r.bonus ? '+' + r.bonus + '🪙' : '정답마다 +' + COIN_CORRECT + '🪙') + '</b></div>' +
       '<div><span>통과 기준</span><b>' + UNIT_PASS + '점</b></div>' +
       '</div>' +
-      (r.firstClear && nextU ? '<p class="unlock-note">🔓 다음 단원 <b>' + esc(nextU.name) + '</b>이 열렸어요!</p>' : '') +
+      (r.firstClear && nextU ? '<p class="unlock-note">🔓 다음 단원 <b>' + esc(nextU.name) + '</b>' + josa(nextU.name, '이', '가') + ' 열렸어요!</p>' : '') +
       (!r.pass ? '<p class="unlock-note soft">60점을 넘으면 통과예요. 틀린 문제는 오답노트에서 다시 볼 수 있어요.</p>' : '') +
       '<div class="cta-row">' +
       '<button class="btn btn-gold" data-act="quiz-retry" data-key="' + r.unitKey + '">🔁 다시 풀기</button>' +

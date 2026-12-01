@@ -158,7 +158,7 @@ svg { display: block; }
 }
 .mini.gold { background: var(--gold-l); border-color: var(--gold); color: #8a6320; }
 .mini.danger { color: #c4727f; }
-.mini-count { font-size: 10px; color: #c4727f; }
+.mini.lock { background: #f7f1ec; color: #bdada2; border-color: #efe4da; }
 
 /* ---------------- 탭 바 ---------------- */
 .tabbar {
@@ -526,7 +526,7 @@ svg { display: block; }
   background: var(--card); border: 1px solid var(--line); border-radius: 20px;
   padding: 14px; box-shadow: var(--shadow); margin-top: 4px;
 }
-.q-prompt { font-size: 15.5px; font-weight: 700; line-height: 1.5; text-align: center; padding: 10px 2px 14px; color: #4f423c; }
+.q-prompt { font-size: 15.5px; font-weight: 700; line-height: 1.5; text-align: center; padding: 8px 2px 14px; color: #4f423c; min-height: 66px; display: flex; align-items: center; justify-content: center; }
 .choices { display: flex; flex-direction: column; gap: 7px; }
 .choice {
   display: flex; align-items: center; gap: 9px; text-align: left;
@@ -658,7 +658,7 @@ svg { display: block; }
 .nk-prog { height: 5px; border-radius: 999px; background: #f2e6dc; overflow: hidden; flex: 0 0 auto; }
 .nk-prog > i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--pink)); border-radius: 999px; transition: width .3s; }
 .nk-stage {
-  flex: 1 1 auto; min-height: 0; width: 100%;
+  flex: 1 1 auto; min-height: 240px; max-height: 62vh; width: 100%;
   display: flex; align-items: center; justify-content: center;
   background: var(--card); border: 1px solid var(--line); border-radius: 22px;
   padding: 18px; box-shadow: var(--shadow); text-align: center;

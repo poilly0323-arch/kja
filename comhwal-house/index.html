@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff9f2">
+<title>컴활 하우스 · 컴퓨터활용능력 2·1급 필기 공부</title>
+<meta name="description" content="귀여운 동물 친구들과 공부방을 꾸미며 컴퓨터활용능력 2급·1급 필기를 준비하는 학습 게임. 단원별 암기 카드, 실전 4지선다 109문항, 핵심 도감, 오답노트, 과목별 40점 과락·평균 60점 합격 판정 모의고사.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="컴활 하우스">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div id="app">
+  <div id="hud-slot"></div>
+  <main id="view" class="view-wrap"></main>
+  <div id="tab-slot"></div>
+</div>
+
+<div id="onboard" class="onboard" aria-live="polite"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
+<div id="neukim" class="neukim" role="dialog" aria-modal="true" aria-label="암기 카드 전체화면"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="comhwal_data.js?v=1"></script>
+<script src="comhwal_cards.js?v=1"></script>
+<script src="characters.js?v=1"></script>
+<script src="shop.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script>
+window.__errs = window.__errs || [];
+window.addEventListener('error', function (e) { try { window.__errs.push(String(e.message || e)); } catch (x) {} });
+window.addEventListener('unhandledrejection', function (e) { try { window.__errs.push(String(e.reason)); } catch (x) {} });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

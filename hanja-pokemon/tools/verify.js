@@ -489,8 +489,23 @@
   if (bh.indexOf('brush-anim') < 0 || bh.indexOf('brush-again') < 0) bad('붓 획순 애니메이션', '없음');
   else ok('붓 획순 애니메이션', '획마다 dash 애니메이션');
 
-  /* ---------------- 12. JS 오류 · 상태 ---------------- */
-  log('\n[12] JS 오류 · 저장');
+  /* ---------------- 12. 여러 트레이너 ---------------- */
+  log('\n[12] 여러 트레이너 (최대 ' + HM.MAX_PROFILES + '명)');
+  var mainId = HM.activeProfileId();
+  var pa = HM.profileAdd('둘째', 'purin');
+  if (!pa.ok) bad('트레이너 추가', pa.msg);
+  else if (HM.profileList().length !== 2) bad('트레이너 수', HM.profileList().length);
+  else ok('트레이너 추가', '2명 · 새 트레이너는 온보딩부터');
+  var psw2 = HM.profileSwitch(mainId);
+  if (!psw2.ok) bad('트레이너 전환', psw2.msg);
+  else if (HM.activeProfileId() !== mainId) bad('트레이너 전환 id', HM.activeProfileId());
+  else ok('트레이너 전환', psw2.name + '로 복귀');
+  var del = HM.profileDelete(pa.id);
+  if (!del.ok || HM.profileList().length !== 1) bad('트레이너 삭제', del.msg);
+  else ok('트레이너 삭제', '다시 1명');
+
+  /* ---------------- 13. JS 오류 · 상태 ---------------- */
+  log('\n[13] JS 오류 · 저장');
   var errs = G.__errs || [];
   if (errs.length) bad('JS 오류', errs.join(' | ')); else ok('JS 오류', '없음 (window.__errs = [])');
   var env = HM.storageEnvelope();

@@ -2009,6 +2009,8 @@
       stat('트레이너 등급', 'Lv.' + rank()) + stat('파트너', ownedPartners().length + '마리') +
       stat('모은 배지', gymDepth() + '/6') + stat('오답 노트', wrongCount() + '자') +
       '</div></div>' +
+      '<div class="panel"><h3 class="panel-title">👥 트레이너</h3><ul class="prof-list">' + profs + '</ul>' +
+      '<button class="btn btn-ghost prof-add" data-act="prof-add">➕ 새 트레이너 추가 (' + profiles.list.length + '/' + MAX_PROFILES + ')</button></div>' +
       '<div class="panel"><h3 class="panel-title">🏅 배지 케이스</h3><div class="badge-case">' + badges + '</div></div>' +
       '<div class="panel"><h3 class="panel-title">🐾 내 파트너</h3><ul class="pet-lines">' + partnerRows + '</ul></div>' +
       '<div class="panel"><h3 class="panel-title">🥚 스타팅 몬스터</h3>' +

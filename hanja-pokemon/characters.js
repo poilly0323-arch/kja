@@ -536,7 +536,7 @@
     // 기본 캠프 세트 — 텐트 · 모닥불 · 표지판
     out += '<g transform="translate(52 178)"><path d="M-34 0 l34 -44 34 44 z" fill="#ffb08a" stroke="#d9784f" stroke-width="2.4"/><path d="M0 -44 v44" stroke="#d9784f" stroke-width="2.4"/><path d="M-10 0 l10 -18 10 18 z" fill="#ffe7c4"/></g>';
     out += '<g transform="translate(300 178)"><path d="M-4 2 l8 -22 8 22 -8 -6 z" fill="#ff8a3d"/><path d="M0 2 l6 -14 6 14 -6 -4 z" fill="#ffd76e"/><path d="M-14 4 h28" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><circle cx="4" cy="-24" r="3" fill="#fff3b0" opacity="0.9"/></g>';
-    out += '<g transform="translate(180 132)"><path d="M-22 0 v-30" stroke="#8a5a3c" stroke-width="3"/><path d="M-22 -30 l44 6 -44 6 z" fill="' + theme.accent + '" stroke="#b98a55" stroke-width="1.4"/><text x="-2" y="-11" font-size="10" font-weight="700" fill="#5b3a00" text-anchor="middle">캠프</text></g>';
+
     if (theme.id === 'theme_star') {
       out += '<path d="M0 120 q90 -46 180 0 q90 46 180 0" stroke="#ffd76e" stroke-width="6" fill="none" opacity="0.5"/>' +
         '<path d="M0 132 q90 -46 180 0 q90 46 180 0" stroke="#ff9fb8" stroke-width="5" fill="none" opacity="0.45"/>';

@@ -86,6 +86,13 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function josa(word, withBatchim, withoutBatchim) {
+    var s = String(word);
+    if (!s.length) return s + withoutBatchim;
+    var code = s.charCodeAt(s.length - 1);
+    var hasBatchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+    return s + (hasBatchim ? withBatchim : withoutBatchim);
+  }
 
   /* ---------------- 상태 ---------------- */
   function defaultState() {
@@ -1681,7 +1688,7 @@
       '<div class="step' + (s1 ? ' done' : ' on') + '">' +
       '<span class="step-tag">STEP 1</span>' +
       '<div class="step-body"><b>한자 도감 등록</b>' +
-      '<span class="step-desc">' + (s1 ? '10자를 채웠어요. 이제 야생 한자몬을 만나러 가요!' : '한자 ' + STUDY_NEED + '자를 등록하면 배틀이 열려요') + '</span>' +
+      '<span class="step-desc">' + (s1 ? '10자 완료! 이제 배틀하러 가요!' : STUDY_NEED + '자 등록하면 배틀이 열려요') + '</span>' +
       '<div class="step-bar"><span class="bar"><i style="width:' + pct + '%"></i></span><em>' + Math.min(studied, STUDY_NEED) + '/' + STUDY_NEED + '자</em></div>' +
       '</div>' +
       '<button class="btn btn-mint step-btn" data-act="study-go" data-key="' + g.key + '">도감 열기</button>' +
@@ -1694,8 +1701,8 @@
       '<span class="step-tag">STEP 2</span>' +
       '<div class="step-body"><b>포획 배틀</b>' +
       '<span class="step-desc">' + (locked
-        ? '앞 급수 포획에 먼저 성공해 주세요'
-        : (exam ? wildName(g.key) + '와 배틀 — 이기면 포획!' : '도감 ' + studied + '/' + STUDY_NEED + ' 등록 후 배틀')) + '</span>' +
+        ? '앞 급수 포획에 먼저 성공!'
+        : (exam ? josa(wildName(g.key), '과', '와') + ' 배틀 — 이기면 포획!' : '도감 ' + studied + '/' + STUDY_NEED + ' 등록 후 배틀')) + '</span>' +
       '</div>' +
       (exam
         ? '<button class="btn btn-gold step-btn" data-act="start-quiz" data-key="' + g.key + '">🔴 포획 배틀</button>'
@@ -1748,10 +1755,10 @@
       '<div class="panel-head"><div><span class="chip chip-grade" style="--g:' + g.color + '">' + g.label + '</span>' +
       '<h2>' + g.emoji + ' ' + g.name + '</h2></div>' +
       '<span class="studied">도감 <b>' + learned + '</b>/' + total + '</span></div>' +
-      '<p class="muted">' + g.intro + '</p>' +
+      '<p class="muted">' + esc(g.intro.replace('우리 집 앞 ', '').replace('우리 집 ', '')) + '</p>' +
       '<div class="bar-row"><span class="bar"><i style="width:' + pct + '%;background:' + g.color + '"></i></span>' +
       '<span class="bar-label">' + learned + '/' + total + '자</span></div>' +
-      '<div class="exam-row"><span class="exam-face">' + g.bossEmoji + '</span>' +
+      '<div class="exam-row"><span class="exam-face">' + window.gymByGrade(g.key).emoji + '</span>' +
       '<span class="exam-name">' + wildName(g.key) + ' 서식지</span>' +
       '<span class="exam-clear">' + (gs.clears ? '포획 ' + gs.clears + '회' : '아직 포획 전') + '</span></div>' +
       stepsHTML(g, !isUnlocked(g.key)) +

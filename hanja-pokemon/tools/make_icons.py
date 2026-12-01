@@ -44,37 +44,36 @@ def draw_icon(size, maskable=False):
     img = gradient(S, (255, 236, 208), (255, 205, 196))
     d = ImageDraw.Draw(img)
 
-    # 배경 몽글 구름
     for (cx, cy, rx, ry, alpha) in [(250, 240, 170, 90, 150), (800, 210, 150, 78, 130), (770, 850, 180, 90, 110)]:
         layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
         ImageDraw.Draw(layer).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(255, 255, 255, alpha))
         img = Image.alpha_composite(img.convert('RGBA'), layer).convert('RGB')
         d = ImageDraw.Draw(img)
 
-    # 받침 그림자
     d.ellipse([170, 820, 854, 900], fill=(214, 168, 150))
 
-    # 캡슐볼 아래(흰색)와 위(빨강)
     cx, cy, r = 512, 512, 322
+    # 캡슐 몸통 — 오른쪽 크림, 왼쪽은 빨강
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 253, 246), outline=(47, 42, 68), width=16)
-    d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=(232, 70, 63))
-    # 뚜껑 하이라이트
-    d.pieslice([cx - r + 56, cy - r + 40, cx + r - 150, cy + 10], 190, 320, fill=(255, 122, 108))
-    # 가운데 띠
-    d.rectangle([cx - r, cy - 20, cx + r, cy + 20], fill=(47, 42, 68))
-    # 버튼
-    d.ellipse([cx - 96, cy - 96, cx + 96, cy + 96], fill=(255, 253, 246), outline=(47, 42, 68), width=22)
-    d.ellipse([cx - 44, cy - 44, cx + 44, cy + 44], fill=(247, 185, 62), outline=(214, 148, 23), width=10)
-    d.ellipse([cx - 22, cy - 34, cx - 2, cy - 14], fill=(255, 255, 255))
+    d.pieslice([cx - r, cy - r, cx + r, cy + r], 90, 270, fill=(232, 70, 63))
+    # 가운데 금색 띠
+    d.rectangle([cx - 46, cy - r + 6, cx + 46, cy + r - 6], fill=(247, 185, 62))
+    # 띠의 지그재그 장식
+    zig = []
+    for i in range(9):
+        yy = cy - r + 20 + i * 78
+        zig.append((cx - 46 if i % 2 == 0 else cx - 28, yy))
+    d.line(zig, fill=(214, 148, 23), width=8, joint='curve')
+    # 띠 하이라이트
+    d.line([(cx + 8, cy - r + 30), (cx + 8, cy + r - 30)], fill=(255, 224, 138), width=14)
+    # 가운데 엠블럼
+    d.ellipse([cx - 104, cy - 104, cx + 104, cy + 104], fill=(255, 253, 246), outline=(214, 148, 23), width=18)
+    star(d, cx, cy, 66, (232, 70, 63))
+    d.ellipse([cx - 84, cy - 92, cx - 44, cy - 52], fill=(255, 255, 255))
 
-    # 볼 위 작은 별 (오리지널 엠블럼 느낌)
-    star(d, 512, 214, 56, (255, 240, 168))
-
-    # 반짝이
     star(d, 196, 372, 30, (255, 240, 168))
     star(d, 838, 440, 24, (255, 240, 168))
-    circle_small = [(150, 620, 16), (880, 700, 20), (760, 260, 12), (260, 760, 14)]
-    for (x, y, rr) in circle_small:
+    for (x, y, rr) in [(150, 620, 16), (880, 700, 20), (760, 260, 12), (260, 760, 14)]:
         d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(255, 255, 255))
 
     if maskable:

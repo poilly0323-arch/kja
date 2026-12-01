@@ -359,6 +359,7 @@
   }
 
   /* ---------------- 캡슐볼 ---------------- */
+  /* 세로로 반 갈라진 오리지널 캡슐 — 왼쪽은 속성 색, 오른쪽은 크림색, 가운데 금색 띠와 별 엠블럼 */
   function ballSVG(opts) {
     opts = opts || {};
     var size = opts.size || 46;
@@ -366,22 +367,28 @@
     var top = tone === 'blue' ? '#5aa9dd' : tone === 'gold' ? '#f2c14e' : '#f2624f';
     var top2 = tone === 'blue' ? '#3d88bb' : tone === 'gold' ? '#d9a323' : '#d8452f';
     var open = !!opts.open;
-    var out = '';
+    var u = 'ball' + (++UID);
+    var out = '<defs><clipPath id="' + u + 'c"><circle cx="40" cy="42" r="31"/></clipPath></defs>';
     if (open) {
-      out += '<path d="M10 40 a30 30 0 0 1 60 0 z" fill="' + top2 + '" transform="translate(0 -8) rotate(-8 40 32)"/>' +
-        '<ellipse cx="40" cy="40" rx="20" ry="6" fill="#fff6c8" opacity="0.9"/>' +
-        '<path d="M10 40 a30 30 0 0 0 60 0 z" fill="#fffdf6" stroke="#c9bcc0" stroke-width="2"/>' +
-        '<path d="M10 40 h60" stroke="#3d3348" stroke-width="4"/>' +
-        '<circle cx="40" cy="40" r="8" fill="#fffdf6" stroke="#3d3348" stroke-width="3"/>' +
-        '<circle cx="40" cy="40" r="3.4" fill="#f2c14e"/>';
+      out += '<g transform="translate(-7 -10) rotate(-12 22 30)">' +
+        '<path d="M40 11 a31 31 0 0 0 0 62 z" fill="' + top + '" stroke="#3d3348" stroke-width="2.4"/>' +
+        '<path d="M40 11 a31 31 0 0 0 0 62 z" fill="none"/></g>' +
+        '<g transform="translate(7 8) rotate(10 58 54)">' +
+        '<path d="M40 11 a31 31 0 0 1 0 62 z" fill="#fffdf6" stroke="#3d3348" stroke-width="2.4"/></g>' +
+        '<ellipse cx="40" cy="44" rx="17" ry="7" fill="#fff3b0" opacity="0.95"/>' +
+        '<path d="M26 44 l5 -6 5 6 5 -6 5 6 5 -6 4 6" stroke="#f7b93e" stroke-width="2.4" fill="none" stroke-linejoin="round"/>';
     } else {
-      out += '<circle cx="40" cy="42" r="31" fill="' + top + '"/>' +
-        '<path d="M9 42 a31 31 0 0 0 62 0 z" fill="#fffdf6"/>' +
-        '<path d="M9 42 h62" stroke="#3d3348" stroke-width="4"/>' +
-        '<circle cx="40" cy="42" r="9.5" fill="#fffdf6" stroke="#3d3348" stroke-width="3.4"/>' +
-        '<circle cx="40" cy="42" r="4.4" fill="' + top2 + '"/>' +
-        '<path d="M26 22 q6 -6 12 -8" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.45"/>' +
-        '<path d="M40 14 l3.4 6.6 7 .9 -5.2 4.8 1.4 7 -6.6 -3.6 -6.6 3.6 1.4 -7 -5.2 -4.8 7 -0.9 z" fill="#fff8d6" opacity="0.75" transform="scale(0.62) translate(25 6)"/>';
+      out += '<circle cx="40" cy="42" r="31" fill="#fffdf6" stroke="#3d3348" stroke-width="3"/>' +
+        '<g clip-path="url(#' + u + 'c)">' +
+        '<path d="M40 11 a31 31 0 0 0 0 62 z" fill="' + top + '"/>' +
+        '<path d="M40 11 a31 31 0 0 0 0 62 z" fill="none" stroke="' + top2 + '" stroke-width="1.2" opacity="0.5"/>' +
+        '<path d="M33 11 h14 v62 h-14 z" fill="' + (tone === 'gold' ? '#ffe08a' : '#f7b93e') + '"/>' +
+        '<path d="M33 11 l3 6 -3 6 3 6 -3 6 3 6 -3 6 3 6 -3 6 3 6 -3 6" stroke="#d69417" stroke-width="1.4" fill="none" opacity="0.65"/>' +
+        '<path d="M26 22 q6 -8 14 -9" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.5"/>' +
+        '</g>' +
+        '<circle cx="40" cy="42" r="12.5" fill="#fffdf6" stroke="#d69417" stroke-width="3"/>' +
+        '<path d="M40 33.5 l2.6 5.3 5.9 0.7 -4.4 4.1 1.2 5.9 -5.3 -3 -5.3 3 1.2 -5.9 -4.4 -4.1 5.9 -0.7 z" fill="' + top2 + '"/>' +
+        '<circle cx="31" cy="30" r="3" fill="#ffffff" opacity="0.85"/>';
     }
     return '<svg class="ball-svg' + (opts.shake ? ' shake' + (opts.shake > 3 ? 3 : opts.shake) : '') + '" viewBox="0 0 80 80" width="' + size + '" height="' + size + '" role="img" aria-label="캡슐볼">' + out + '</svg>';
   }

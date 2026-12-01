@@ -739,22 +739,22 @@ b, strong { font-weight: 800; }
 /* ───────── 전체화면 뇌새김 ───────── */
 .neukim { position: fixed; inset: 0; z-index: 88; display: none; background: #241f3a; }
 .neukim.open { display: block; }
-.nk-card { height: 100%; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top, 0)) 14px calc(20px + env(safe-area-inset-bottom, 0)); display: flex; flex-direction: column; gap: 8px; max-width: 480px; margin: 0 auto; }
+.nk-card { min-height: 100%; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top, 0)) 14px calc(20px + env(safe-area-inset-bottom, 0)); display: flex; flex-direction: column; justify-content: center; gap: 8px; max-width: 480px; margin: 0 auto; }
 .nk-head { display: flex; align-items: center; gap: 8px; color: #fff; }
 .nk-grade { font-size: 11px; font-weight: 900; background: color-mix(in srgb, var(--g, #8fd6a8) 40%, #423a5e); color: #fff; border-radius: 999px; padding: 4px 9px; }
 .nk-count { font-size: 11px; color: #cfc6e6; margin-left: auto; }
 .nk-x { border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; border-radius: 999px; padding: 6px 11px; font-family: inherit; font-size: 11px; font-weight: 800; }
 .nk-prog { height: 6px; background: #423a5e; border-radius: 999px; overflow: hidden; }
 .nk-prog i { display: block; height: 100%; background: #ffd166; }
-.nk-stage { flex: 1; background: #2f2a44; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+.nk-stage { flex: 0 0 auto; min-height: 360px; background: #2f2a44; border-radius: 20px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: relative; }
 .nk-block { display: none; flex-direction: column; align-items: center; gap: 4px; }
 .nk-block.on { display: flex; }
-.nk-pic svg { width: 190px; height: auto; }
+.nk-pic svg { width: 176px; height: auto; }
 .nk-hanja { font-family: "Noto Serif KR", serif; font-size: 120px; color: #fff; line-height: 1; }
 .nk-hun-line { display: flex; align-items: baseline; gap: 8px; }
 .nk-hun { font-size: 24px; color: #ffe1a8; }
 .nk-st { font-size: 12px; color: #cfc6e6; }
-.nk-brush-wrap { width: 100%; }
+.nk-brush-wrap { width: 100%; max-width: 360px; margin: 0 auto; }
 .nk-brush-wrap .brush-box { background: #fffdf7; }
 .nk-origin { font-size: 11px; color: #cfc6e6; text-align: center; margin: 0; line-height: 1.5; }
 .nk-words { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }

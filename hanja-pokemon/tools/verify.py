@@ -61,7 +61,7 @@ JSON.stringify(Object.keys(HANJA_STROKES).map(function (c) {
 # 급수 획수(h.st)와 그림 획 수가 다른 글자 — 艸/辶/廴/骨 셈법 차이
 STROKE_CONVENTION_DIFF = {'花': 7, '草': 9, '苦': 8, '道': 12, '過': 12, '近': 7, '建': 8, '骨': 9, '權': 22}
 
-VERSION = "6"
+VERSION = "7"
 
 
 def check_strokes(ctx) -> list:
@@ -139,7 +139,7 @@ def check_files(root: pathlib.Path) -> list:
     sw = (root / "sw.js").read_text(encoding="utf-8")
     if "hanjamon-" not in sw:
         problems.append("sw.js: hanjamon- 캐시 이름 없음")
-    if "./app.js?v=6" not in sw:
+    if "./app.js?v=7" not in sw:
         problems.append("sw.js: app.js 버전 캐시 없음")
     return problems
 

@@ -593,6 +593,8 @@ b, strong { font-weight: 800; }
 .result-card.win { border-color: #ffd166; background: linear-gradient(180deg, #fffdf5, #fff8e2); }
 .result-emoji { font-size: 40px; }
 .result-card h2 { margin: 6px 0 2px; font-size: 22px; letter-spacing: -0.6px; }
+.result-card .cta-row { justify-content: center; }
+.result-card .cta-row .btn { flex: 0 1 220px; }
 .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 12px 0; }
 .result-grid div { background: #f9f4ea; border-radius: 12px; padding: 8px; }
 .result-grid span { display: block; font-size: 10px; color: #8a7f74; }

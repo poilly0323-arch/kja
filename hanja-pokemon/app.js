@@ -2128,7 +2128,7 @@
       '<span class="celeb-heart">💫</span>' +
       '<div class="celeb-one">' + window.monsterSVG({ id: g.monsterId, stage: 2, size: 120, mood: 'love' }) + '</div>' +
       '</div>' +
-      '<p class="celeb-line">' + partnerName(gym.myId) + '와 ' + window.monsterStageName(g.monsterId, 2) + '이(가) 만나 반짝!</p>' +
+      '<p class="celeb-line">' + josa(partnerName(gym.myId), '과', '와') + ' ' + josa(window.monsterStageName(g.monsterId, 2), '이', '가') + ' 만나 반짝!</p>' +
       '<div class="celeb-badge">' + window.badgeSVG({ shape: g.badgeShape, color: g.badgeColor, size: 70 }) +
       '<b>' + g.badge + '</b></div>' +
       '<span class="celeb-skip">화면을 누르면 바로 결과로</span>' +

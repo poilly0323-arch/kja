@@ -449,6 +449,11 @@
     out += '<g fill="#ffffff" opacity="0.85"><ellipse cx="80" cy="46" rx="30" ry="12"/><ellipse cx="104" cy="40" rx="20" ry="10"/><ellipse cx="60" cy="40" rx="16" ry="9"/></g>';
     out += '<path d="M0 168 q60 -30 130 -12 q80 20 140 -6 q50 -20 90 2 v68 H0 z" fill="#8fd17a" opacity="0.55"/>';
     out += '<rect x="0" y="176" width="360" height="44" fill="' + (lv === 6 ? '#c3b0e8' : lv === 5 ? '#b7d6b0' : '#a8d98a') + '"/>';
+    out += '<path d="M150 220 q14 -22 40 -30 q30 -8 46 -18" stroke="#e8d3a8" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.75"/>';
+    out += '<g><rect x="26" y="120" width="7" height="52" rx="3" fill="#8a5a3c"/><circle cx="30" cy="112" r="24" fill="#6fbe63"/><circle cx="14" cy="122" r="15" fill="#7fce72"/><circle cx="46" cy="122" r="14" fill="#5fae58"/></g>' +
+      '<g><rect x="330" y="128" width="6" height="46" rx="3" fill="#8a5a3c"/><circle cx="333" cy="120" r="19" fill="#6fbe63"/><circle cx="318" cy="130" r="12" fill="#7fce72"/></g>' +
+      '<ellipse cx="76" cy="182" rx="16" ry="9" fill="#7cc46e"/><ellipse cx="292" cy="186" rx="18" ry="9" fill="#7cc46e"/>';
+    out += '<g fill="#fff6c8"><circle cx="60" cy="164" r="3"/><circle cx="74" cy="170" r="2.4"/><circle cx="300" cy="168" r="3"/><circle cx="316" cy="174" r="2.2"/></g>';
 
     if (lv === 1) {
       out += '<ellipse cx="180" cy="186" rx="82" ry="20" fill="#c9a06b"/>' +

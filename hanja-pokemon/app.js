@@ -2289,7 +2289,7 @@
         '<span class="cp-name">' + ch.name + '</span><span class="cp-attr">' + ch.emoji + ' ' + ch.attr + '</span></button>';
     }).join('');
     return '<div class="ob-card">' +
-      '<div class="ob-top"><span class="ob-flag">🔴</span>' +
+      '<div class="ob-top"><span class="ob-flag">' + window.ballSVG({ size: 54 }) + '</span>' +
       '<h1>한자몬 트레이너</h1><p>파트너 몬스터와 함께 한자 120자를 포획하러 떠나요!</p></div>' +
       '<div class="ob-body"><p class="ob-label">함께할 스타팅 몬스터를 고르세요</p>' +
       '<div class="chpicks ob-picks">' + picks + '</div>' +

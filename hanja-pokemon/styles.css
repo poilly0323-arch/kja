@@ -163,12 +163,12 @@ b, strong { font-weight: 800; }
 }
 .hero-camp svg { display: block; width: 100%; height: auto; }
 .camp-plaque {
-  position: absolute; left: 10px; bottom: 10px; right: 118px;
+  position: absolute; left: 10px; top: 10px; right: auto; max-width: 66%;
   background: rgba(255, 253, 248, 0.92); border: 2px solid #e6d8c2;
   border-radius: 15px; padding: 8px 10px; backdrop-filter: blur(4px);
   box-shadow: 0 4px 12px rgba(47, 42, 68, 0.12);
 }
-.camp-plaque b { display: block; font-size: 14px; letter-spacing: -0.3px; }
+.camp-plaque b { display: block; font-size: 13.5px; letter-spacing: -0.3px; }
 .hp-lv { display: block; font-size: 10.5px; color: #6a6180; margin-top: 1px; }
 .hprog { display: flex; gap: 3px; margin: 5px 0 3px; }
 .hdot { width: 13px; height: 6px; border-radius: 999px; background: #e4d9c8; }
@@ -658,7 +658,8 @@ b, strong { font-weight: 800; }
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.28);
 }
 .ob-top { background: linear-gradient(135deg, #e8463f, #ff8a5c); color: #fff; padding: 18px 16px 14px; text-align: center; }
-.ob-flag { font-size: 34px; }
+.ob-flag { display: block; line-height: 0; margin: 0 auto 4px; width: 54px; }
+.ob-flag svg { width: 54px; height: 54px; }
 .ob-top h1 { margin: 2px 0 3px; font-size: 23px; letter-spacing: -0.8px; }
 .ob-top p { margin: 0; font-size: 11.5px; opacity: 0.92; }
 .ob-body { padding: 14px 14px 18px; }

@@ -1443,7 +1443,7 @@
     var q = quiz.questions[quiz.idx];
     var subj = D.SUBJECTS[q.subject];
     var total = quiz.questions.length;
-    var pickedCount = Object.keys(quiz.picks).length + (quiz.answered && !quiz.picks[q.id] ? 1 : 0);
+    var pickedCount = Object.keys(quiz.picks).length;
     return '<section class="view view-mock">' +
       '<div class="mock-top">' +
       '<div><span class="chip">' + esc(D.gradeByKey(quiz.grade).label) + ' 모의고사</span>' +
@@ -1641,6 +1641,7 @@
 
     if (act === 'tab') {
       ui.tab = el.getAttribute('data-tab');
+      if (quiz && quiz.result) clearQuiz();
       scrollTop();
       render();
     } else if (act === 'grade') {

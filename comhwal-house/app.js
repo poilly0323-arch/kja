@@ -1345,7 +1345,7 @@
     if (quiz.result) return quizResultHTML();
     var q = quiz.questions[quiz.idx];
     var fb = quiz.answered
-      ? (quiz.ok ? '⭕ 정답! ' : '❌ 아쉬워요. 정답은 ' + (q.answer + 1) + '번. ') + esc(q.exp)
+      ? (quiz.ok ? '✅ 정답! ' : '❌ 아쉬워요. 정답은 ' + (q.answer + 1) + '번. ') + esc(q.exp)
       : '정답이라고 생각하는 번호를 눌러요. 틀린 문제는 오답노트에 자동으로 쌓여요.';
     return '<section class="view view-quiz">' +
       quizHeaderHTML() +

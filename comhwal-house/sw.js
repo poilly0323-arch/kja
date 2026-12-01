@@ -1,14 +1,14 @@
 /* sw.js — 컴활 하우스 오프라인 캐시 (앱 파일이 바뀌면 CACHE 이름과 ?v= 를 함께 올려 주세요) */
-var CACHE = 'comhwalhouse-v3';
+var CACHE = 'comhwalhouse-v4';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './comhwal_data.js?v=3',
-  './comhwal_cards.js?v=3',
-  './characters.js?v=3',
-  './shop.js?v=3',
-  './app.js?v=3',
+  './styles.css?v=4',
+  './comhwal_data.js?v=4',
+  './comhwal_cards.js?v=4',
+  './characters.js?v=4',
+  './shop.js?v=4',
+  './app.js?v=4',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

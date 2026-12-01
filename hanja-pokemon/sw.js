@@ -1,15 +1,15 @@
 /* sw.js — 한자몬 트레이너 오프라인 캐시 (앱 파일이 바뀌면 CACHE 이름과 VERSION 을 올려 주세요) */
-var CACHE = 'hanjamon-v8';
+var CACHE = 'hanjamon-v9';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './hanja_data.js?v=8',
-  './hanja_strokes.js?v=8',
-  './hanja_pics.js?v=8',
-  './characters.js?v=8',
-  './shop.js?v=8',
-  './app.js?v=8',
+  './styles.css?v=9',
+  './hanja_data.js?v=9',
+  './hanja_strokes.js?v=9',
+  './hanja_pics.js?v=9',
+  './characters.js?v=9',
+  './shop.js?v=9',
+  './app.js?v=9',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

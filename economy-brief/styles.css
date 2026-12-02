@@ -297,7 +297,7 @@ body::before {
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   margin: 14px 16px 0;
   padding: 6px;
@@ -1396,7 +1396,7 @@ body::before {
   .metrics-head, .chip-rail { padding-left: 28px; padding-right: 28px; }
   .chip-rail { grid-auto-columns: 132px; }
   .panels { padding-left: 28px; padding-right: 28px; }
-  .tabs { margin-left: 28px; margin-right: 28px; }
+  .tabs { margin-left: 28px; margin-right: 28px; grid-template-columns: repeat(6, 1fr); }
   .strategy-grid { grid-template-columns: 1fr 1fr; }
   .foot { margin-left: 28px; margin-right: 28px; }
   .timeline::before { left: 55px; }

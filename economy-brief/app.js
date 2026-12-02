@@ -20,13 +20,14 @@
 
   var TABS = [
     { id: 'issues', icon: '📰', label: '주요 이슈' },
+    { id: 'portfolio', icon: '💼', label: '내 종목 분석' },
     { id: 'compare', icon: '📊', label: '코스피·나스닥' },
     { id: 'outlook', icon: '🔭', label: '예상 흐름' },
     { id: 'strategy', icon: '🧭', label: '자산별 전략' },
     { id: 'meals', icon: '🍽️', label: '오늘 뭐 먹지' }
   ];
 
-  var state = { tab: 'issues', compareView: 'all', mealDay: null, quoteIdx: null, installed: false };
+  var state = { tab: 'issues', compareView: 'all', mealDay: null, quoteIdx: null, installed: false, pf: 'all' };
   var PLEDGE_KEY = 'kja_brief_pledge_v1';
 
   function loadPledge() {
@@ -231,7 +232,197 @@
       + '</section>';
   }
 
-  /* ---------- 탭 1-B: 코스피 · 나스닥 분리 & 유사점 공부 ---------- */
+  /* ---------- 탭 1-B: 내 종목 분석 ---------- */
+  var PF_ACC = { 'cma-us': 'CMA 해외', 'cma-kr': 'CMA 국내', 'isa': 'ISA 절세' };
+  var PF_ACC_ORDER = ['cma-us', 'cma-kr', 'isa'];
+  var PF_FILTERS = [
+    { id: 'all', label: '전체' },
+    { id: 'us', label: '🇺🇸 미국주식' },
+    { id: 'kr', label: '🇰🇷 국내주식' },
+    { id: 'etf', label: 'ETF' },
+    { id: 'gain', label: '수익 종목' },
+    { id: 'loss', label: '손실 종목' },
+    { id: 'acc', label: '계좌별' }
+  ];
+
+  function comma(v) {
+    var neg = Number(v) < 0;
+    var s = String(Math.round(Math.abs(Number(v) || 0)));
+    s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + s;
+  }
+  function won(v) { return comma(v) + '원'; }
+  function wonSign(v) {
+    var n = Number(v) || 0;
+    return (n > 0 ? '+' : (n < 0 ? '-' : '')) + comma(Math.abs(n)) + '원';
+  }
+  function pfPct(v) {
+    var n = Number(v) || 0;
+    return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  }
+  function pfDir(v) { return Number(v) > 0 ? 'up' : (Number(v) < 0 ? 'down' : 'flat'); }
+  function manwon(v) { return comma(Math.round((Number(v) || 0) / 10000)) + '만 원'; }
+  function qtyText(q) {
+    var n = Number(q) || 0;
+    if (Math.abs(n - Math.round(n)) < 1e-9) return comma(n) + '주';
+    return String(n) + '주';
+  }
+
+  function pfHoldings() {
+    var P = DATA.portfolio || {};
+    return P.holdings || [];
+  }
+  function pfMatch(h, f) {
+    if (f === 'us') return h.asset === 'us';
+    if (f === 'kr') return h.asset === 'kr';
+    if (f === 'etf') return h.asset === 'etf';
+    if (f === 'gain') return Number(h.pnl) > 0;
+    if (f === 'loss') return Number(h.pnl) < 0;
+    return true;
+  }
+  function pfCount(f) {
+    var list = pfHoldings();
+    if (f === 'all' || f === 'acc' || f === 'gain' || f === 'loss') {
+      if (f === 'gain' || f === 'loss') {
+        return list.filter(function (h) { return pfMatch(h, f); }).length;
+      }
+      return list.length;
+    }
+    return list.filter(function (h) { return pfMatch(h, f); }).length;
+  }
+  function pfSort(list) {
+    return list.slice().sort(function (a, b) { return (Number(b.value) || 0) - (Number(a.value) || 0); });
+  }
+
+  function renderPfCard(h) {
+    var t = h.trendAnalysis || {};
+    var dir = pfDir(h.pnl);
+    var links = (t.links || []).map(function (l) {
+      return '<a class="pf-link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">'
+        + '<span class="pf-link-label">' + esc(l.label) + '</span><span class="pf-link-arrow" aria-hidden="true">↗</span></a>';
+    }).join('');
+    return ''
+      + '<article class="pf-card" data-holding="' + esc(h.id) + '">'
+      +   '<div class="pf-top">'
+      +     '<span class="pf-flag" aria-hidden="true">' + esc(h.flag) + '</span>'
+      +     '<div class="pf-title">'
+      +       '<h3>' + esc(h.name) + ' <span class="pf-ticker">' + esc(h.ticker) + '</span></h3>'
+      +       '<p class="pf-meta"><span class="pf-acc ' + esc(h.account) + '">' + esc(PF_ACC[h.account] || h.account) + '</span>'
+      +         '<span class="pf-sector">' + esc(h.sector) + '</span></p>'
+      +     '</div>'
+      +     '<span class="pf-ret ' + dir + '">' + esc(pfPct(h.returnPct)) + '</span>'
+      +   '</div>'
+      +   '<div class="pf-nums">'
+      +     '<div class="pf-num"><span>보유 수량</span><b>' + esc(qtyText(h.qty)) + '</b></div>'
+      +     '<div class="pf-num"><span>매입단가</span><b>' + esc(won(h.avgPrice)) + '</b></div>'
+      +     '<div class="pf-num"><span>현재가</span><b>' + esc(won(h.price)) + '</b></div>'
+      +     '<div class="pf-num"><span>평가금액</span><b>' + esc(won(h.value)) + '</b></div>'
+      +   '</div>'
+      +   '<p class="pf-pnl ' + dir + '">평가손익 <b>' + esc(wonSign(h.pnl)) + '</b></p>'
+      +   '<div class="pf-trend">'
+      +     '<p class="pf-line trend"><span class="pf-ico" aria-hidden="true">📈</span><b>추세 진단</b><span>' + esc(t.trend) + '</span></p>'
+      +     '<p class="pf-line news"><span class="pf-ico" aria-hidden="true">📰</span><b>최근 뉴스·테마</b><span>' + esc(t.news) + '</span></p>'
+      +     '<p class="pf-line strat"><span class="pf-ico" aria-hidden="true">💡</span><b>진아님 대응 전략</b><span>' + esc(t.strategy) + '</span></p>'
+      +   '</div>'
+      +   (links ? '<div class="pf-links"><span class="pf-links-label">🔗 관련 뉴스</span>' + links + '</div>' : '')
+      + '</article>';
+  }
+
+  function renderPfSummary(P) {
+    var S = P.summary || {};
+    var alloc = P.allocation || [];
+    var accs = P.accounts || [];
+    var sdir = pfDir(S.pnl);
+    var bar = alloc.map(function (a) {
+      return '<span class="pf-seg ' + esc(a.id) + '" style="width:' + esc(a.pct) + '%" title="' + esc(a.label + ' ' + a.pct + '%') + '"></span>';
+    }).join('');
+    var legend = alloc.map(function (a) {
+      return '<li><i class="pf-dot ' + esc(a.id) + '" aria-hidden="true"></i>'
+        + '<span class="pf-lg-label">' + esc(a.label) + '</span>'
+        + '<b>' + esc(a.pct.toFixed(1)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
+    }).join('');
+    var accList = accs.map(function (a) {
+      return '<li><span>' + esc(a.label) + '</span><b>' + esc(a.pct.toFixed(1)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
+    }).join('');
+    return ''
+      + '<section class="pf-sum" aria-label="포트폴리오 요약">'
+      +   '<div class="pf-sum-top">'
+      +     '<div class="pf-sum-main">'
+      +       '<p class="pf-sum-label">총 평가금액</p>'
+      +       '<p class="pf-sum-value">' + esc(won(S.value)) + '</p>'
+      +       '<p class="pf-sum-asof">' + esc(P.asOf || '') + '</p>'
+      +     '</div>'
+      +     '<span class="pf-sum-badge ' + sdir + '">' + (sdir === 'up' ? '▲' : (sdir === 'down' ? '▼' : '·')) + ' ' + esc(Math.abs(Number(S.returnPct) || 0).toFixed(2) + '%') + '</span>'
+      +   '</div>'
+      +   '<div class="pf-sum-rows">'
+      +     '<div class="pf-sum-row"><span>총 매입금액</span><b>' + esc(won(S.invested)) + '</b></div>'
+      +     '<div class="pf-sum-row"><span>총 평가손익</span><b class="' + sdir + '">' + esc(wonSign(S.pnl)) + '</b></div>'
+      +     '<div class="pf-sum-row"><span>순자산 <i>예수금 ' + esc(won(S.cash)) + ' 포함</i></span><b>' + esc(won(S.netAssets)) + '</b></div>'
+      +   '</div>'
+      +   '<div class="pf-alloc">'
+      +     '<p class="pf-alloc-title">자산 비중 <span>평가금액 기준</span></p>'
+      +     '<div class="pf-bar" role="img" aria-label="' + esc(alloc.map(function (a) { return a.label + ' ' + a.pct + '%'; }).join(', ')) + '">' + bar + '</div>'
+      +     '<ul class="pf-legend">' + legend + '</ul>'
+      +   '</div>'
+      +   '<div class="pf-acc-box">'
+      +     '<p class="pf-alloc-title">계좌별 <span>CMA 해외 · CMA 국내 · ISA</span></p>'
+      +     '<ul class="pf-acc-list">' + accList + '</ul>'
+      +   '</div>'
+      + '</section>';
+  }
+
+  function renderPortfolio() {
+    var P = DATA.portfolio || {};
+    var on = state.tab === 'portfolio';
+    var f = state.pf || 'all';
+    var list = pfHoldings();
+    var pills = PF_FILTERS.map(function (x) {
+      return '<button type="button" class="pf-pill' + (f === x.id ? ' on' : '') + '" data-pf="' + esc(x.id) + '"'
+        + ' aria-pressed="' + (f === x.id ? 'true' : 'false') + '">' + esc(x.label)
+        + ' <span class="pf-pill-n">' + pfCount(x.id) + '</span></button>';
+    }).join('');
+
+    var body = '';
+    if (f === 'acc') {
+      body = PF_ACC_ORDER.map(function (acc) {
+        var group = pfSort(list.filter(function (h) { return h.account === acc; }));
+        if (!group.length) return '';
+        var sum = group.reduce(function (a, h) { return a + (Number(h.value) || 0); }, 0);
+        return '<div class="pf-group" data-pf-group="' + esc(acc) + '">'
+          + '<p class="pf-group-head"><span>' + esc(PF_ACC[acc]) + '</span>'
+          + '<b>' + esc(manwon(sum)) + '</b><em>' + group.length + '종목</em></p>'
+          + '<div class="pf-cards">' + group.map(renderPfCard).join('') + '</div>'
+          + '</div>';
+      }).join('');
+    } else {
+      var shown = pfSort(list.filter(function (h) { return pfMatch(h, f); }));
+      body = shown.length
+        ? '<div class="pf-cards">' + shown.map(renderPfCard).join('') + '</div>'
+        : '<p class="pf-empty">이 조건에 맞는 종목이 없습니다.</p>';
+    }
+
+    return ''
+      + '<section class="panel' + (on ? ' on' : '') + '" id="panel-portfolio" role="tabpanel" aria-labelledby="tab-portfolio" data-panel="portfolio"'
+      +   (on ? '' : ' hidden') + '>'
+      +   '<div class="panel-head">'
+      +     '<h2 class="section-title">' + esc(P.headline || '내 종목 분석') + '</h2>'
+      +     '<p class="panel-sub">' + esc(P.lead || '') + '</p>'
+      +   '</div>'
+      +   renderPfSummary(P)
+      +   '<div class="pf-pills" role="group" aria-label="종목 걸러 보기">' + pills + '</div>'
+      +   '<p class="pf-note">종목 14개 · 계좌별 보유 줄 15개입니다. DB하이텍은 CMA 14주와 ISA 4주로 두 계좌에 나뉘어 카드가 2장이고, 금액은 모두 원화 환산 값입니다.</p>'
+      +   body
+      +   '<p class="pf-caution">⚠️ 잔고는 12/2 아침 화면을 그대로 옮긴 참고용입니다. 추세·전략은 공개 기사와 공시를 정리한 의견이며 투자 권유가 아닙니다. 매매 판단과 결과는 진아님 몫입니다.</p>'
+      + '</section>';
+  }
+
+  function setPortfolioFilter(id) {
+    if (!PF_FILTERS.some(function (x) { return x.id === id; })) return;
+    state.pf = id;
+    render();
+  }
+
+  /* ---------- 탭 2-B: 코스피 · 나스닥 분리 & 유사점 공부 ---------- */
   function renderMarketBox(m, cls) {
     if (!m) return '';
     return '<article class="cmp-card ' + cls + '">'
@@ -516,6 +707,7 @@
       + renderTabs()
       + '<main class="panels">'
       +   renderIssues()
+      +   renderPortfolio()
       +   renderCompare()
       +   renderOutlook()
       +   renderStrategies()
@@ -583,6 +775,12 @@
     if (tabBtn) {
       e.preventDefault();
       setTab(tabBtn.getAttribute('data-tab'), { hash: true });
+      return;
+    }
+    var pfBtn = t.closest('[data-pf]');
+    if (pfBtn) {
+      e.preventDefault();
+      setPortfolioFilter(pfBtn.getAttribute('data-pf'));
       return;
     }
     var cmpBtn = t.closest('[data-cmp]');
@@ -675,6 +873,7 @@
   /* 검증 스크립트가 쓸 수 있게 열어 둡니다 */
   G.__brief = {
     setTab: setTab,
+    setPortfolioFilter: setPortfolioFilter,
     setMealDay: setMealDay,
     todayMeal: todayMeal,
     render: render,

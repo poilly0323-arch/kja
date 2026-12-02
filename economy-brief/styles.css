@@ -1597,3 +1597,325 @@ body::before {
   cursor: pointer;
 }
 
+
+/* ───────── 내 종목 분석 ───────── */
+.pf-sum {
+  position: relative;
+  margin: 2px 0 14px;
+  padding: 16px 16px 14px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #12203a 0%, #1b2f50 62%, #24405f 100%);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(18, 32, 58, .18);
+  overflow: hidden;
+}
+
+.pf-sum::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -80px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 163, 90, .30), transparent 66%);
+  pointer-events: none;
+}
+
+.pf-sum-top {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-sum-label { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #c9d6ea; }
+.pf-sum-value {
+  margin: 3px 0 0;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.pf-sum-asof { margin: 6px 0 0; font-size: 10.5px; color: #9fb0c9; font-weight: 600; }
+
+.pf-sum-badge {
+  flex: none;
+  padding: 7px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+.pf-sum-badge.up { color: #ffb3b3; }
+.pf-sum-badge.down { color: #a9c8ff; }
+.pf-sum-badge.flat { color: #e6e2d6; }
+
+.pf-sum-rows {
+  position: relative;
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, .16);
+  display: grid;
+  gap: 6px;
+}
+.pf-sum-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pf-sum-row span { font-size: 12px; color: #c6d3e7; }
+.pf-sum-row span i { font-style: normal; font-size: 10.5px; color: #93a5bf; }
+.pf-sum-row b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pf-sum-row b.up { color: #ff9d9d; }
+.pf-sum-row b.down { color: #96bcff; }
+
+.pf-alloc { position: relative; margin-top: 14px; }
+.pf-alloc-title { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: #e7eefb; }
+.pf-alloc-title span { margin-left: 6px; font-size: 10.5px; font-weight: 600; color: #94a6c1; }
+
+.pf-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .12);
+}
+.pf-seg { display: block; height: 100%; }
+.pf-seg.us, .pf-dot.us { background: #7fa8ff; }
+.pf-seg.kr, .pf-dot.kr { background: #f0c46a; }
+.pf-seg.etf, .pf-dot.etf { background: #7fd3b6; }
+
+.pf-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.pf-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #d5e0f0;
+}
+.pf-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.pf-lg-label { flex: 1; min-width: 0; }
+.pf-legend b { font-variant-numeric: tabular-nums; font-weight: 800; color: #fff; }
+.pf-legend em { font-style: normal; font-size: 11px; color: #9fb0c9; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.pf-acc-box { margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, .16); }
+.pf-acc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pf-acc-list li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #c6d3e7; }
+.pf-acc-list li span { flex: 1; }
+.pf-acc-list b { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.pf-acc-list em { font-style: normal; font-size: 10.5px; color: #93a5bf; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 거르기 버튼 */
+.pf-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.pf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pf-pill.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pf-pill-n {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f0ece4;
+  color: #6b7688;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pf-pill.on .pf-pill-n { background: rgba(255, 255, 255, .22); color: #fff; }
+
+.pf-note { margin: 0 4px 12px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.pf-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.pf-caution {
+  margin: 14px 2px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdf8f5;
+  border: 1px solid #f0ded4;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #7a6558;
+}
+
+/* 종목 카드 */
+.pf-cards { display: grid; gap: 12px; }
+.pf-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 14px 13px;
+}
+
+.pf-top { display: flex; align-items: flex-start; gap: 9px; }
+.pf-flag { font-size: 19px; line-height: 1.2; flex: none; }
+.pf-title { flex: 1; min-width: 0; }
+.pf-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.pf-ticker {
+  margin-left: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8d97a6;
+  letter-spacing: 0;
+}
+.pf-meta { margin: 5px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pf-acc {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #eef2fb;
+  color: #35507f;
+}
+.pf-acc.cma-us { background: #eaf0fd; color: #2b4c9b; }
+.pf-acc.cma-kr { background: #eef6ee; color: #2c6b45; }
+.pf-acc.isa { background: #fbf1e2; color: #8a6220; }
+.pf-sector { font-size: 10.5px; color: var(--muted); }
+
+.pf-ret {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: #f3f4f6;
+  color: #6b7688;
+}
+.pf-ret.up { background: #fdeeee; color: var(--up); }
+.pf-ret.down { background: #eaf1fd; color: var(--down); }
+
+.pf-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  margin: 12px 0 0;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: #faf8f3;
+  border: 1px solid var(--line-soft);
+}
+.pf-num { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pf-num span { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.pf-num b {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-pnl {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.pf-pnl b { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pf-pnl.up b { color: var(--up); }
+.pf-pnl.down b { color: var(--down); }
+
+.pf-trend {
+  margin: 12px 0 0;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: #f8f9f6;
+  border: 1px solid #e6ece2;
+  display: grid;
+  gap: 9px;
+}
+.pf-line { margin: 0; font-size: 12.5px; line-height: 1.62; color: #3b4759; }
+.pf-line b {
+  display: inline-block;
+  margin-right: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5f6b7d;
+  letter-spacing: -0.01em;
+}
+.pf-ico { margin-right: 3px; font-size: 12px; }
+.pf-line.trend span { font-weight: 800; color: var(--navy); }
+.pf-line.strat {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px dashed #d9cba8;
+  color: #4a3f28;
+}
+.pf-line.strat b { color: #8a6f2f; }
+
+.pf-links {
+  margin-top: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pf-links-label { font-size: 10.5px; font-weight: 800; color: #8d97a6; }
+.pf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: 11px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.pf-link:hover { border-color: #c9d1de; color: var(--navy); }
+.pf-link-label {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.pf-link-arrow { color: #9aa5b5; font-size: 10px; flex: none; }
+
+/* 계좌별 묶음 */
+.pf-group { margin-bottom: 16px; }
+.pf-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 2px 8px;
+  font-size: 12.5px;
+  color: var(--navy);
+}
+.pf-group-head span { font-weight: 800; }
+.pf-group-head b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pf-group-head em { font-style: normal; font-size: 11px; color: var(--muted); margin-left: auto; }
+
+@media (min-width: 560px) {
+  .pf-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pf-sum-value { font-size: 30px; }
+}

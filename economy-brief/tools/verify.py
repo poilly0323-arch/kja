@@ -61,6 +61,9 @@ def collect_urls(data: dict) -> list[tuple[str, str]]:
     for st in data.get("strategies", []):
         for s in st.get("sources", []):
             out.append((f"전략 {st.get('name')}", s.get("url", "")))
+    for h in data.get("portfolio", {}).get("holdings", []):
+        for l in (h.get("trendAnalysis", {}) or {}).get("links", []):
+            out.append((f"종목 {h.get('name')}", l.get("url", "")))
     return out
 
 

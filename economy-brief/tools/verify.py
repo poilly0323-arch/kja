@@ -26,6 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = [
     "tools/dom-shim.js",
     "briefing_data.js",
+    "portfolio_data.js",
     "app.js",
     "tools/verify.js",
 ]
@@ -42,10 +43,16 @@ def run() -> tuple[bool, str]:
     return False, "(no report)"
 
 
+PORTFOLIO: dict = {}
+
+
 def load_data() -> dict:
     ctx = quickjs.Context()
     ctx.eval("var window = globalThis;")
     ctx.eval((ROOT / "briefing_data.js").read_text(encoding="utf-8"))
+    ctx.eval((ROOT / "portfolio_data.js").read_text(encoding="utf-8"))
+    global PORTFOLIO
+    PORTFOLIO = json.loads(ctx.eval("JSON.stringify({ portfolio: window.PORTFOLIO_DATA })"))
     return json.loads(ctx.eval("JSON.stringify(window.BRIEFING_DATA)"))
 
 
@@ -61,7 +68,8 @@ def collect_urls(data: dict) -> list[tuple[str, str]]:
     for st in data.get("strategies", []):
         for s in st.get("sources", []):
             out.append((f"전략 {st.get('name')}", s.get("url", "")))
-    for h in data.get("portfolio", {}).get("holdings", []):
+    pf = data.get("portfolio") or PORTFOLIO.get("portfolio", {})
+    for h in pf.get("holdings", []):
         for l in (h.get("trendAnalysis", {}) or {}).get("links", []):
             out.append((f"종목 {h.get('name')}", l.get("url", "")))
     return out
@@ -73,7 +81,7 @@ def check_files() -> list[str]:
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     if 'id="app"' not in index:
         problems.append("index.html 에 #app 이 없습니다")
-    for need in ("briefing_data.js", "app.js", "manifest.webmanifest", "styles.css"):
+    for need in ("briefing_data.js", "portfolio_data.js", "app.js", "manifest.webmanifest", "styles.css"):
         if need not in index:
             problems.append(f"index.html 에서 {need} 를 불러오지 않습니다")
     for m in re.finditer(r'(?:src|href)="(https?://[^"]+)"', index):

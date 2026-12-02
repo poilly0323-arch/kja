@@ -149,7 +149,9 @@
   ok(has(html(), 'class="meal open" id="meal-sun"'), '일요일 카드도 펼쳐집니다');
 
   /* ── 6. 내 종목 분석 ────────────────────────────────── */
-  var PF = (D && D.portfolio) || {};
+  ok(!(D && D.portfolio), '보유 종목은 브리핑 데이터(briefing_data.js) 밖에 따로 있습니다');
+  ok(!!G.PORTFOLIO_DATA && (G.PORTFOLIO_DATA.holdings || []).length === 15, 'portfolio_data.js 를 따로 읽었습니다');
+  var PF = (D && D.portfolio) || G.PORTFOLIO_DATA || {};
   var HS = PF.holdings || [];
   var PS = PF.summary || {};
   ok(!!PF && HS.length > 0, '포트폴리오 데이터가 있습니다');

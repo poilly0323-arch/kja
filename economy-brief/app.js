@@ -268,9 +268,13 @@
     return String(n) + '주';
   }
 
+  /* 보유 종목은 portfolio_data.js(window.PORTFOLIO_DATA)에 따로 있습니다.
+     브리핑 데이터에 portfolio 가 들어 있으면 그것을 먼저 씁니다. */
+  function pfData() {
+    return (DATA && DATA.portfolio) || G.PORTFOLIO_DATA || {};
+  }
   function pfHoldings() {
-    var P = DATA.portfolio || {};
-    return P.holdings || [];
+    return pfData().holdings || [];
   }
   function pfMatch(h, f) {
     if (f === 'us') return h.asset === 'us';
@@ -372,7 +376,7 @@
   }
 
   function renderPortfolio() {
-    var P = DATA.portfolio || {};
+    var P = pfData();
     var on = state.tab === 'portfolio';
     var f = state.pf || 'all';
     var list = pfHoldings();

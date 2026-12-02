@@ -75,6 +75,59 @@ def collect_urls(data: dict) -> list[tuple[str, str]]:
     return out
 
 
+def check_portfolio(pf: dict) -> list[str]:
+    """포트폴리오 숫자가 서로 맞는지 — 종목 카드·자산 비중·계좌 비중·요약."""
+    problems: list[str] = []
+    hs = pf.get("holdings") or []
+    s = pf.get("summary") or {}
+    if not hs:
+        return ["포트폴리오 보유 종목이 없습니다"]
+
+    value = sum(h.get("value", 0) for h in hs)
+    pnl = sum(h.get("pnl", 0) for h in hs)
+    if value != s.get("value"):
+        problems.append(f"보유 평가금액 합 {value:,} 이 요약 {s.get('value', 0):,} 과 다릅니다")
+    if pnl != s.get("pnl"):
+        problems.append(f"보유 손익 합 {pnl:,} 이 요약 {s.get('pnl', 0):,} 과 다릅니다")
+    if s.get("lineCount") != len(hs):
+        problems.append(f"lineCount {s.get('lineCount')} 가 보유 줄 {len(hs)} 과 다릅니다")
+    if s.get("count") != len({h.get("name") for h in hs}):
+        problems.append(f"count {s.get('count')} 가 종목 수 {len({h.get('name') for h in hs})} 와 다릅니다")
+
+    total = s.get("value") or 0
+    alloc = pf.get("allocation") or []
+    by_asset: dict[str, int] = {}
+    for h in hs:
+        by_asset[h.get("asset")] = by_asset.get(h.get("asset"), 0) + h.get("value", 0)
+    for a in alloc:
+        if a.get("value") != by_asset.get(a.get("id")):
+            problems.append(f"자산 비중 {a.get('label')} 금액 {a.get('value'):,} 이 카드 합 {by_asset.get(a.get('id'), 0):,} 과 다릅니다")
+        elif total and abs(a.get("pct", 0) - a["value"] / total * 100) >= 0.1:
+            problems.append(f"자산 비중 {a.get('label')} {a.get('pct')}% 가 금액 비율과 다릅니다")
+    if abs(sum(a.get("pct", 0) for a in alloc) - 100) >= 0.2:
+        problems.append("자산 비중 합이 100% 가 아닙니다")
+
+    accounts = pf.get("accounts") or []
+    ids = {a.get("id") for a in accounts}
+    used = {h.get("account") for h in hs}
+    if used - ids:
+        problems.append(f"계좌 비중에 없는 계좌의 종목이 있습니다: {', '.join(sorted(used - ids))}")
+    if sum(a.get("value", 0) for a in accounts) != total:
+        problems.append(f"계좌별 금액 합이 총 평가금액 {total:,} 과 다릅니다")
+    for a in accounts:
+        if total and abs(a.get("pct", 0) - a["value"] / total * 100) >= 0.1:
+            problems.append(f"계좌 비중 {a.get('label')} {a.get('pct')}% 가 금액 비율과 다릅니다")
+
+    for h in hs:
+        t = h.get("trendAnalysis") or {}
+        if not (t.get("trend") and t.get("news") and t.get("strategy")):
+            problems.append(f"{h.get('name')} 에 추세·뉴스·대응 전략이 빠졌습니다")
+        links = [l for l in (t.get("links") or []) if str(l.get("url", "")).startswith("https://")]
+        if len(links) < 2:
+            problems.append(f"{h.get('name')} 의 https 뉴스 링크가 2개 미만입니다")
+    return problems
+
+
 def check_files() -> list[str]:
     problems: list[str] = []
 
@@ -170,6 +223,17 @@ def main() -> int:
         print("  ✔ index.html · manifest · 아이콘 · sw.js 구성 정상")
 
     data = load_data()
+    pf = data.get("portfolio") or PORTFOLIO.get("portfolio", {})
+    print("\n[포트폴리오 점검]")
+    pf_problems = check_portfolio(pf)
+    if pf_problems:
+        for p in pf_problems:
+            print("  ✘ " + p)
+        problems.extend(pf_problems)
+    else:
+        hs = pf.get("holdings") or []
+        print(f"  ✔ 종목 {pf.get('summary', {}).get('count')}개 / 보유 줄 {len(hs)}개 · 자산 비율·계좌 비율·합계 일치")
+
     urls = collect_urls(data)
     bad = [u for _, u in urls if not u.startswith("https://")]
     print("\n[링크 점검]")

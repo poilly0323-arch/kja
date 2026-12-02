@@ -233,8 +233,8 @@
   }
 
   /* ---------- 탭 1-B: 내 종목 분석 ---------- */
-  var PF_ACC = { 'cma-us': 'CMA 해외', 'cma-kr': 'CMA 국내', 'isa': 'ISA 절세' };
-  var PF_ACC_ORDER = ['cma-us', 'cma-kr', 'isa'];
+  var PF_ACC = { 'cma-us': 'CMA 해외', 'cma-kr': 'CMA 국내', 'isa': 'ISA 절세', 'samsung': '삼성증권' };
+  var PF_ACC_ORDER = ['cma-us', 'cma-kr', 'isa', 'samsung'];
   var PF_FILTERS = [
     { id: 'all', label: '전체' },
     { id: 'us', label: '🇺🇸 미국주식' },
@@ -369,7 +369,7 @@
       +     '<ul class="pf-legend">' + legend + '</ul>'
       +   '</div>'
       +   '<div class="pf-acc-box">'
-      +     '<p class="pf-alloc-title">계좌별 <span>CMA 해외 · CMA 국내 · ISA</span></p>'
+      +     '<p class="pf-alloc-title">계좌별 <span>CMA 해외 · CMA 국내 · ISA · 삼성증권</span></p>'
       +     '<ul class="pf-acc-list">' + accList + '</ul>'
       +   '</div>'
       + '</section>';
@@ -414,7 +414,7 @@
       +   '</div>'
       +   renderPfSummary(P)
       +   '<div class="pf-pills" role="group" aria-label="종목 걸러 보기">' + pills + '</div>'
-      +   '<p class="pf-note">종목 14개 · 계좌별 보유 줄 15개입니다. DB하이텍은 CMA 14주와 ISA 4주로 두 계좌에 나뉘어 카드가 2장이고, 금액은 모두 원화 환산 값입니다.</p>'
+      +   '<p class="pf-note">종목 17개 · 계좌별 보유 줄 18개입니다. DB하이텍은 CMA 14주와 ISA 4주로 두 계좌에 나뉘어 카드가 2장이고, 금액은 모두 원화 환산 값입니다. 삼성증권 예수금은 스크린샷에 없어 순자산에 넣지 않았습니다.</p>'
       +   body
       +   '<p class="pf-caution">⚠️ 잔고는 12/2 아침 화면을 그대로 옮긴 참고용입니다. 추세·전략은 공개 기사와 공시를 정리한 의견이며 투자 권유가 아닙니다. 매매 판단과 결과는 진아님 몫입니다.</p>'
       + '</section>';

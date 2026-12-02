@@ -1793,6 +1793,7 @@ body::before {
 .pf-acc.cma-us { background: #eaf0fd; color: #2b4c9b; }
 .pf-acc.cma-kr { background: #eef6ee; color: #2c6b45; }
 .pf-acc.isa { background: #fbf1e2; color: #8a6220; }
+.pf-acc.samsung { background: #eef0ff; color: #3b3f8f; }
 .pf-sector { font-size: 10.5px; color: var(--muted); }
 
 .pf-ret {

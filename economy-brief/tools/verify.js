@@ -150,18 +150,21 @@
 
   /* ── 6. 내 종목 분석 ────────────────────────────────── */
   ok(!(D && D.portfolio), '보유 종목은 브리핑 데이터(briefing_data.js) 밖에 따로 있습니다');
-  ok(!!G.PORTFOLIO_DATA && (G.PORTFOLIO_DATA.holdings || []).length === 15, 'portfolio_data.js 를 따로 읽었습니다');
+  ok(!!G.PORTFOLIO_DATA && (G.PORTFOLIO_DATA.holdings || []).length === 18, 'portfolio_data.js 를 따로 읽었습니다');
   var PF = (D && D.portfolio) || G.PORTFOLIO_DATA || {};
   var HS = PF.holdings || [];
   var PS = PF.summary || {};
   ok(!!PF && HS.length > 0, '포트폴리오 데이터가 있습니다');
-  ok(HS.length === 15, '보유 카드가 15줄입니다 (' + HS.length + ')');
+  ok(HS.length === 18, '보유 카드가 18줄입니다 (' + HS.length + ')');
   var nm = {};
   HS.forEach(function (h) { nm[h.name] = 1; });
-  ok(Object.keys(nm).length === 14, '종목 수는 14개입니다 (DB하이텍 CMA·ISA 합산, ' + Object.keys(nm).length + ')');
-  ok(PS.invested === 35604263 && PS.value === 31658197 && PS.pnl === -4000867 && PS.returnPct === -11.23,
+  ok(Object.keys(nm).length === 17, '종목 수는 17개입니다 (DB하이텍 CMA·ISA 합산, ' + Object.keys(nm).length + ')');
+  ok(PS.invested === 42317093 && PS.value === 36897357 && PS.pnl === -5474537 && PS.returnPct === -12.94,
      '총매입·총평가·총손익·수익률이 잔고와 같습니다 (' + PS.value + ' / ' + PS.pnl + ')');
-  ok(PS.netAssets === 31967931, '순자산 31,967,931원이 들어 있습니다');
+  ok(PS.invested === 35604263 + 6712830 && PS.value === 31658197 + 5239160 && PS.pnl === -4000867 + -1473670,
+     '삼성증권 잔고(매입 6,712,830 · 평가 5,239,160 · 손익 -1,473,670)가 그대로 더해졌습니다');
+  ok(PS.count === 17 && PS.lineCount === 18, '머리말의 종목 17 · 보유 줄 18 이 요약과 맞습니다');
+  ok(PS.netAssets === 37207091, '순자산 37,207,091원이 들어 있습니다');
   var vSum = 0, pSum = 0;
   HS.forEach(function (h) { vSum += Number(h.value) || 0; pSum += Number(h.pnl) || 0; });
   ok(vSum === PS.value, '카드 평가금액 합이 총 평가금액과 같습니다 (' + vSum + ')');
@@ -169,11 +172,18 @@
   ok(HS.every(function (h) { return h.id && h.name && h.ticker && h.flag && h.account && h.sector; }), '모든 카드에 이름·티커·국기·계좌·업종이 있습니다');
   ok(HS.every(function (h) { return typeof h.qty === 'number' && typeof h.avgPrice === 'number' && typeof h.price === 'number'
       && typeof h.value === 'number' && typeof h.pnl === 'number' && typeof h.returnPct === 'number'; }), '수량·단가·현재가·평가·손익·수익률이 모두 숫자입니다');
-  ok(HS.every(function (h) { return ['cma-us', 'cma-kr', 'isa'].indexOf(h.account) !== -1; }), '계좌 구분이 cma-us/cma-kr/isa 중 하나입니다');
+  ok(HS.every(function (h) { return ['cma-us', 'cma-kr', 'isa', 'samsung'].indexOf(h.account) !== -1; }), '계좌 구분이 cma-us/cma-kr/isa/samsung 중 하나입니다');
   ok(HS.every(function (h) { return ['us', 'kr', 'etf'].indexOf(h.asset) !== -1; }), '자산 구분이 us/kr/etf 중 하나입니다');
   ok(HS.some(function (h) { return h.ticker === 'CME' && h.returnPct === 12.55; }), 'CME 20주 +12.55% 카드가 있습니다');
   ok(HS.some(function (h) { return h.name === 'DB하이텍' && h.qty === 14; }) && HS.some(function (h) { return h.name === 'DB하이텍' && h.qty === 4; }), 'DB하이텍이 CMA 14주·ISA 4주로 나뉘어 있습니다');
-  ok(HS.some(function (h) { return h.id === 'smartsolutions' && h.value === 0; }), '스마트솔루션즈는 0원 거래정지 카드로 들어 있습니다');
+  ok(HS.some(function (h) { return h.id === 'smartsolutions' && h.value === 0; }), '거래정지 종목은 0원 카드로 들어 있습니다');
+  var SAM = HS.filter(function (h) { return h.account === 'samsung'; });
+  ok(SAM.length === 3, '삼성증권은 3종목입니다 (' + SAM.length + ')');
+  ok(SAM.reduce(function (a, h) { return a + h.value; }, 0) === 5239160
+     && SAM.reduce(function (a, h) { return a + h.pnl; }, 0) === -1473670, '삼성증권 3종목 합계가 계좌 평가·손익과 같습니다');
+  ok(HS.some(function (h) { return h.id === 'kodex-ai-power' && h.ticker === '487230' && h.qty === 318 && h.returnPct === -13.72; }), 'KODEX 미국AI전력핵심인프라 318주 -13.72% 카드가 있습니다');
+  ok(HS.some(function (h) { return h.id === 'koreanair' && h.ticker === '003490' && h.qty === 10 && h.returnPct === -6.09; }), '대한항공 10주 -6.09% 카드가 있습니다');
+  ok(HS.some(function (h) { return h.id === 'kakao' && h.ticker === '035720' && h.qty === 6 && h.returnPct === -78.92; }), '카카오 6주 -78.92% 카드가 있습니다');
 
   var A = PF.allocation || [];
   ok(A.length === 3 && Math.abs(A.reduce(function (a, x) { return a + x.pct; }, 0) - 100) < 0.2,
@@ -182,7 +192,10 @@
   HS.forEach(function (h) { vByAsset[h.asset] += Number(h.value) || 0; });
   ok(A.every(function (x) { return Math.abs(x.value - vByAsset[x.id]) < 1 && Math.abs(x.pct - vByAsset[x.id] / PS.value * 100) < 0.1; }),
      '자산 비중이 카드 합계와 맞습니다');
-  ok((PF.accounts || []).length === 3, '계좌별 비중 3개(CMA 해외·CMA 국내·ISA)가 있습니다');
+  ok((PF.accounts || []).length === 4, '계좌별 비중 4개(CMA 해외·CMA 국내·ISA·삼성증권)가 있습니다');
+  ok((PF.accounts || []).some(function (a) { return a.id === 'samsung' && a.value === 5239160; }), '삼성증권 계좌 5,239,160원이 계좌별 비중에 있습니다');
+  ok(Math.abs((PF.accounts || []).reduce(function (a, x) { return a + x.value; }, 0) - PS.value) < 1, '계좌별 금액 합이 총 평가금액과 같습니다');
+  ok((PF.accounts || []).every(function (a) { return Math.abs(a.pct - a.value / PS.value * 100) < 0.1; }), '계좌별 비중이 금액과 맞습니다');
 
   ok(HS.every(function (h) {
     var t = h.trendAnalysis || {};
@@ -190,8 +203,8 @@
   }), '모든 종목에 추세·뉴스·대응 전략이 있습니다');
   ok(HS.every(function (h) {
     var t = h.trendAnalysis || {};
-    return (t.links || []).length >= 1 && t.links.every(function (l) { return isHttps(l.url) && l.label; });
-  }), '모든 종목에 https 뉴스 링크가 있습니다 (' + HS.reduce(function (a, h) { return a + h.trendAnalysis.links.length; }, 0) + '개)');
+    return (t.links || []).length >= 2 && t.links.every(function (l) { return isHttps(l.url) && l.label; });
+  }), '모든 종목에 https 뉴스 링크가 2개 이상 있습니다 (' + HS.reduce(function (a, h) { return a + h.trendAnalysis.links.length; }, 0) + '개)');
 
   ok(B.tabs[1] === 'portfolio', '내 종목 분석 탭이 주요 이슈 바로 다음(2번째)입니다 (' + B.tabs.join(',') + ')');
 
@@ -199,36 +212,40 @@
   var hp = html();
   ok(tab() === 'portfolio' && has(hp, 'class="panel on" id="panel-portfolio"'), '내 종목 분석 탭으로 전환됩니다');
   ok(has(hp, 'id="tab-portfolio"') && has(hp, '내 종목 분석'), '탭 이름이 내 종목 분석입니다');
-  ok(count(hp, /class="pf-card"/g) === 15, '처음에는 종목 카드 15장이 모두 그려집니다');
+  ok(count(hp, /class="pf-card"/g) === 18, '처음에는 종목 카드 18장이 모두 그려집니다');
   ok(count(hp, /class="pf-pill[ "]/g) === 7, '빠른 거르기 버튼이 7개입니다');
-  ok(has(hp, '총 평가금액') && has(hp, '31,658,197원') && has(hp, '11.23%') && has(hp, '▼'), '요약에 총 평가금액과 수익률이 보입니다');
-  ok(has(hp, '35,604,263원') && has(hp, '-4,000,867원') && has(hp, '31,967,931원'), '총매입·총손익·순자산이 보입니다');
+  ok(has(hp, '총 평가금액') && has(hp, '36,897,357원') && has(hp, '12.94%') && has(hp, '▼'), '요약에 총 평가금액과 수익률이 보입니다');
+  ok(has(hp, '42,317,093원') && has(hp, '-5,474,537원') && has(hp, '37,207,091원'), '총매입·총손익·순자산이 보입니다');
   ok(count(hp, /class="pf-seg/g) === 3 && count(hp, /class="pf-dot/g) === 3, '자산 비중 막대와 범례가 그려집니다');
-  ok(has(hp, 'CMA 해외') && has(hp, 'CMA 국내') && has(hp, 'ISA 절세'), '계좌 배지·계좌별 비중이 보입니다');
-  ok(count(hp, /class="pf-line trend"/g) === 15 && count(hp, /class="pf-line news"/g) === 15 && count(hp, /class="pf-line strat"/g) === 15,
+  ok(has(hp, 'CMA 해외') && has(hp, 'CMA 국내') && has(hp, 'ISA 절세') && has(hp, '삼성증권'), '계좌 배지·계좌별 비중이 보입니다');
+  ok(count(hp, /class="pf-line trend"/g) === 18 && count(hp, /class="pf-line news"/g) === 18 && count(hp, /class="pf-line strat"/g) === 18,
      '카드마다 추세·뉴스·전략 상자가 있습니다');
   ok(has(hp, '📈') && has(hp, '추세 진단') && has(hp, '📰') && has(hp, '최근 뉴스·테마') && has(hp, '💡') && has(hp, '진아님 대응 전략'), '추세·뉴스·전략 제목이 화면에 보입니다');
   ok(count(hp, /class="pf-link"/g) === HS.reduce(function (a, h) { return a + h.trendAnalysis.links.length; }, 0), '뉴스 원문 링크가 모두 걸려 있습니다');
-  ok(count(hp, /class="pf-ret up"/g) === 3 && count(hp, /class="pf-ret down"/g) === 11, '수익 3·손실 11 배지가 증시 관례대로 그려집니다');
+  ok(count(hp, /class="pf-ret up"/g) === 3 && count(hp, /class="pf-ret down"/g) === 14, '수익 3·손실 14 배지가 증시 관례대로 그려집니다');
 
   B.setPortfolioFilter('us');
   ok(count(html(), /class="pf-card"/g) === 4, '미국주식으로 거르면 4장입니다');
   B.setPortfolioFilter('kr');
   var hk = html();
-  ok(count(hk, /class="pf-card"/g) === 8, '국내주식으로 거르면 8장입니다');
-  ok(has(hk, '삼성전자') && has(hk, 'NAVER') && !has(hk, 'CME 그룹'), '국내주식 카드만 남습니다');
+  ok(count(hk, /class="pf-card"/g) === 10, '국내주식으로 거르면 10장입니다');
+  ok(has(hk, '삼성전자') && has(hk, 'NAVER') && has(hk, '대한항공') && has(hk, '카카오') && !has(hk, 'CME 그룹'), '국내주식 카드만 남습니다');
   B.setPortfolioFilter('etf');
-  ok(count(html(), /class="pf-card"/g) === 3, 'ETF로 거르면 3장입니다');
+  var he = html();
+  ok(count(he, /class="pf-card"/g) === 4, 'ETF로 거르면 4장입니다');
+  ok(has(he, 'KODEX 미국AI전력핵심인프라'), 'ETF 카드에 KODEX 미국AI전력핵심인프라가 들어 있습니다');
+  ok(has(he, 'TIGER 미국S&amp;P500'), 'ETF 카드에 TIGER 미국S&P500 이 남아 있습니다');
   B.setPortfolioFilter('gain');
   ok(count(html(), /class="pf-card"/g) === 3, '수익 종목으로 거르면 3장입니다');
   B.setPortfolioFilter('loss');
-  ok(count(html(), /class="pf-card"/g) === 11, '손실 종목으로 거르면 11장입니다');
+  ok(count(html(), /class="pf-card"/g) === 14, '손실 종목으로 거르면 14장입니다');
   B.setPortfolioFilter('acc');
   var ha = html();
-  ok(count(ha, /class="pf-group"/g) === 3 && count(ha, /class="pf-card"/g) === 15, '계좌별로 보면 3묶음에 15장입니다');
-  ok(has(ha, 'data-pf-group="isa"') && has(ha, 'data-pf-group="cma-us"'), 'CMA 해외·ISA 묶음이 따로 있습니다');
+  ok(count(ha, /class="pf-group"/g) === 4 && count(ha, /class="pf-card"/g) === 18, '계좌별로 보면 4묶음에 18장입니다');
+  ok(has(ha, 'data-pf-group="isa"') && has(ha, 'data-pf-group="cma-us"') && has(ha, 'data-pf-group="samsung"'), '삼성증권·CMA 해외·ISA 묶음이 따로 있습니다');
+  ok(has(ha, '삼성증권') && has(ha, '3종목'), '삼성증권 묶음에 3종목 표시가 있습니다');
   B.setPortfolioFilter('all');
-  ok(count(html(), /class="pf-card"/g) === 15, '전체로 돌아오면 15장입니다');
+  ok(count(html(), /class="pf-card"/g) === 18, '전체로 돌아오면 18장입니다');
   ok(B.state.pf === 'all', '거르기 상태가 all 로 돌아왔습니다');
 
   /* ── 7. 오류 없음 ────────────────────────────────── */

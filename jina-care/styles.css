@@ -1087,7 +1087,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 /* 좁은 화면: 메뉴 일곱 개가 한 줄에 들어가도록 */
 @media (max-width: 385px) {
   .jump { gap: 2px; }
-  .jump a { font-size: 11px; padding: 5px 6px; }
+  .jump a { font-size: 10.5px; padding: 5px 5px; }
 }
 @media (max-width: 430px) {
   .jump { gap: 3px; }

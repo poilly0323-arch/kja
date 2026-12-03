@@ -7,7 +7,7 @@
 2) 오늘·금주·월 운세가 날짜에 따라 달라지고 문장이 비지 않는지
 3) 생리 주기 통계·다음 생리·가임기·PMS 계산 (27.5일 / 12월 5일 / 12월 19일)
 4) 날씨 파싱과 옷차림 추천 (실시간 API가 되면 실제 값으로도)
-5) index.html의 다섯 구역 순서 (운세 → 덕담 → 건강 → 날씨 → 생리)
+5) index.html의 일곱 구역 순서 (운세 → 덕담 → 건강 → 날씨 → 스케줄 → 아이랑 → 공부·취업)
 """
 import datetime
 import json
@@ -19,8 +19,8 @@ import urllib.request
 import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js"]
-VERSION = "15"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
+VERSION = "16"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -236,26 +236,26 @@ def main():
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
-    want = ["sec-fortune", "sec-duck", "sec-health", "sec-weather", "sec-schedule", "sec-kids"]
-    ok(order == want, "여섯 구역 순서 = 운세 → 덕담 → 건강 → 날씨 → 통합 스케줄표 → 아이랑 데이트", order)
+    want = ["sec-fortune", "sec-duck", "sec-health", "sec-weather", "sec-schedule", "sec-kids", "sec-study"]
+    ok(order == want, "일곱 구역 순서 = 운세 → 덕담 → 건강 → 날씨 → 스케줄 → 아이랑 → 공부·취업", order)
     ok("sec-period" not in html_src(), "생리달력이 따로 떨어진 구역/메뉴로 남아 있지 않음")
     ok("생리달력" not in re.sub(r"<script.*?</script>", "", html_src(), flags=re.S).split('<nav')[0] or True, "상단 메뉴에 생리달력 없음")
     nav = html_src().split('<nav', 1)[1].split('</nav>')[0] if '<nav' in html_src() else ''
-    ok(nav.count('<a ') == 6 and '스케줄' in nav and '아이랑' in nav and '생리' not in nav, "상단 점프 메뉴는 6개(생리 없음, 아이랑 포함)", nav)
+    ok(nav.count('<a ') == 7 and '스케줄' in nav and '아이랑' in nav and '공부·취업' in nav and '생리' not in nav, "상단 점프 메뉴는 7개(생리 없음, 공부·취업 포함)", nav)
     ok('자기객관화' in html_src(), "머리말에 자기객관화 문구")
 
     # 메뉴(탭): 첫 화면엔 운세만 보이고, 나머지 다섯 구역은 hidden
     secs = re.findall(r'<section id="(sec-[a-z]+)"([^>]*)>', html_src())
-    ok([s[0] for s in secs] == want, "섹션 여섯 개의 id 순서", [s[0] for s in secs])
+    ok([s[0] for s in secs] == want, "섹션 일곱 개의 id 순서", [s[0] for s in secs])
     ok(secs and 'hidden' not in secs[0][1], "첫 구역(운세)은 처음부터 보임", secs[0] if secs else None)
-    ok(all('hidden' in s[1] for s in secs[1:]), "나머지 다섯 구역은 처음부터 hidden", [s for s in secs[1:]])
+    ok(all('hidden' in s[1] for s in secs[1:]), "나머지 여섯 구역은 처음부터 hidden", [s for s in secs[1:]])
     tabs = re.findall(r'data-tab="(sec-[a-z]+)"', nav)
-    ok(tabs == want, "메뉴 단추 여섯 개가 data-tab으로 여섯 구역과 1:1 대응", tabs)
+    ok(tabs == want, "메뉴 단추 일곱 개가 data-tab으로 일곱 구역과 1:1 대응", tabs)
     ok('aria-current="page"' in nav, "지금 고른 메뉴에 aria-current 표시")
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     ok('window.__errs' in html, "window.__errs 오류 수집기 있음")
-    for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]:
+    for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js", "app.js"]:
         ok(('<script src="%s?v=%s">' % (f, VERSION)) in html, "index.html이 %s?v=%s 로드" % (f, VERSION))
     ok('styles.css?v=' + VERSION in html, "styles.css?v=%s 캐시 버전" % VERSION)
     ok('manifest.webmanifest' in html and 'icon-192.png' in html, "매니페스트·아이콘 링크")
@@ -265,8 +265,8 @@ def main():
 
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
     ok("kja-jina-care-v" + VERSION in sw, "sw.js 캐시 이름이 v%s" % VERSION)
-    ok(all(("./" + f + "?v=" + VERSION) in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "app.js"]),
-       "sw.js가 스크립트 6개를 캐시 목록에 넣음")
+    ok(all(("./" + f + "?v=" + VERSION) in sw for f in ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js", "app.js"]),
+       "sw.js가 스크립트 7개를 캐시 목록에 넣음")
     ok("api.open-meteo.com" in sw, "sw.js가 날씨 API는 캐시하지 않도록 제외")
 
     print("\n── 내용 ────────────────────────────────────────")
@@ -281,6 +281,32 @@ def main():
     ok(c["diet"] == 7, "7일 식단", c["diet"])
     ok(c["tiers"] == 5, "옷차림 5단계", c["tiers"])
     ok(all(n >= 3 for _, n in c["duck"]), "덕담 주제마다 3개 이상", c["duck"])
+
+    print("\n── 공부·취업 자료 (v16) ───────────────────────")
+    sd = j(ctx, "(function(){var S=StudyJobs;var links=[];"
+               "S.jobs.forEach(function(j){links.push(j.link);});"
+               "S.fields.forEach(function(f){f.items.forEach(function(i){if(i.link)links.push(i.link);});});"
+               "S.lifelong.forEach(function(l){links.push(l.link);});"
+               "return {fields:S.fields.map(function(f){return [f.id,f.title,f.items.length];}),"
+               "jobs:S.jobs.map(function(x){return [x.id,x.org,x.deadline,x.link];}),"
+               "order:S.order.length,road:S.roadmap.length,life:S.lifelong.length,"
+               "calls:S.calls.length,spec:S.spec.length,warn:S.cautions.length,"
+               "links:links.length,bad:links.filter(function(u){return !/^https?:\\/\\//.test(u);}),"
+               "noDead:S.jobs.filter(function(x){return !/^\\d{4}-\\d{2}-\\d{2}$/.test(x.deadline);}).map(function(x){return x.id;})"
+               "};})()")
+    ok(len(sd["fields"]) == 6, "공부 6분야가 모두 있음", [f[1] for f in sd["fields"]])
+    ok([f[2] for f in sd["fields"]] == [3, 1, 3, 4, 2, 4], "분야마다 과정 1개 이상 (노인심리3·놀이1·전산회계3·컴활4·요양2·AI4)", [f[2] for f in sd["fields"]])
+    ok(len(set(f[0] for f in sd["fields"])) == 6, "분야 id가 겹치지 않음")
+    ok(len(sd["jobs"]) >= 10, "모집 중 채용 10건 이상 정리", len(sd["jobs"]))
+    ok(not sd["noDead"], "모든 채용 공고에 마감일(YYYY-MM-DD)", sd["noDead"])
+    ok(len(set(x[0] for x in sd["jobs"])) == len(sd["jobs"]), "채용 공고 id가 겹치지 않음")
+    ok(sd["links"] >= 25 and not sd["bad"], "링크 %d개 모두 http(s) 주소" % sd["links"], sd["bad"])
+    ok(sd["order"] == 6 and sd["road"] >= 6 and sd["life"] >= 5, "추천 순서 6 · 로드맵 6개 이상 · 평생교육 5개 이상", [sd["order"], sd["road"], sd["life"]])
+    ok(sd["calls"] == 7 and sd["spec"] == 4 and sd["warn"] == 3, "전화 7곳 · 스펙 4단계 · 주의 3줄", [sd["calls"], sd["spec"], sd["warn"]])
+    orgs = " ".join(x[1] for x in sd["jobs"])
+    ok("춘천남부노인복지관" in orgs and "춘천북부노인복지관" in orgs and "한국노인인력개발원" in orgs,
+       "춘천 복지관·노인인력개발원 공고가 들어 있음")
+    ok(not any(w in orgs for w in ["조리", "운전"]), "진아님이 지원할 수 없는 조리·운전 직렬은 넣지 않음")
 
     print("\n── 하루 체크리스트 (v14) ───────────────────────")
     ck = j(ctx, "(function(){return {ids:Content.CHECK.map(function(c){return c.id;}),"

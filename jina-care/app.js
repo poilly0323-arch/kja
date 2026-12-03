@@ -1,15 +1,17 @@
 /* app.js — 화면 그리기와 저장(localStorage)
-   5개 구역: 오늘의 운세 → 오늘의 덕담 → 오늘의 건강관리 → 오늘의 날씨 & 옷차림 → 통합 스케줄표 */
+   7개 구역: 오늘의 운세 → 오늘의 덕담 → 오늘의 건강관리 → 오늘의 날씨 & 옷차림 → 통합 스케줄표
+            → 아이랑 데이트 → 공부·취업 */
 (function () {
   'use strict';
 
   var S = window.Saju, C = window.Content, F = window.Fortune, P = window.Period, W = window.Weather;
+  var SD = window.StudyJobs || { fields: [], jobs: [], roadmap: [], lifelong: [], order: [], spec: [], cautions: [], calls: [], jobsNote: '' };
   var KEY = 'jinacare.v1';
   var NATAL = S.pillarsAt(1986, 3, 23, 9, 0, { correctMin: 30 });  /* 한국 표준시 → 진태양시 08:30, 辰時 */
   var TODAY = F.isoOf(new Date());
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var SHIFTS = ['주', '야', '휴', '일'];
-  var TABS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids'];
+  var TABS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids', 'sec-study'];
   var REMIND = [['', '알림 없음'], ['0', '정시'], ['10', '10분 전'], ['30', '30분 전'], ['60', '1시간 전'], ['prev21', '전날 21:00']];
 
   var state = {
@@ -18,6 +20,7 @@
     stId: 'neck', form: { start: '', end: '' },
     schedFilter: 'all', selDate: TODAY, scY: null, scM: null, editing: null,
     kidsFilter: 'all',
+    studyView: 'jobs',
     quoteIdx: null,
     periodOpen: false,
     form2: { type: 'me', date: TODAY, title: '', shift: '', time: '', note: '', remind: '30' },
@@ -1498,6 +1501,175 @@
     }
   }
 
+  /* ══ 7. 공부·취업 ══════════════════════════════════ */
+  function studyJobsList() { return (SD.jobs || []).slice(); }
+  function ddayOf(iso) {
+    if (!iso) return 9999;
+    var n = P.diffDays(TODAY, iso);
+    return isNaN(n) ? 9999 : n;
+  }
+  function ddayChip(iso) {
+    var n = ddayOf(iso);
+    if (n < 0) return '<span class="chip line dj off">마감</span>';
+    if (n === 0) return '<span class="chip rose dj now">오늘 마감</span>';
+    return '<span class="chip ' + (n <= 3 ? 'rose' : 'gold') + ' dj">D-' + n + '</span>';
+  }
+  function byDeadline(a, b) {
+    var da = ddayOf(a.deadline), db = ddayOf(b.deadline);
+    var oa = da < 0 ? 1 : 0, ob = db < 0 ? 1 : 0;
+    if (oa !== ob) return oa - ob;
+    if (da !== db) return da - db;
+    return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
+  }
+
+  function renderStudy() {
+    var open = studyJobsList().filter(function (j) { return ddayOf(j.deadline) >= 0; }).sort(byDeadline);
+    var next = open[0];
+    var html = head(7, '공부·취업', '공부 6분야 · 모집 중 채용 · 2027 로드맵');
+    html += '<div class="card sj-sum">' +
+      '<div class="sj-num"><b>' + open.length + '</b><span>모집 중<br>채용</span></div>' +
+      '<div class="sj-next">' +
+        (next
+          ? '<span class="tiny muted">가장 급한 마감</span>' +
+            '<b>' + esc(next.org) + ' · ' + esc(next.title) + '</b>' +
+            '<span class="tiny">' + esc(P.pretty(next.deadline)) + (next.time ? ' ' + esc(next.time) : '') + '</span>'
+          : '<b>지금은 접수 중인 공고가 없습니다</b><span class="tiny">새 공고가 뜨면 다시 정리할게요</span>') +
+      '</div>' +
+      '<div class="sj-next-chip">' + (next ? ddayChip(next.deadline) : '') + '</div>' +
+    '</div>';
+    html += '<p class="tiny muted sj-updated">' + esc(SD.updated || '') + ' 조사 · 금액·마감은 공고 원문 기준입니다. 신청 전 링크에서 꼭 다시 확인하세요.</p>';
+
+    html += '<div class="seg sj-seg" role="tablist">' +
+      [['fields', '📖 공부 6분야'], ['jobs', '💼 모집 중 채용'], ['roadmap', '🏢 2027 로드맵']].map(function (x) {
+        return '<button data-act="study-view" data-v="' + x[0] + '" aria-pressed="' + (state.studyView === x[0]) + '">' + x[1] + '</button>';
+      }).join('') + '</div>';
+
+    html += state.studyView === 'fields' ? studyFieldsHtml()
+      : state.studyView === 'roadmap' ? studyRoadmapHtml()
+      : studyJobsHtml();
+    $('#sec-study').innerHTML = html;
+  }
+
+  /* ── 공부 6분야 ── */
+  function studyFieldsHtml() {
+    var h = '<div class="card sj-order">' +
+      '<div class="sj-sub-h">지금 시작하는 순서 <span class="tiny muted">0원부터</span></div>' +
+      '<ol class="ord-list">' + (SD.order || []).map(function (o) {
+        return '<li><b>' + esc(o[0]) + '</b><span>' + esc(o[1]) + '</span></li>';
+      }).join('') + '</ol></div>';
+
+    h += (SD.fields || []).map(function (f) {
+      return '<article class="st-card">' +
+        '<div class="st-head"><span class="st-emoji" aria-hidden="true">' + esc(f.emoji) + '</span>' +
+        '<h4>' + esc(f.title) + '</h4>' +
+        (f.tag ? '<span class="chip line st-tag">' + esc(f.tag) + '</span>' : '') + '</div>' +
+        '<ul class="st-items">' + (f.items || []).map(function (it) {
+          return '<li>' +
+            '<div class="st-src">' + esc(it.src) + '</div>' +
+            '<div class="st-name">' + (it.link
+              ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener noreferrer">' + esc(it.name) + ' ↗</a>'
+              : esc(it.name)) + '</div>' +
+            '<div class="st-meta">' + esc(it.meta) + '</div>' +
+            (it.note ? '<div class="st-note">' + esc(it.note) + '</div>' : '') +
+          '</li>';
+        }).join('') + '</ul>' +
+        (f.local ? '<p class="st-local"><b>춘천</b> ' + esc(f.local) + '</p>' : '') +
+        (f.caution ? '<p class="st-caution">⚠ ' + esc(f.caution) + '</p>' : '') +
+      '</article>';
+    }).join('');
+
+    h += '<div class="sj-sub-h">🎓 2027 평생교육 접수 일정</div>';
+    h += '<ol class="tl">' + (SD.lifelong || []).map(function (r) {
+      return '<li><div class="tl-when">' + esc(r.when) + '</div><div class="tl-body">' +
+        '<b>' + (r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.name) + '</a>' : esc(r.name)) + '</b>' +
+        '<p>' + esc(r.detail) + '</p></div></li>';
+    }).join('') + '</ol>';
+
+    h += '<details class="card sj-more"><summary>📞 전화로 확인할 것 ' + (SD.calls || []).length + '곳</summary>' +
+      '<ul class="call-list">' + (SD.calls || []).map(function (c) {
+        return '<li><b>' + esc(c[0]) + '</b>' +
+          '<a href="tel:' + esc(String(c[1]).replace(/[^0-9]/g, '')) + '">' + esc(c[1]) + '</a>' +
+          '<span>' + esc(c[2]) + '</span></li>';
+      }).join('') + '</ul></details>';
+    return h;
+  }
+
+  /* ── 모집 중 채용 ── */
+  function jobCard(j) {
+    var n = ddayOf(j.deadline);
+    var h = '<article class="job-card' + (n < 0 ? ' off' : '') + (n >= 0 && n <= 1 ? ' urgent' : '') + '">' +
+      '<div class="job-top"><span class="chip">' + esc(j.employ) + '</span>' +
+      (n >= 0 && n <= 1 ? '<span class="chip rose">급해요</span>' : '') + ddayChip(j.deadline) + '</div>' +
+      '<h4><a href="' + esc(j.link) + '" target="_blank" rel="noopener noreferrer">' + esc(j.title) + ' ↗</a></h4>' +
+      '<p class="job-org">' + esc(j.org) + ' · ' + esc(j.place) + '</p>' +
+      '<dl class="kd-kv">' +
+        '<dt>마감</dt><dd>' + esc(P.pretty(j.deadline)) + (j.time ? ' ' + esc(j.time) : '') + '</dd>' +
+        '<dt>보수</dt><dd>' + esc(j.pay) + '</dd>' +
+        '<dt>자격</dt><dd>' + esc(j.qual) + '</dd>' +
+        (j.sel ? '<dt>전형</dt><dd>' + esc(j.sel) + '</dd>' : '') +
+      '</dl>' +
+      (j.note ? '<p class="kd-note">' + esc(j.note) + '</p>' : '') +
+      '<div class="kd-actions">' +
+        '<a class="btn small ghost" href="' + esc(j.link) + '" target="_blank" rel="noopener noreferrer">공고 열기 ↗</a>' +
+        (n >= 0 ? '<button class="btn small" data-act="job-add" data-id="' + esc(j.id) + '">📅 마감 담기</button>' : '') +
+      '</div></article>';
+    return h;
+  }
+  function studyJobsHtml() {
+    var all = studyJobsList().sort(byDeadline);
+    var open = all.filter(function (j) { return ddayOf(j.deadline) >= 0; });
+    var past = all.filter(function (j) { return ddayOf(j.deadline) < 0; });
+    var h = '';
+    if (!open.length) h += '<p class="tiny muted sj-empty">접수 중인 공고가 없습니다. 아래 지난 공고는 기록으로 남겨 둡니다.</p>';
+    h += open.map(jobCard).join('');
+    h += '<p class="tiny muted sj-jobsnote">' + esc(SD.jobsNote || '') + '</p>';
+    if (past.length) {
+      h += '<details class="sj-past"><summary>지난 공고 ' + past.length + '건 보기</summary>' + past.map(jobCard).join('') + '</details>';
+    }
+    return h;
+  }
+
+  /* ── 2027 공단 로드맵 ── */
+  function studyRoadmapHtml() {
+    var h = '<div class="card sj-spec"><div class="sj-sub-h">스펙 준비 순서 <span class="tiny muted">공고 요강 기준</span></div>' +
+      '<ol class="spec-list">' + (SD.spec || []).map(function (s) {
+        return '<li><b>' + esc(s[0]) + '</b><span><strong>' + esc(s[1]) + '</strong> ' + esc(s[2]) + '</span></li>';
+      }).join('') + '</ol></div>';
+
+    h += '<ol class="tl road">' + (SD.roadmap || []).map(function (r) {
+      return '<li><div class="tl-when">' + esc(r.when) + '</div><div class="tl-body">' +
+        (r.key ? '<span class="chip rose tl-key">' + esc(r.key) + '</span>' : '') +
+        '<b>' + esc(r.org) + '</b><span class="tl-post">' + esc(r.post) + '</span>' +
+        '<p>' + esc(r.detail) + '</p>' +
+        (r.fit ? '<p class="tl-fit">✔ ' + esc(r.fit) + '</p>' : '') +
+        (r.odds ? '<p class="tl-odds">' + esc(r.odds) + '</p>' : '') +
+      '</div></li>';
+    }).join('') + '</ol>';
+
+    h += '<div class="card sj-warn"><b>지원 전에 꼭 볼 것</b><ul>' +
+      (SD.cautions || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>';
+    return h;
+  }
+
+  function jobAdd(id) {
+    var j = studyJobsList().filter(function (x) { return x.id === id; })[0];
+    if (!j) return;
+    var title = '📌 ' + j.org + ' 마감';
+    var already = eventsAll().filter(function (e) { return e.title === title && e.date === j.deadline; })[0];
+    if (already) { toast('이미 스케줄표에 담겨 있어요'); return; }
+    eventsAll().push({
+      id: 'j' + Date.now() + Math.floor(Math.random() * 1000),
+      date: j.deadline, type: 'me', title: title, shift: '', time: j.time || '',
+      note: j.title + ' · ' + j.link, remind: 'prev21', done: false
+    });
+    save();
+    var p = F.parseISO(j.deadline);
+    state.selDate = j.deadline;
+    state.scY = p.y; state.scM = p.m;
+    renderSchedule(); renderReminders();
+    toast('통합 스케줄표에 담았습니다 · ' + P.short(j.deadline) + ' 마감');
+  }
+
   /* ── 이벤트 ── */
   function onCheck(id) {
     var item = C.CHECK.filter(function (c) { return c.id === id; })[0];
@@ -1688,6 +1860,11 @@
       renderKids();
     } else if (act === 'kd-add') {
       kidsAdd(t.getAttribute('data-id'));
+    } else if (act === 'study-view') {
+      state.studyView = t.getAttribute('data-v');
+      renderStudy();
+    } else if (act === 'job-add') {
+      jobAdd(t.getAttribute('data-id'));
     } else if (act === 'cycle-toggle') {
       var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
       cy.on = !cy.on;
@@ -1881,6 +2058,7 @@
     renderWeather();
     renderSchedule();
     renderKids();
+    renderStudy();
     renderReminders();
     showTab(hashTab(), { scroll: false, url: false });
     if (window.addEventListener) {
@@ -1902,9 +2080,10 @@
     paintHumor: paintHumor, humorInner: humorInner, saveMuscleCopy: saveMuscleCopy,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
     pickFood: pickFood, mealFitNow: mealFitNow, mealSum: mealSum, mealsOf: mealsOf,
+    renderStudy: renderStudy, jobAdd: jobAdd, ddayOf: ddayOf,
     rerender: function () {
       renderTop(); renderFortune(); renderDuck(); renderHealth();
-      renderWeather(); renderSchedule(); renderKids(); renderReminders();
+      renderWeather(); renderSchedule(); renderKids(); renderStudy(); renderReminders();
     }
   };
 

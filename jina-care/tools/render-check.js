@@ -23,7 +23,7 @@
   var T = app.today;
 
   /* ── 메뉴(탭) 전환 ── */
-  var TAB_IDS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids'];
+  var TAB_IDS = ['sec-fortune', 'sec-duck', 'sec-health', 'sec-weather', 'sec-schedule', 'sec-kids', 'sec-study'];
   var navEls = TAB_IDS.map(function (id) { var e = shim.makeEl('a'); e.setAttribute('data-tab', id); return e; });
   shim.setList('.jump a', navEls);
   function navOn() { return navEls.map(function (e) { return e.classList.contains('on') ? 1 : 0; }).join(''); }
@@ -34,11 +34,11 @@
   app.showTab('sec-fortune', { scroll: false, url: false });
   ok(app.state.tab === 'sec-fortune' && app.normTab('') === 'sec-fortune' && app.normTab('#sec-nope') === 'sec-fortune',
      '처음 화면의 기본 메뉴는 오늘의 운세 (모르는 주소는 운세로)', [app.state.tab, app.normTab(''), app.normTab('#sec-nope')]);
-  ok(shownTabs().join(',') === 'sec-fortune', '처음엔 운세만 보이고 나머지 다섯 구역은 숨김', shownTabs());
+  ok(shownTabs().join(',') === 'sec-fortune', '처음엔 운세만 보이고 나머지 여섯 구역은 숨김', shownTabs());
   ok(navOn() === wantOn(0), '메뉴에서 운세 단추만 켜짐', navOn());
   ok(navEls[0].getAttribute('aria-current') === 'page' && navEls[1].getAttribute('aria-current') === null,
      '고른 메뉴에만 aria-current="page"', navEls[0].getAttribute('aria-current'));
-  ok(app.normTab('#sec-duck') === 'sec-duck' && app.normTab('sec-kids') === 'sec-kids', '주소의 해시로도 그 메뉴를 연다');
+  ok(app.normTab('#sec-duck') === 'sec-duck' && app.normTab('sec-kids') === 'sec-kids' && app.normTab('#sec-study') === 'sec-study', '주소의 해시로도 그 메뉴를 연다');
 
   var badTab = [], route = [];
   TAB_IDS.forEach(function (id, i) {
@@ -49,7 +49,7 @@
     route.push(id.replace('sec-', '') + (vis[0] === id ? '✓' : '✗'));
   });
   ok(badTab.length === 0, '메뉴 단추를 누르면 그 구역만 보이고 단추 표시도 따라감', badTab.join(' '));
-  ok(route.length === 6, '여섯 메뉴를 차례로 돌아 봄: ' + route.join(' '), route.join(' '));
+  ok(route.length === 7, '일곱 메뉴를 차례로 돌아 봄: ' + route.join(' '), route.join(' '));
 
   /* 아이랑에서 날짜 없는 행사를 담으면 스케줄 메뉴로 넘어감 */
   shim.click('kd-add', { 'data-id': 'cc-craft' });
@@ -64,12 +64,14 @@
   /* ── 첫 화면 ── */
   ok(Array.isArray(window.__errs) && window.__errs.length === 0, 'window.__errs === [] (그리는 중 오류 없음)', window.__errs);
 
-  var order = ['#sec-fortune', '#sec-duck', '#sec-health', '#sec-weather', '#sec-schedule', '#sec-kids'];
+  var order = ['#sec-fortune', '#sec-duck', '#sec-health', '#sec-weather', '#sec-schedule', '#sec-kids', '#sec-study'];
   var orderOk = order.every(function (s) { return html(s).length > 100; });
-  ok(orderOk, '여섯 구역이 모두 내용으로 그려짐', order.map(function (s) { return s + ':' + html(s).length; }).join(' '));
+  ok(orderOk, '일곱 구역이 모두 내용으로 그려짐', order.map(function (s) { return s + ':' + html(s).length; }).join(' '));
 
   ok(text(html('#sec-fortune')).indexOf('오늘의 운세') >= 0, '1) 운세 구역: 오늘의 운세');
-  ok(text(html('#sec-fortune')).indexOf('戊申') >= 0, '1) 운세 구역: 오늘 일진 戊申');
+  var tp = window.Fortune.parseISO(T);
+  var tdp = window.Saju.dayPillar(tp.y, tp.m, tp.d);
+  ok(text(html('#sec-fortune')).indexOf(tdp.text) >= 0, '1) 운세 구역: 오늘 일진 ' + tdp.text);
   ok(text(html('#sec-fortune')).indexOf('내 사주 명식 보기') >= 0, '1) 운세 구역: 내 사주 명식 보기 버튼이 있음');
   ok(html('#sec-fortune').indexOf('f-rel') < 0, '1) 운세(오늘) 카드에서 관계 한 줄 상자(f-rel)를 지움');
   ok(text(html('#sec-fortune')).indexOf('1986.3.23') < 0, '1) 운세 구역: 기본 화면에서는 사주 명식이 숨겨져 있음');
@@ -218,7 +220,8 @@
   ok(cal.indexOf('👩 개인 일정') >= 0 && cal.indexOf('🧑 신랑 근무') >= 0, '스케줄: 개인/신랑 필터 칩');
   ok(html('#sec-schedule').indexOf('class="evt"') >= 0, '스케줄: 개인 일정 이름이 달력 칸에 표시');
   ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
-  ok(cal.indexOf('D-5') >= 0, '스케줄: D-5 카운트');
+  var expD = window.Period.analyze(app.store().period.records, T).dDay;
+  ok(cal.indexOf('D-' + expD) >= 0, '스케줄: 생리 D-' + expD + ' 카운트');
   ok(cal.indexOf('12/14') >= 0 && cal.indexOf('12/19') >= 0, '스케줄: 가임기·배란 요약');
 
   shim.click('scal', { 'data-v': '1' });   /* 12월로 */
@@ -512,6 +515,41 @@
      '10분 멈춤의 느낌도 함께 저장됨', parsed.pause && parsed.pause[T] && parsed.pause[T].feeling);
   ok(parsed.steps && parsed.steps[T] === 6400, '오늘 걸음수도 localStorage에 남음', parsed.steps && parsed.steps[T]);
   ok(parsed.checks && parsed.checks[T] && parsed.checks[T].indexOf('steps') >= 0, '걸음수 체크도 함께 저장됨', parsed.checks && parsed.checks[T]);
+
+  /* ── 📚 공부·취업 (v16) ── */
+  shim.clickTab('sec-study');
+  var sjTxt = text(html('#sec-study'));
+  ok(app.state.tab === 'sec-study' && sjTxt.indexOf('공부·취업') >= 0, '7) 공부·취업 구역이 열림', app.state.tab);
+  ok((html('#sec-study').match(/data-act="study-view"/g) || []).length === 3, '공부·취업: 세 갈래(공부/채용/로드맵) 단추');
+  ok(app.state.studyView === 'jobs', '공부·취업 기본 화면은 "모집 중 채용"', app.state.studyView);
+  ok(sjTxt.indexOf('가장 급한 마감') >= 0 && /D-\d|오늘 마감/.test(sjTxt), '요약 줄에 가장 급한 마감 D-day', sjTxt.slice(0, 90));
+  ok(sjTxt.indexOf('한국노인인력개발원') >= 0 && sjTxt.indexOf('춘천남부노인복지관') >= 0, '채용 목록에 실제 공고가 보임');
+  ok(html('#sec-study').indexOf('D-') >= 0 && html('#sec-study').indexOf('https://') >= 0, '공고마다 D-day와 원문 링크');
+  ok(sjTxt.indexOf('긴급') < 0 && sjTxt.indexOf('undefined') < 0, '공부·취업 화면에 빈값 없음');
+
+  shim.click('study-view', { 'data-v': 'fields' });
+  var sfTxt = text(html('#sec-study'));
+  ok(sfTxt.indexOf('노인심리상담') >= 0 && sfTxt.indexOf('요양보호사') >= 0 && sfTxt.indexOf('2027 평생교육') >= 0,
+     '공부 6분야 + 2027 평생교육 접수 일정', sfTxt.slice(0, 80));
+  ok(html('#sec-study').indexOf('tel:0332516091') >= 0, '전화로 확인할 곳에 바로 걸기(tel:) 링크');
+  ok(html('#sec-study').indexOf('K-MOOC') >= 0 && sfTxt.indexOf('무료') >= 0, '무료 과정·금액이 그대로 보임');
+
+  shim.click('study-view', { 'data-v': 'roadmap' });
+  var srmTxt = text(html('#sec-study'));
+  ok(srmTxt.indexOf('국민건강보험공단') >= 0 && srmTxt.indexOf('근로복지공단') >= 0 && srmTxt.indexOf('스펙 준비 순서') >= 0,
+     '2027 공단 로드맵과 스펙 준비 순서', srmTxt.slice(0, 80));
+  ok(srmTxt.indexOf('만 34세 이하') >= 0, '연령 제한(만 34세 이하) 주의를 적음');
+
+  var evBefore = app.store().sched.events.length;
+  var openJob = (window.StudyJobs.jobs || []).filter(function (j) { return app.ddayOf(j.deadline) >= 0; })
+    .sort(function (a, b) { return app.ddayOf(a.deadline) - app.ddayOf(b.deadline); })[0];
+  shim.click('job-add', { 'data-id': openJob.id });
+  var jobEv = app.store().sched.events.filter(function (e) { return String(e.title).indexOf('📌') === 0; })[0];
+  ok(app.store().sched.events.length === evBefore + 1 && !!jobEv && jobEv.remind === 'prev21',
+     '공고를 통합 스케줄표에 마감 일정으로 담음', jobEv && [jobEv.date, jobEv.time, jobEv.remind]);
+  shim.click('job-add', { 'data-id': openJob.id });
+  ok(app.store().sched.events.length === evBefore + 1, '같은 공고를 두 번 담지 않음', app.store().sched.events.length);
+  shim.clickTab('sec-fortune');
 
   ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);
 

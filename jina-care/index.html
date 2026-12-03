@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <script>
   window.__errs = [];
   window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
@@ -72,6 +72,7 @@
       <a href="#sec-weather" data-tab="sec-weather">날씨</a>
       <a href="#sec-schedule" data-tab="sec-schedule">스케줄</a>
       <a href="#sec-kids" data-tab="sec-kids">아이랑</a>
+      <a href="#sec-study" data-tab="sec-study">공부·취업</a>
     </nav>
   </div>
 </header>
@@ -85,6 +86,7 @@
   <section id="sec-weather" class="sec" aria-label="오늘의 날씨와 옷차림" hidden></section>
   <section id="sec-schedule" class="sec" aria-label="통합 스케줄표" hidden></section>
   <section id="sec-kids" class="sec" aria-label="아이랑 데이트" hidden></section>
+  <section id="sec-study" class="sec" aria-label="공부·취업 정보" hidden></section>
 
   <footer class="foot">
     <p>운세는 점이 아니라 오늘을 보는 거울입니다. 몸의 증상은 기록이 먼저입니다.</p>
@@ -94,11 +96,12 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="saju.js?v=15"></script>
-<script src="content.js?v=15"></script>
-<script src="fortune.js?v=15"></script>
-<script src="period.js?v=15"></script>
-<script src="weather.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="saju.js?v=16"></script>
+<script src="content.js?v=16"></script>
+<script src="fortune.js?v=16"></script>
+<script src="period.js?v=16"></script>
+<script src="weather.js?v=16"></script>
+<script src="study-jobs.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

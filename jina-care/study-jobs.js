@@ -31,7 +31,7 @@ var StudyJobs = (function () {
       id: 'accounting', emoji: '🧾', title: '전산회계 1·2급', tag: '무료 + 교재값',
       items: [
         { src: 'GSEEK', name: '독공 전산회계 1급(이론·실무) · 2급(실무)', meta: '무료 · 신청일부터 60일 · 수료 60%', note: '교재(2026 독공, 박문각)는 별도 구매', link: 'https://www.gseek.kr/course/online/certification/private/computerized-tax-accounting/computerized-accounting-level1-practical' },
-        { src: '유튜브 박샘', name: '전산회계 2급 41강 · 1급 53강', meta: '무료', note: '노베이스는 2급 → 1급 순서', link: 'https://www.youtube.com/results?search_query=박샘+전산회계' },
+        { src: '유튜브 박샘', name: '전산회계 2급 41강 · 1급 53강', meta: '무료', note: '노베이스는 2급 → 1급 순서', link: 'https://www.youtube.com/results?search_query=%EB%B0%95%EC%83%98+%EC%A0%84%EC%82%B0%ED%9A%8C%EA%B3%84' },
         { src: '고용24 원격', name: '[원패스] 전산회계 1급 종합반 (필기+실기)', meta: '12/3~1/1 · 34시간 · 원격', note: '훈련비는 상세화면에서 확인', link: 'https://www.work24.go.kr' }
       ],
       local: '춘천직업전문학교(033-264-9979) · 전산회계춘천학원(033-241-2270) — 1월 개강 여부 전화 확인',
@@ -41,7 +41,7 @@ var StudyJobs = (function () {
       id: 'comhwal', emoji: '⌨️', title: '컴퓨터활용능력 1·2급', tag: '공단 가점 1순위',
       items: [
         { src: 'GSEEK', name: '컴활 1급 필기 3과목 + 실기(스프레드시트)', meta: '무료 · 온라인', note: '2024 개정 기준', link: 'https://www.gseek.kr' },
-        { src: '유튜브', name: '균쌤(필기) · 기풍쌤(실기)', meta: '무료', note: '시나공 자료실에서 실습예제·기출 PDF', link: 'https://www.youtube.com/results?search_query=기풍쌤+컴활+1급+실기' },
+        { src: '유튜브', name: '균쌤(필기) · 기풍쌤(실기)', meta: '무료', note: '시나공 자료실에서 실습예제·기출 PDF', link: 'https://www.youtube.com/results?search_query=%EA%B8%B0%ED%92%8D%EC%8C%A4+%EC%BB%B4%ED%99%9C+1%EA%B8%89+%EC%8B%A4%EA%B8%B0' },
         { src: '고용24 · 엘로드에듀', name: 'NEW원격 컴퓨터활용능력 1급(실기)', meta: '11/23~12/22 · 35시간 · 103,950원 (일반 자비 57,180원)', note: '매주 월·수 개강', link: 'https://www.work24.go.kr' },
         { src: '춘천직업전문학교', name: '컴활 1급 실기 (총무사무)', meta: '12/16~1/14 · 20일·80시간 · 모집중 · 559,200원 (일반 자비 251,640원)', note: '홈페이지엔 12/9~1/7로 표기 — 회차를 033-264-9979로 확인', link: 'https://www.work24.go.kr' }
       ],
@@ -186,7 +186,7 @@ var StudyJobs = (function () {
       id: 'cnsw-lunch', org: '춘천북부노인복지관', place: '돌봄도시락사업',
       title: '돌봄도시락사업 사회복지사 외 7명', employ: '계약직',
       deadline: '2026-12-14', time: '17:00',
-      pay: '당해연도 돌봄도시락사업 보수·수당 기준 (액수 미기재)',
+      pay: '월 2,500,000~2,600,000원 (사회복지사) · 사업 보수 기준',
       qual: '사회복지사 자격 필수 · PC/IT 활용 우대',
       sel: '서류합격 12.15 → 면접 12.21 17:00',
       note: '2027.1.1~12.31 주5일 8시간 · 자소서를 미리 만들어 둔 공고',

@@ -122,7 +122,7 @@ window.BRIEFING_DATA = {
     { id: 'vix',     label: 'VIX (공포지수)', value: '18.60',     change: '+1.20%', dir: 'up',   note: '12/3 종가 · 20 아래 유지' },
     { id: 'btc',     label: '비트코인',      value: '7,239만 원', change: '-9.4%',  dir: 'down', note: '12/4 09:31 업비트 · $53,213' },
     { id: 'gold',    label: '금 (온스당)',   value: '$3,763.1',  change: '+2.09%', dir: 'up',   note: '12/3 COMEX · 국내 1g 158,610원' },
-    { id: 'copper',  label: '구리 (LME)',    value: '$12,373/t', change: '+0.39%', dir: 'up',   note: '12/3 LME 현물 · 8,700원대 환산' },
+    { id: 'copper',  label: '구리 (LME)',    value: '$12,373/t', change: '+0.39%', dir: 'up',   note: '12/3 LME 현물 · 전일보다 48달러↑' },
     { id: 'wti',     label: 'WTI 유가',      value: '$84.36',    change: '-3.02%', dir: 'down', note: '12/3 NYMEX 1월물 · 사흘 만에 하락' },
     { id: 'samsung', label: '삼성전자',      value: '206,250원', change: '+2.61%', dir: 'up',   note: '12/4 09:31 장중 · 12/3 201,000원' },
     { id: 'naver',   label: '네이버',        value: '168,500원', change: '+0.1%',  dir: 'flat', note: '12/4 09:31 장중 · 12/3 168,300원' }

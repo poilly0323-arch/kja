@@ -683,18 +683,19 @@
       warn: '⚠️ 왼발 무지강직증 주의: 엄지 관절을 억지로 꺾어 올리거나 통증이 오는 동작은 피하기.'
     },
     {
-      n: 2, title: '골반 전방경사 & 척추전만·측만', min: '8분',
+      n: 2, title: '골반 전방경사 & 척추전만·측만', min: '8분', flow: true,
       items: [
-        '장요근·앞허벅지 늘리기 →',
-        '브릿지 (허리 꺾지 말고 아랫배 힘주고 엉덩이만) →',
-        '캣카우 → 버드독'
+        '장요근·앞허벅지 늘리기',
+        '브릿지 (허리 꺾지 말고 아랫배 힘주고 엉덩이만)',
+        '캣카우',
+        '버드독'
       ]
     },
     {
-      n: 3, title: '거북목 & 굽은 등', min: '4분',
+      n: 3, title: '거북목 & 굽은 등', min: '4분', flow: true,
       items: [
-        '가슴·목 앞쪽 이완 →',
-        '턱 당기기 (5초 × 5회) →',
+        '가슴·목 앞쪽 이완',
+        '턱 당기기 (5초 × 5회)',
         '벽에 등·뒤통수 대고 흉추 펴기'
       ]
     }
@@ -718,7 +719,9 @@
     var steps = REHAB_STEPS.map(function (s) {
       return '<div class="rb-step"><span class="rb-n">' + s.n + '</span><div class="rb-body">' +
         '<h5>' + s.n + '단계 · ' + esc(s.title) + '<span class="rb-min">' + esc(s.min) + '</span></h5>' +
-        '<ul>' + s.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        (s.flow
+          ? '<p class="rb-flow">' + s.items.map(esc).join(' <span class="ar">→</span> ') + '</p>'
+          : '<ul>' + s.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>') +
         (s.warn ? '<p class="rb-warn">' + esc(s.warn) + '</p>' : '') +
         '</div></div>';
     }).join('');

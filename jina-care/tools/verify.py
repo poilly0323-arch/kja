@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "23"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "24"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -234,7 +234,7 @@ def main():
                "실시간 기온이 현실 범위 (%s°C / 최저 %s°)" % (got["morning"], got["tmin"]), got)
             ok(bool(got["outer"]), "실시간 값으로도 겉옷을 고름", got["outer"])
 
-    print("\n── 🧘‍♀️ 따라 하면 좋은 교정운동 (v23) ─────────────")
+    print("\n── 🧘‍♀️ 따라 하면 좋은 교정운동 (v24) ─────────────")
     appjs = (ROOT / "app.js").read_text(encoding="utf-8")
     ids = re.findall(r"youtube\.com/watch\?v=([A-Za-z0-9_-]{11})", appjs)
     ok(ids == ["cMTLWmm8MBk", "GaaZN0j8yrI", "B72DGwCZm0E", "odnhyx9EUcs"],
@@ -248,7 +248,7 @@ def main():
     stale = [f for f in ["index.html", "sw.js"]
              if ("?v=" + "22") in (ROOT / f).read_text(encoding="utf-8")
              or ("jina-care-v" + "22") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "23" and not stale, "캐시 버전 v23 · 남은 v22 표기 없음", stale)
+    ok(VERSION == "24" and not stale, "캐시 버전 v24 · 남은 v22 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

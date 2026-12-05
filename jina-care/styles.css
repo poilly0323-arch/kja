@@ -1129,6 +1129,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 }
 .rb-body ul { margin: 0; padding-left: 15px; }
 .rb-body li { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; margin: 2px 0; }
+.rb-flow { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+.rb-flow .ar { color: var(--sage); font-weight: 800; }
 .rb-warn {
   margin: 7px 0 0; padding: 7px 9px; border-radius: 10px;
   background: var(--rose-soft); color: #9c5b66;

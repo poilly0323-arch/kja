@@ -221,7 +221,8 @@
   ok(html('#sec-schedule').indexOf('class="evt"') >= 0, '스케줄: 개인 일정 이름이 달력 칸에 표시');
   ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
   var expD = window.Period.analyze(app.store().period.records, T).dDay;
-  ok(cal.indexOf('D-' + expD) >= 0, '스케줄: 생리 D-' + expD + ' 카운트');
+  ok(cal.indexOf('D-' + expD) >= 0 || (expD === 0 && cal.indexOf('D-DAY') >= 0),
+     '스케줄: 생리 D-' + expD + ' 카운트', expD);
   ok(cal.indexOf('12/14') >= 0 && cal.indexOf('12/19') >= 0, '스케줄: 가임기·배란 요약');
 
   shim.click('scal', { 'data-v': '1' });   /* 12월로 */
@@ -492,6 +493,32 @@
   var cl = app.mealsOf(T);
   ok(cl.length === 1 && cl[0].kcal === 450 && cl[0].score >= 1, '직접 적은 칼로리로 저장', cl[0] && cl[0].kcal);
   ok(window.__errs.length === 0, '음식 기록을 다루는 동안 오류 없음', window.__errs);
+
+  /* ── 🧘‍♀️ 따라 하면 좋은 교정운동 (v23, 건강 맨 아래) ── */
+  var rh = html('#sec-health'), rtxt = text(rh);
+  ok(rtxt.indexOf('따라 하면 좋은 교정운동') >= 0, '건강 맨 아래: 따라 하면 좋은 교정운동 카드');
+  ok(rh.indexOf('id="rehab-card"') > rh.indexOf('id="meal-card"') &&
+     rh.indexOf('id="rehab-card"') > rh.indexOf('소음인 · 장 편안한 식단'),
+     '교정운동 카드가 음식 기록·식단 카드보다 아래(맨 마지막)에 있음');
+  ok(rtxt.indexOf('발(무지외반·강직증) → 골반(전방경사·전만) → 척추(측만) → 목(거북목) 순서 · 하루 15분') >= 0,
+     '순서 요약(발→골반→척추→목 · 하루 15분)이 그대로 보임');
+  var i1 = rtxt.indexOf('1단계 · 발 아치'), i2 = rtxt.indexOf('2단계 · 골반 전방경사'), i3 = rtxt.indexOf('3단계 · 거북목');
+  ok(i1 >= 0 && i1 < i2 && i2 < i3, '1단계 → 2단계 → 3단계 순서', [i1, i2, i3]);
+  ok(rtxt.indexOf('3분') >= 0 && rtxt.indexOf('8분') >= 0 && rtxt.indexOf('4분') >= 0, '단계별 시간(3분·8분·4분)');
+  ok(rtxt.indexOf('발가락 5개 펴고 벌리기') >= 0 && rtxt.indexOf('수건 쥐어당기기') >= 0 &&
+     rtxt.indexOf('마사지볼로 발바닥 근막 풀기') >= 0, '1단계 발 동작 세 가지');
+  ok(rtxt.indexOf('장요근·앞허벅지 늘리기') >= 0 && rtxt.indexOf('브릿지') >= 0 &&
+     rtxt.indexOf('캣카우') >= 0 && rtxt.indexOf('버드독') >= 0, '2단계 골반·척추 동작');
+  ok(rtxt.indexOf('턱 당기기') >= 0 && rtxt.indexOf('벽에 등·뒤통수 대고 흉추 펴기') >= 0, '3단계 거북목 동작');
+  ok(rtxt.indexOf('왼발 무지강직증 주의') >= 0 && rtxt.indexOf('억지로 꺾어 올리') >= 0,
+     '왼발 무지강직증 주의 문구(억지로 꺾지 않기)');
+  ok((rh.match(/data-rehab-link="1"/g) || []).length === 4, '유튜브 링크 4개', (rh.match(/data-rehab-link="1"/g) || []).length);
+  var RB = ['cMTLWmm8MBk', 'GaaZN0j8yrI', 'B72DGwCZm0E', 'odnhyx9EUcs'];
+  ok(RB.every(function (id) { return rh.indexOf('https://www.youtube.com/watch?v=' + id) >= 0; }),
+     '유튜브 주소 4개가 모두 걸려 있음');
+  ok((rh.match(/target="_blank" rel="noopener noreferrer"/g) || []).length >= 4, '유튜브 링크는 새 창 + noopener noreferrer');
+  ok(rtxt.indexOf('모스틱 자세연구소') >= 0 && rtxt.indexOf('라이프에이드') >= 0 &&
+     rtxt.indexOf('부산성모병원') >= 0 && rtxt.indexOf('김범수') >= 0, '링크마다 채널·전문가 이름 표시');
   shim.input('#obj-fact', '연락이 오지 않았다');
   shim.input('#obj-feel', '서운했다');
   shim.click('obj-save');

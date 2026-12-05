@@ -511,6 +511,7 @@
     html += stretchCard();
     html += mealCard();
     html += dietCard();
+    html += rehabCard();
     $('#sec-health').innerHTML = html;
     paintTimer();
     paintChecks();
@@ -666,6 +667,73 @@
       '<div class="meal"><b>저녁</b><span>' + esc(meal.d) + '</span></div>' +
       '<div class="meal"><b>간식</b><span>' + esc(meal.s) + '</span></div>' +
       '<div class="practice" style="margin-top:10px"><b>오늘의 팁</b>' + esc(tip) + '</div></div>';
+  }
+
+  /* ── 🧘‍♀️ 따라 하면 좋은 교정운동 ────────────────────────
+     발(무지외반·강직증) → 골반(전방경사·전만) → 척추(측만) → 목(거북목)
+     순서로 하루 15분. 유튜브는 새 창에서 열립니다. */
+  var REHAB_STEPS = [
+    {
+      n: 1, title: '발 아치 & 발가락', min: '3분',
+      items: [
+        '발가락 5개 펴고 벌리기 (5초 × 10회)',
+        '수건 쥐어당기기',
+        '마사지볼로 발바닥 근막 풀기'
+      ],
+      warn: '⚠️ 왼발 무지강직증 주의: 엄지 관절을 억지로 꺾어 올리거나 통증이 오는 동작은 피하기.'
+    },
+    {
+      n: 2, title: '골반 전방경사 & 척추전만·측만', min: '8분',
+      items: [
+        '장요근·앞허벅지 늘리기 →',
+        '브릿지 (허리 꺾지 말고 아랫배 힘주고 엉덩이만) →',
+        '캣카우 → 버드독'
+      ]
+    },
+    {
+      n: 3, title: '거북목 & 굽은 등', min: '4분',
+      items: [
+        '가슴·목 앞쪽 이완 →',
+        '턱 당기기 (5초 × 5회) →',
+        '벽에 등·뒤통수 대고 흉추 펴기'
+      ]
+    }
+  ];
+  var REHAB_LINKS = [
+    { title: '골반 전방경사·척추전만·측만 교정 (16분 따라하기)',
+      by: '모스틱 자세연구소 · 삐뚤어진 골반과 척추를 함께',
+      url: 'https://www.youtube.com/watch?v=cMTLWmm8MBk' },
+    { title: '골반 전방경사 원리 & 코어·브릿지 정석',
+      by: '라이프에이드 · 오리궁둥이 교정 원리와 운동법',
+      url: 'https://www.youtube.com/watch?v=GaaZN0j8yrI' },
+    { title: '거북목·굽은등 교정 운동',
+      by: '부산성모병원 TV · 물리치료사와 함께',
+      url: 'https://www.youtube.com/watch?v=B72DGwCZm0E' },
+    { title: '무지외반증 풋코어 발가락 운동',
+      by: '김범수 정형외과 전문의 · 왼발 강직 부위는 안 아픈 범위만',
+      url: 'https://www.youtube.com/watch?v=odnhyx9EUcs' }
+  ];
+
+  function rehabCard() {
+    var steps = REHAB_STEPS.map(function (s) {
+      return '<div class="rb-step"><span class="rb-n">' + s.n + '</span><div class="rb-body">' +
+        '<h5>' + s.n + '단계 · ' + esc(s.title) + '<span class="rb-min">' + esc(s.min) + '</span></h5>' +
+        '<ul>' + s.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        (s.warn ? '<p class="rb-warn">' + esc(s.warn) + '</p>' : '') +
+        '</div></div>';
+    }).join('');
+    var links = REHAB_LINKS.map(function (l) {
+      return '<a class="rb-link" data-rehab-link="1" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' +
+        '<span class="rb-play" aria-hidden="true">▶</span>' +
+        '<span class="rb-link-txt"><b>' + esc(l.title) + '</b><i>' + esc(l.by) + '</i></span></a>';
+    }).join('');
+    return '<div class="card rehab" id="rehab-card">' +
+      '<h4>🧘‍♀️ 따라 하면 좋은 교정운동</h4>' +
+      '<p class="rb-sum">발(무지외반·강직증) → 골반(전방경사·전만) → 척추(측만) → 목(거북목) 순서 · 하루 15분</p>' +
+      '<div class="rb-steps">' + steps + '</div>' +
+      '<div class="rb-links">' + links + '</div>' +
+      '<p class="tiny muted rb-foot">통증이 오는 동작은 바로 멈추고, 왼발 엄지는 아프지 않은 범위까지만 해 주세요. 유튜브는 새 창에서 열립니다.</p>' +
+      '</div>';
   }
 
   /* ── 🍽️ 오늘 먹은 음식 기록 ────────────────────────────

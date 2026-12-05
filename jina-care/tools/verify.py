@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "22"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "23"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -233,6 +233,22 @@ def main():
             ok(-30 <= got["morning"] <= 40 and -40 <= got["tmin"] <= 45,
                "실시간 기온이 현실 범위 (%s°C / 최저 %s°)" % (got["morning"], got["tmin"]), got)
             ok(bool(got["outer"]), "실시간 값으로도 겉옷을 고름", got["outer"])
+
+    print("\n── 🧘‍♀️ 따라 하면 좋은 교정운동 (v23) ─────────────")
+    appjs = (ROOT / "app.js").read_text(encoding="utf-8")
+    ids = re.findall(r"youtube\.com/watch\?v=([A-Za-z0-9_-]{11})", appjs)
+    ok(ids == ["cMTLWmm8MBk", "GaaZN0j8yrI", "B72DGwCZm0E", "odnhyx9EUcs"],
+       "유튜브 영상 4개 (골반16분·라이프에이드·부산성모·김범수)", ids)
+    ok("따라 하면 좋은 교정운동" in appjs and "무지강직증 주의" in appjs and "하루 15분" in appjs,
+       "제목·왼발 무지강직증 주의·하루 15분 문구")
+    ok("html += dietCard();\n    html += rehabCard();" in appjs, "건강 탭 식단 카드 뒤(맨 마지막)에 붙임")
+    ok('target="_blank" rel="noopener noreferrer"' in appjs, "유튜브 링크는 새 창 + noopener noreferrer")
+    css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
+    ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
+    stale = [f for f in ["index.html", "sw.js"]
+             if ("?v=" + "22") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "22") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "23" and not stale, "캐시 버전 v23 · 남은 v22 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

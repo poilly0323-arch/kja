@@ -121,7 +121,7 @@ window.BRIEFING_DATA = {
     { id: 'us10y',   label: '미 10년물',     value: '5.02%',     change: '-0.05%p', dir: 'down', note: '12/4 종가 · 2년물 4.81%' },
     { id: 'vix',     label: 'VIX (공포지수)', value: '21.67',     change: '+17.39%', dir: 'up',   note: '12/4 종가 · 18.46에서 급등' },
     { id: 'btc',     label: '비트코인',      value: '5,988만 원', change: '+0.89%', dir: 'up',   note: '12/6 09:30 업비트 · 12/5 5,695만 원(52주 최저)에서 반등' },
-    { id: 'eth',     label: '이더리움',      value: '185만 원',   change: '-10%대', dir: 'down', note: '12/6 09:30 · 바이낸스 1,339달러' },
+    { id: 'eth',     label: '이더리움',      value: '185만 원',   change: '-9.8%', dir: 'down', note: '12/6 09:30 · 바이낸스 1,339달러 · 24시간 기준' },
     { id: 'gold',    label: '금 (온스당)',   value: '$3,795.2',  change: '+1.65%', dir: 'up',   note: '12/4 현물 마감 · 주말 휴장 · 주간 +3.6%' },
     { id: 'copper',  label: '구리 (LME)',    value: '$12,424/t', change: '-0.38%', dir: 'down', note: '12/4 3개월물 · 주말 휴장' },
     { id: 'wti',     label: 'WTI 유가',      value: '$83.15',    change: '-1.43%', dir: 'down', note: '12/4 NYMEX 1월물 · 브렌트 91.63달러' },

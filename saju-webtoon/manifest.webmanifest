@@ -1,0 +1,19 @@
+{
+  "name": "태양처럼, 아흔까지 — 진아님 사주 인생 웹툰",
+  "short_name": "사주 웹툰",
+  "description": "丙火 진아님의 사주(丙寅·辛卯·丙寅·壬辰)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf6ee",
+  "theme_color": "#fbf6ee",
+  "lang": "ko",
+  "categories": ["books", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

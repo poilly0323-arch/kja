@@ -13,5 +13,17 @@
 <body>
 <!-- 임시 점검용: 실제 앱을 390px 뷰포트로 띄워 모바일 렌더링을 확인합니다. -->
 <div class="wrap"><iframe id="phone" src="./" title="390px 미리보기"></iframe></div>
+<script>
+  // 모바일처럼 스크롤바를 감춰 390px 내용 폭을 그대로 봅니다 (점검용).
+  var f = document.getElementById('phone');
+  f.addEventListener('load', function () {
+    try {
+      var d = f.contentDocument;
+      var s = d.createElement('style');
+      s.textContent = '::-webkit-scrollbar{width:0;height:0}';
+      d.head.appendChild(s);
+    } catch (e) {}
+  });
+</script>
 </body>
 </html>

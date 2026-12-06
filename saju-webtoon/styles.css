@@ -534,11 +534,7 @@ h1, h2, h3 {
   border-color: transparent;
   box-shadow: 0 4px 12px rgba(176, 121, 56, .3);
 }
-.chap.done::after {
-  content: ""; width: 4px; height: 4px; border-radius: 50%;
-  background: var(--gold); margin-left: 4px; opacity: .8;
-}
-.chap.on.done::after { background: #fff4e0; }
+.chap.done { color: #6d6353; }
 
 /* ── 등장 애니메이션 ── */
 .reveal { opacity: 0; transform: translateY(14px); }

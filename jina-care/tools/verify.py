@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "26"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "27"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "25") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "25") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "26" and not stale, "캐시 버전 v26 · 남은 v25 표기 없음", stale)
+             if ("?v=" + "26") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "26") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "27" and not stale, "캐시 버전 v27 · 남은 v26 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
@@ -323,6 +323,10 @@ def main():
     ok("춘천남부노인복지관" in orgs and "춘천북부노인복지관" in orgs and "한국노인인력개발원" in orgs,
        "춘천 복지관·노인인력개발원 공고가 들어 있음")
     ok(not any(w in orgs for w in ["조리", "운전"]), "진아님이 지원할 수 없는 조리·운전 직렬은 넣지 않음")
+    cc = j(ctx, "(function(){var c=StudyJobs.jobs.filter(function(x){return x.id==='cc5070-2027';})[0];"
+                "return c?[c.org,c.place,c.deadline,c.time,c.title]:null;})()")
+    ok(cc == ["춘천미래동행재단", "시청길 32 해찬빌딩 3층", "2026-12-14", "16:00", "노인일자리·노후준비·행정 매니저 6명"],
+       "춘천미래동행재단 2027 계약직 공고(12/14 16:00 마감)가 들어 있음", cc)
 
     print("\n── 지원 완료 · 12/21 발표 (v25) ───────────────")
     ap = j(ctx, "(function(){var k=StudyJobs.jobs.filter(function(x){return x.id==='kordi';})[0];"

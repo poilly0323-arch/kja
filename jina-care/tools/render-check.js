@@ -529,7 +529,8 @@
   shim.click('view', { 'data-v': 'week' });
   ok(text(html('#sec-fortune')).indexOf('금주') >= 0, '금주 운세 전환');
   shim.click('view', { 'data-v': 'month' });
-  ok(text(html('#sec-fortune')).indexOf('己亥') >= 0, '월 운세 전환 (己亥月)');
+  var mp = (function () { try { var n = Saju.pillarsAt(1986, 3, 23, 9, 0); return Fortune.monthly(n, T).pillarText; } catch (e) { return ''; } })();
+  ok(mp.length >= 2 && text(html('#sec-fortune')).indexOf(mp) >= 0, '월 운세 전환 (' + mp + '月 · 오늘 기준)');
   shim.click('view', { 'data-v': 'day' });
 
   /* ── localStorage 저장/복원 ── */

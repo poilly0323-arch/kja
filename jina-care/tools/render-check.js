@@ -221,8 +221,9 @@
   ok(html('#sec-schedule').indexOf('class="evt"') >= 0, '스케줄: 개인 일정 이름이 달력 칸에 표시');
   ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
   var expD = window.Period.analyze(app.store().period.records, T).dDay;
-  ok(cal.indexOf('D-' + expD) >= 0 || (expD === 0 && cal.indexOf('D-DAY') >= 0),
-     '스케줄: 생리 D-' + expD + ' 카운트', expD);
+  var expTxt = expD > 0 ? 'D-' + expD : expD === 0 ? 'D-DAY' : 'D+' + Math.abs(expD);
+  ok(cal.indexOf(expTxt) >= 0,
+     '스케줄: 생리 ' + expTxt + ' 카운트', expD);
   ok(cal.indexOf('12/14') >= 0 && cal.indexOf('12/19') >= 0, '스케줄: 가임기·배란 요약');
 
   shim.click('scal', { 'data-v': '1' });   /* 12월로 */
@@ -576,6 +577,37 @@
      '공고를 통합 스케줄표에 마감 일정으로 담음', jobEv && [jobEv.date, jobEv.time, jobEv.remind]);
   shim.click('job-add', { 'data-id': openJob.id });
   ok(app.store().sched.events.length === evBefore + 1, '같은 공고를 두 번 담지 않음', app.store().sched.events.length);
+
+  /* ── ✅ 지원 완료 · 12/21 발표 (v25) ── */
+  shim.clickTab('sec-study');
+  var apTxt = text(html('#sec-study'));
+  ok(apTxt.indexOf('지원 완료') >= 0 && apTxt.indexOf('12/6') >= 0, '공부·취업 위에 지원 완료(12/6) 표시', apTxt.slice(0, 90));
+  ok(apTxt.indexOf('한국노인인력개발원') >= 0 && apTxt.indexOf('서류 합격자 발표') >= 0, '지원한 공고와 서류 합격자 발표가 보임');
+  ok(apTxt.indexOf('12월 21일') >= 0, '발표 날짜 12월 21일', apTxt.slice(0, 160));
+  ok(apTxt.indexOf('12/24') >= 0 && apTxt.indexOf('1/6') >= 0 && apTxt.indexOf('14:00') >= 0 &&
+     apTxt.indexOf('온라인 인성검사') >= 0 && apTxt.indexOf('서울 본면접') >= 0,
+     '12/24 증빙 · 1/6 인성·AI · 1/11~15 본면접까지 한 줄씩', apTxt.slice(0, 200));
+  ok(apTxt.indexOf('합격 시') >= 0, '합격 뒤 일정에 "합격 시" 표시');
+  ok(html('#sec-study').indexOf('sj-applied') >= 0 && html('#sec-study').indexOf('sj-applied') < html('#sec-study').indexOf('sj-seg'),
+     '지원 현황 카드가 공부/채용/로드맵 단추보다 위에 있음');
+
+  var seed21 = app.store().sched.events.filter(function (e) { return e.date === '2026-12-21'; })[0];
+  ok(!!seed21 && String(seed21.title).indexOf('서류 합격자 발표') >= 0 && seed21.remind === 'prev21',
+     '통합 스케줄표에 12/21 서류 발표가 담김(전날 21시 알림)', seed21 && [seed21.title, seed21.remind]);
+  app.state.selDate = '2026-12-21'; app.state.scY = 2026; app.state.scM = 12;
+  app.rerender();
+  ok(text(html('#sec-schedule')).indexOf('서류 합격자 발표') >= 0, '스케줄에서 12/21을 고르면 발표 일정이 보임');
+  ok(app.buildICS().indexOf('서류 합격자 발표') >= 0, '.ics에도 12/21 발표 포함');
+
+  shim.clickTab('sec-study');
+  var evB = app.store().sched.events.length;
+  shim.click('job-steps', { 'data-id': 'kordi' });
+  ok(app.store().sched.events.length === evB + 3, '합격 뒤 일정 3개(12/24·1/6·1/11)도 스케줄표에 담기', [evB, app.store().sched.events.length]);
+  ok(app.store().sched.events.filter(function (e) { return e.date === '2027-01-06'; }).length === 1, '1/6 인성·AI면접 마감이 1월 일정에');
+  ok(app.store().sched.events.filter(function (e) { return e.date === '2026-12-24'; })[0].time === '14:00', '12/24 증빙 마감은 14:00');
+  shim.click('job-steps', { 'data-id': 'kordi' });
+  ok(app.store().sched.events.length === evB + 3, '같은 일정을 두 번 담지 않음', app.store().sched.events.length);
+  ok(app.store().seeded.indexOf('step-kordi-20261221') >= 0, '저절로 담은 일정은 한 번만 (seeded 기록)', app.store().seeded);
   shim.clickTab('sec-fortune');
 
   ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);

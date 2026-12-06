@@ -1,5 +1,7 @@
 /* study-jobs.js — 진아님 케어 '📚 공부·취업' 탭 자료
-   조사 기준일: 2026-12-04(금). 각 기관 홈페이지·공고 원문에서 확인한 값만 적었습니다.
+   조사 기준일: 2026-12-06(일). 각 기관 홈페이지·공고 원문에서 확인한 값만 적었습니다.
+   2026-12-06 저녁 한국노인인력개발원(춘천 기간제 사무보조원) 지원을 마쳐
+   status·appliedOn·steps(서류 발표 → 증빙 → 온라인 인성·AI면접 → 서울 본면접)를 넣었습니다.
    출처: 6개분야-공부사이트-춘천기관일정-2026-12-03.md, 2027-춘천-평생교육-강좌조사.md,
         research/춘천-공단-2027-채용계획.md, 춘천 복지관·공공기관 채용 전수 확인(12-03).
    고용24의 훈련비 옆 금액은 '일반훈련생' 기준 자비부담액이라, 신청 화면의
@@ -180,7 +182,15 @@ var StudyJobs = (function () {
       qual: '연령·학력 제한 없음 (정년 60세 미만)',
       sel: '서류 3배수 → 구조화 면접',
       note: '계약 2027.1.28~2028.1.27 · OA 능숙·정부보조사업 경험 우대 · 집 근처 온의동',
-      link: 'https://job.alio.go.kr/recruitview.do?idx=307621'
+      link: 'https://job.alio.go.kr/recruitview.do?idx=307621',
+      status: '지원 완료', appliedOn: '2026-12-06',
+      /* 서류 합격 뒤 일정 — auto:true는 스케줄표에 저절로 담기고, 나머지는 합격한 뒤 단추로 담습니다 */
+      steps: [
+        { date: '2026-12-21', label: '서류 합격자 발표', short: '서류 발표', detail: '합격자는 홈페이지 공고·개별 안내', auto: true },
+        { date: '2026-12-24', time: '14:00', label: '서면 증빙 서류 제출 마감', short: '증빙 제출', detail: '경력증명서 등 증빙 원본 제출', cond: true },
+        { date: '2027-01-06', time: '14:00', label: '온라인 인성검사·AI면접 마감', short: '인성·AI면접', detail: '정해진 기간 안에 온라인으로 응시', cond: true },
+        { date: '2027-01-11', end: '2027-01-15', label: '서울 본면접 (예정)', short: '본면접', detail: '1/11~1/15 중 하루 · 서울', cond: true }
+      ]
     },
     {
       id: 'cnsw-lunch', org: '춘천북부노인복지관', place: '돌봄도시락사업',
@@ -282,7 +292,7 @@ var StudyJobs = (function () {
   ];
 
   return {
-    updated: '2026-12-04',
+    updated: '2026-12-06',
     fields: fields,
     order: order,
     jobs: jobs,

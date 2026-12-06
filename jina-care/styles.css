@@ -1016,6 +1016,43 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .sj-jobsnote { margin: 2px 4px 12px; line-height: 1.55; }
 .sj-empty { margin: 4px 4px 8px; }
 
+/* 지원한 공고 — 결과 기다리는 중 (v25) */
+.sj-applied {
+  padding: 13px 14px; margin-bottom: 10px;
+  background: linear-gradient(155deg, #fdfdfb, #eef3ea);
+  border-color: #d9e3d3;
+}
+.ap-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ap-head b { font-size: 14px; letter-spacing: -.01em; }
+.ap-head .chip { margin-left: auto; font-size: 10.5px; }
+.ap-title { margin: 3px 0 0; font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--ink); }
+.ap-meta { margin: 2px 0 0; line-height: 1.5; }
+.ap-next {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ink-2);
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 10px; margin: 9px 0 10px;
+}
+.ap-next b { color: var(--sage-d); font-size: 12.5px; }
+.ap-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 7px; }
+.ap-steps > li {
+  display: grid; grid-template-columns: 54px 1fr auto; gap: 8px; align-items: start;
+  padding-top: 7px; border-top: 1px dashed var(--line);
+}
+.ap-steps > li:first-child { border-top: 0; padding-top: 0; }
+.ap-steps > li.past { opacity: .55; }
+.ap-when { font-size: 10.5px; font-weight: 800; color: var(--sage-d); line-height: 1.5; letter-spacing: -.02em; }
+.ap-when i { display: block; font-style: normal; font-size: 10px; color: var(--muted); }
+.ap-what { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; }
+.ap-what b { font-size: 12.5px; line-height: 1.45; }
+.ap-what .chip { font-size: 10px; padding: 1px 6px; }
+.ap-what .tiny { flex: 1 1 100%; line-height: 1.45; }
+.ap-cal { color: var(--sage-d) !important; font-weight: 700; }
+.ap-dday { flex: 0 0 auto; }
+.ap-dday .chip { font-size: 10px; }
+.ap-btn { width: 100%; justify-content: center; margin-top: 2px; }
+.ap-last { margin: 8px 0 0; line-height: 1.5; }
+
 /* 지난 공고 접기 */
 .sj-past { margin: 4px 0 6px; }
 .sj-past > summary {

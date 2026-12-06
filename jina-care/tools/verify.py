@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "24"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "25"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "22") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "22") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "24" and not stale, "캐시 버전 v24 · 남은 v22 표기 없음", stale)
+             if ("?v=" + "24") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "24") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "25" and not stale, "캐시 버전 v25 · 남은 v24 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
@@ -323,6 +323,22 @@ def main():
     ok("춘천남부노인복지관" in orgs and "춘천북부노인복지관" in orgs and "한국노인인력개발원" in orgs,
        "춘천 복지관·노인인력개발원 공고가 들어 있음")
     ok(not any(w in orgs for w in ["조리", "운전"]), "진아님이 지원할 수 없는 조리·운전 직렬은 넣지 않음")
+
+    print("\n── 지원 완료 · 12/21 발표 (v25) ───────────────")
+    ap = j(ctx, "(function(){var k=StudyJobs.jobs.filter(function(x){return x.id==='kordi';})[0];"
+                "return {status:k.status,applied:k.appliedOn,"
+                "steps:(k.steps||[]).map(function(s){return [s.date,s.label,!!s.auto,!!s.cond,s.time||'',s.end||'',s.short||''];}),"
+                "done:StudyJobs.jobs.filter(function(x){return !!x.status;}).map(function(x){return x.id;})};})()")
+    ok(ap["status"] == "지원 완료" and ap["applied"] == "2026-12-06",
+       "노인인력개발원 = 지원 완료 (2026-12-06)", [ap["status"], ap["applied"]])
+    ok([s[0] for s in ap["steps"]] == ["2026-12-21", "2026-12-24", "2027-01-06", "2027-01-11"],
+       "뒤 일정 = 12/21 발표 → 12/24 증빙 → 1/6 인성·AI → 1/11 본면접", ap["steps"])
+    ok(ap["steps"][0][1] == "서류 합격자 발표" and ap["steps"][0][2] is True and ap["steps"][0][6] == "서류 발표",
+       "12/21 서류 합격자 발표는 스케줄표에 저절로 담기는 단계", ap["steps"][0])
+    ok(ap["steps"][1][4] == "14:00" and ap["steps"][2][4] == "14:00" and ap["steps"][1][3] and ap["steps"][2][3],
+       "12/24·1/6 마감은 14:00 · 서류 합격 시 조건", ap["steps"][1:3])
+    ok(ap["steps"][3][5] == "2027-01-15", "본면접 1/11~1/15", ap["steps"][3])
+    ok(ap["done"] == ["kordi"], "지원 완료로 표시한 공고는 노인인력개발원 한 건", ap["done"])
 
     print("\n── 하루 체크리스트 (v14) ───────────────────────")
     ck = j(ctx, "(function(){return {ids:Content.CHECK.map(function(c){return c.id;}),"

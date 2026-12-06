@@ -66,6 +66,7 @@
   function defaults() {
     return {
       v: 3, checks: {}, steps: {}, sym: {}, notes: {}, stretch: {}, obj: {}, pause: {}, meals: {}, quoteCopy: {}, notif: false,
+      seeded: [],
       period: { records: P.DEFAULTS.map(function (r) { return { start: r.start, end: r.end }; }) },
       sched: {
         cycle: { on: true, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] },
@@ -85,11 +86,14 @@
     if (raw && typeof raw === 'object') {
       ['checks', 'steps', 'sym', 'notes', 'stretch', 'obj', 'pause', 'meals', 'quoteCopy'].forEach(function (k) { if (raw[k]) base[k] = raw[k]; });
       if (typeof raw.notif === 'boolean') base.notif = raw.notif;
+      if (Array.isArray(raw.seeded)) base.seeded = raw.seeded;
       if (raw.period && Array.isArray(raw.period.records) && raw.period.records.length) base.period = raw.period;
       if (raw.sched && Array.isArray(raw.sched.events)) {
         base.sched = { events: raw.sched.events, cycle: raw.sched.cycle || base.sched.cycle };
       }
     }
+    /* 지원한 공고의 발표 일정은 처음 한 번만 스케줄표에 넣습니다 (지우면 다시 넣지 않음) */
+    if (seedJobSteps(base)) { try { localStorage.setItem(KEY, JSON.stringify(base)); } catch (e) { } }
     return base;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
@@ -1314,7 +1318,7 @@
       var badge = c.hub ? '<span class="sh s-' + shiftKey(c.hub.shift) + '">' + esc(c.hub.shift) + '</span>' : '';
       var label = '';
       if (c.mine.length) {
-        var t0 = String(c.mine[0].title);
+        var t0 = String(c.mine[0].short || c.mine[0].title);
         label = '<span class="evt">' + esc(t0.length > 4 ? t0.slice(0, 4) : t0) + (c.mine.length > 1 ? '+' : '') + '</span>';
       }
       return '<button class="' + cls.join(' ') + '" data-act="sched-day" data-iso="' + c.iso + '" aria-label="' + c.iso + '">' +
@@ -1574,6 +1578,93 @@
 
   /* ══ 7. 공부·취업 ══════════════════════════════════ */
   function studyJobsList() { return (SD.jobs || []).slice(); }
+
+  /* ── 내가 낸 지원과 그 뒤 일정 ── */
+  function appliedJobs() {
+    return (SD.jobs || []).filter(function (j) { return j.status && j.steps && j.steps.length; });
+  }
+  function stepEventId(j, s) { return 'step-' + j.id + '-' + String(s.date).replace(/-/g, ''); }
+  function stepEvent(j, s) {
+    return {
+      id: stepEventId(j, s), date: s.date, type: 'me', shift: '', time: s.time || '',
+      title: '📌 ' + s.label,
+      short: s.short || s.label,
+      note: j.org + (s.cond ? ' · 서류 합격 시' : '') + (s.detail ? ' · ' + s.detail : ''),
+      remind: 'prev21', done: false, step: true
+    };
+  }
+  function seedJobSteps(base) {
+    base.seeded = Array.isArray(base.seeded) ? base.seeded : [];
+    var changed = false;
+    appliedJobs().forEach(function (j) {
+      (j.steps || []).forEach(function (s) {
+        if (!s.auto) return;
+        var id = stepEventId(j, s);
+        if (base.seeded.indexOf(id) >= 0) return;
+        base.seeded.push(id);
+        changed = true;
+        if (base.sched.events.filter(function (e) { return e.id === id; }).length) return;
+        base.sched.events.push(stepEvent(j, s));
+      });
+    });
+    return changed;
+  }
+  function nextStep(j) {
+    var list = (j.steps || []).filter(function (s) { return s.date >= TODAY; });
+    return list[0] || null;
+  }
+  function appliedCard() {
+    var js = appliedJobs();
+    if (!js.length) return '';
+    var h = '<div class="card sj-applied">';
+    js.forEach(function (j) {
+      var ns = nextStep(j);
+      var waiting = (j.steps || []).filter(function (s) { return !s.auto && s.date >= TODAY && !hasStep(s, j); });
+      h += '<div class="ap-head"><b>' + esc(j.org) + '</b>' +
+        '<span class="chip">✓ ' + esc(j.status) + ' ' + esc(P.short(j.appliedOn)) + '</span></div>' +
+        '<p class="ap-title">' + esc(j.title) + '</p>' +
+        '<p class="tiny muted ap-meta">' + esc(j.place) + ' · 접수 마감 ' + esc(P.short(j.deadline)) + (j.time ? ' ' + esc(j.time) : '') + '</p>' +
+        (ns
+          ? '<div class="ap-next">다음 <b>' + esc(ns.label) + '</b> ' + esc(P.pretty(ns.date)) +
+            (ns.time ? ' ' + esc(ns.time) : '') + ' ' + ddayChip(ns.date) + '</div>'
+          : '<div class="ap-next">발표 일정이 모두 지났습니다. 결과를 확인해 보세요.</div>') +
+        '<ol class="ap-steps">' + (j.steps || []).map(function (s) {
+          var n = ddayOf(s.date);
+          var past = n < 0;
+          var inCal = hasStep(s, j);
+          return '<li' + (past ? ' class="past"' : '') + '>' +
+            '<span class="ap-when">' + esc(P.short(s.date)) + (s.end ? '~' + esc(P.short(s.end)) : '') +
+              (s.time ? '<i>' + esc(s.time) + '</i>' : '') + '</span>' +
+            '<span class="ap-what">' + (s.cond ? '<span class="chip line">합격 시</span> ' : '') +
+              '<b>' + esc(s.label) + '</b>' +
+              (s.detail ? '<span class="tiny muted">' + esc(s.detail) + '</span>' : '') +
+              (inCal ? '<span class="tiny ap-cal">스케줄에 담김</span>' : '') + '</span>' +
+            '<span class="ap-dday">' + (past ? '<span class="chip line">지남</span>' : ddayChip(s.date)) + '</span></li>';
+        }).join('') + '</ol>' +
+        (waiting.length
+          ? '<button class="btn small ghost ap-btn" data-act="job-steps" data-id="' + esc(j.id) + '">📅 합격 뒤 일정도 스케줄표에 담기</button>'
+          : '') +
+        '<p class="tiny muted ap-last">발표·증빙·면접 날짜는 공고 원문 안내 기준입니다. 바뀌면 공고에서 다시 확인하세요.</p>';
+    });
+    return h + '</div>';
+  }
+  function hasStep(s, j) {
+    var id = stepEventId(j, s);
+    return eventsAll().filter(function (e) { return e.id === id; }).length > 0;
+  }
+  function jobAddSteps(id) {
+    var j = appliedJobs().filter(function (x) { return x.id === id; })[0];
+    if (!j) return;
+    var n = 0;
+    (j.steps || []).forEach(function (s) {
+      if (hasStep(s, j)) return;
+      eventsAll().push(stepEvent(j, s));
+      n++;
+    });
+    save();
+    renderSchedule(); renderStudy(); renderReminders();
+    toast(n ? '스케줄표에 ' + n + '개를 담았습니다 · 12/21 발표부터' : '이미 스케줄표에 다 담겨 있어요');
+  }
   function ddayOf(iso) {
     if (!iso) return 9999;
     var n = P.diffDays(TODAY, iso);
@@ -1594,7 +1685,7 @@
   }
 
   function renderStudy() {
-    var open = studyJobsList().filter(function (j) { return ddayOf(j.deadline) >= 0; }).sort(byDeadline);
+    var open = studyJobsList().filter(function (j) { return !j.status && ddayOf(j.deadline) >= 0; }).sort(byDeadline);
     var next = open[0];
     var html = head(7, '공부·취업', '공부 6분야 · 모집 중 채용 · 2027 로드맵');
     html += '<div class="card sj-sum">' +
@@ -1609,6 +1700,7 @@
       '<div class="sj-next-chip">' + (next ? ddayChip(next.deadline) : '') + '</div>' +
     '</div>';
     html += '<p class="tiny muted sj-updated">' + esc(SD.updated || '') + ' 조사 · 금액·마감은 공고 원문 기준입니다. 신청 전 링크에서 꼭 다시 확인하세요.</p>';
+    html += appliedCard();
 
     html += '<div class="seg sj-seg" role="tablist">' +
       [['fields', '📖 공부 6분야'], ['jobs', '💼 모집 중 채용'], ['roadmap', '🏢 2027 로드맵']].map(function (x) {
@@ -1687,7 +1779,7 @@
     return h;
   }
   function studyJobsHtml() {
-    var all = studyJobsList().sort(byDeadline);
+    var all = studyJobsList().filter(function (j) { return !j.status; }).sort(byDeadline);
     var open = all.filter(function (j) { return ddayOf(j.deadline) >= 0; });
     var past = all.filter(function (j) { return ddayOf(j.deadline) < 0; });
     var h = '';
@@ -1936,6 +2028,8 @@
       renderStudy();
     } else if (act === 'job-add') {
       jobAdd(t.getAttribute('data-id'));
+    } else if (act === 'job-steps') {
+      jobAddSteps(t.getAttribute('data-id'));
     } else if (act === 'cycle-toggle') {
       var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
       cy.on = !cy.on;

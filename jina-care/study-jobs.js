@@ -186,9 +186,9 @@ var StudyJobs = (function () {
       status: '지원 완료', appliedOn: '2026-12-06',
       /* 서류 합격 뒤 일정 — auto:true는 스케줄표에 저절로 담기고, 나머지는 합격한 뒤 단추로 담습니다 */
       steps: [
-        { date: '2026-12-21', label: '서류 합격자 발표', short: '서류 발표', detail: '합격자는 홈페이지 공고·개별 안내', auto: true },
-        { date: '2026-12-24', time: '14:00', label: '서면 증빙 서류 제출 마감', short: '증빙 제출', detail: '경력증명서 등 증빙 원본 제출', cond: true },
-        { date: '2027-01-06', time: '14:00', label: '온라인 인성검사·AI면접 마감', short: '인성·AI면접', detail: '정해진 기간 안에 온라인으로 응시', cond: true },
+        { date: '2026-12-21', label: '서류 합격자 발표', short: '서류발표', detail: '합격자는 홈페이지 공고·개별 안내', auto: true },
+        { date: '2026-12-24', time: '14:00', label: '서면 증빙 서류 제출 마감', short: '증빙제출', detail: '경력증명서 등 증빙 원본 제출', cond: true },
+        { date: '2027-01-06', time: '14:00', label: '온라인 인성검사·AI면접 마감', short: '인성검사', detail: '정해진 기간 안에 온라인으로 응시', cond: true },
         { date: '2027-01-11', end: '2027-01-15', label: '서울 본면접 (예정)', short: '본면접', detail: '1/11~1/15 중 하루 · 서울', cond: true }
       ]
     },

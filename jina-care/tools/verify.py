@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "25"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "26"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "24") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "24") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "25" and not stale, "캐시 버전 v25 · 남은 v24 표기 없음", stale)
+             if ("?v=" + "25") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "25") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "26" and not stale, "캐시 버전 v26 · 남은 v25 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
@@ -333,7 +333,7 @@ def main():
        "노인인력개발원 = 지원 완료 (2026-12-06)", [ap["status"], ap["applied"]])
     ok([s[0] for s in ap["steps"]] == ["2026-12-21", "2026-12-24", "2027-01-06", "2027-01-11"],
        "뒤 일정 = 12/21 발표 → 12/24 증빙 → 1/6 인성·AI → 1/11 본면접", ap["steps"])
-    ok(ap["steps"][0][1] == "서류 합격자 발표" and ap["steps"][0][2] is True and ap["steps"][0][6] == "서류 발표",
+    ok(ap["steps"][0][1] == "서류 합격자 발표" and ap["steps"][0][2] is True and ap["steps"][0][6] == "서류발표",
        "12/21 서류 합격자 발표는 스케줄표에 저절로 담기는 단계", ap["steps"][0])
     ok(ap["steps"][1][4] == "14:00" and ap["steps"][2][4] == "14:00" and ap["steps"][1][3] and ap["steps"][2][3],
        "12/24·1/6 마감은 14:00 · 서류 합격 시 조건", ap["steps"][1:3])

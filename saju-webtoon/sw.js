@@ -1,12 +1,12 @@
 /* sw.js — 태양처럼, 아흔까지 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지는 캐시 우선. 웹툰 컷 이미지는 처음 볼 때 캐시합니다. */
-var CACHE = 'kja-saju-webtoon-v2';
+var CACHE = 'kja-saju-webtoon-v3';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './stories.js?v=1',
-  './app.js?v=1',
+  './styles.css?v=3',
+  './stories.js?v=3',
+  './app.js?v=3',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

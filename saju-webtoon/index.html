@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>태양처럼, 아흔까지 — 진아님 사주 인생 웹툰</title>
-<meta name="description" content="丙火 진아님의 사주(丙寅·辛卯·丙寅·壬辰)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 대운 한눈에 보기와 사주 명식 카드.">
+<meta name="description" content="丙火 진아님의 사주(丙寅·辛卯·丙寅·壬辰)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 화별 재물운과 평생 재물운 카드, 대운 한눈에 보기와 사주 명식 카드.">
 <meta name="theme-color" content="#fbf5ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 <script>
   window.__errs = [];
   window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
@@ -126,6 +126,49 @@
       <span><i class="dot el-metal-bg"></i>금</span>
       <span><i class="dot el-water-bg"></i>수</span>
     </div>
+
+    <!-- ── 평생 재물운 ── -->
+    <div class="wealth-card" id="wealth">
+      <p class="wc-eyebrow">평생 재물운</p>
+      <h3 class="wc-title">정재로 시작해,<br>정재로 여무는 사주</h3>
+      <p class="wc-lead">
+        원국 월간에 <b>辛 정재</b>가 이미 앉아 있고 丙辛이 합합니다. 한 번에 크게 흔들리는 투기보다
+        꾸준히 벌고 지키는 구조입니다. 대운이
+        <b>庚寅 → 己丑 → 戊子 → 丁亥 → 丙戌 → 乙酉 → 甲申 → 癸未 → 壬午</b>로 흐르며
+        재물의 결도 함께 익습니다. 언제 모으고 언제 거두는지 한눈에 정리했습니다.
+      </p>
+      <ol class="wc-flow">
+        <li>
+          <span class="wc-top"><span class="wc-age">10~30대</span><span class="wc-ganji">庚寅 · 己丑 · 戊子</span></span>
+          <p>씨앗을 뿌리는 때. 庚 편재로 일찍 돈을 알지만, 寅 인성과 丑 재고(金庫) 위에서 배움과 저축 습관이 그릇의 크기를 정합니다.</p>
+        </li>
+        <li class="now">
+          <span class="wc-top"><span class="wc-age">40대 · 지금</span><span class="wc-ganji">丁亥</span></span>
+          <p>지키는 10년. 丁 겁재가 곁에 서고 亥 천을귀인이 들어와, 가족·기관과 호흡하며 안정된 급여와 실속을 지킵니다. 2026 丙午·2027 丁未년은 지출과 투자에 신중할 구간입니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">50대</span><span class="wc-ganji">丙戌</span></span>
+          <p>戌 화고·토생금 — 문서·부동산·자격처럼 서류로 남는 자산이 단단히 자리 잡는 때입니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">60대</span><span class="wc-ganji">乙酉 · 酉 정재</span></span>
+          <p>평생 성실하게 쌓은 결실이 가장 또렷해지는 수확기. 안정된 노후 자금이 모양을 갖춥니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">70대</span><span class="wc-ganji">甲申 · 申 편재</span></span>
+          <p>현금 흐름이 유연하게 도는 때. 여유롭게 쓰고 나누는 연습이 마음을 넉넉하게 합니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">80~90대</span><span class="wc-ganji">癸未 · 壬午</span></span>
+          <p>큰 물이 평생의 丙火와 균형을 이루며 단정하고 부족함 없이 이어집니다. 금액보다 규칙이 노후를 지킵니다.</p>
+        </li>
+      </ol>
+      <p class="wc-note">
+        <b>다만 운은 계절을 열어 줄 뿐, 수확은 스스로 가꾸는 몫입니다.</b>
+        같은 대운을 지나도 그 전에 쌓아 둔 실력·신용·습관과 오늘의 선택에 따라 결과는 달라집니다.
+        좋은 시기가 왔다고 손을 놓으면 창고는 비고, 어려운 시기에도 버틴 사람에게는 다음 계절이 넉넉합니다.
+      </p>
+    </div>
   </section>
 
   <!-- ── 대운 한눈에 ── -->
@@ -165,6 +208,8 @@
         <a href="#ep9"><span class="d-age">90대</span><span class="d-ganji">壬午</span><span class="d-range">86~95세</span><span class="d-key">꺼지지 않는 온기</span></a>
       </li>
     </ol>
+
+    <a class="daeun-wealth" href="#wealth"><span aria-hidden="true">💰</span> 평생 재물운 — 언제 모으고, 언제 여무는가 <i>→</i></a>
   </section>
 
   <!-- ── 9화 ── -->
@@ -217,8 +262,8 @@
   </div>
 </nav>
 
-<script src="stories.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="stories.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

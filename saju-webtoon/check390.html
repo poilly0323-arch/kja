@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>saju-webtoon 390px 점검</title>
+<style>
+  html, body { margin: 0; background: #6a6a6a; }
+  #frame { width: 390px; height: 980px; border: 0; display: block; margin: 0 auto; background: #fbf6ee; }
+</style>
+</head>
+<body>
+<iframe id="frame" src="./index.html"></iframe>
+<script>
+  var f = document.getElementById('frame');
+  window.__probe = null;
+  f.addEventListener('load', function () {
+    var q = new URLSearchParams(location.search);
+    var sel = q.get('sel');
+    var w = f.contentWindow, d = f.contentDocument;
+    setTimeout(function () {
+      if (sel) {
+        var el = d.querySelector(sel);
+        if (el) w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - 8);
+      }
+      setTimeout(function () {
+        var wide = [];
+        d.querySelectorAll('body *').forEach(function (el) {
+          if (el.closest('.chapbar')) return;
+          var r = el.getBoundingClientRect();
+          if (r.width > 0 && (r.right > d.documentElement.clientWidth + 0.6 || r.left < -0.6)) {
+            wide.push((el.className || el.tagName) + ':' + Math.round(r.left) + '~' + Math.round(r.right));
+          }
+        });
+        window.__probe = {
+          scrollWidth: d.documentElement.scrollWidth,
+          clientWidth: d.documentElement.clientWidth,
+          bodyScrollWidth: d.body.scrollWidth,
+          scrollHeight: d.documentElement.scrollHeight,
+          errs: (w.__errs || []).slice(),
+          imgStatus: (w.__imgStatus || []).filter(function (s) { return !s.ok; }).length,
+          overflowing: wide.slice(0, 12),
+          wealthBlocks: d.querySelectorAll('.wealth').length,
+          wealthCard: !!d.querySelector('#wealth'),
+          selTop: sel ? (function () { var e = d.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().top) : null; })() : null
+        };
+      }, 400);
+    }, 1500);
+  });
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <title>saju-webtoon 390px 점검</title>
 <style>
   html, body { margin: 0; background: #6a6a6a; }
-  #frame { width: 390px; height: 900px; border: 0; display: block; margin: 0 auto; background: #fbf6ee; }
+  #frame { width: 390px; height: 844px; border: 0; display: block; margin: 0 auto; background: #fbf6ee; }
 </style>
 </head>
 <body>
@@ -17,9 +17,9 @@
   function scrollToSel(w, d, sel) {
     var el = d.querySelector(sel);
     if (!el) return null;
+    d.documentElement.style.scrollBehavior = 'auto';
     var y = el.getBoundingClientRect().top + w.scrollY - 8;
-    d.documentElement.scrollTop = y;
-    d.body.scrollTop = y;
+    w.scrollTo({ top: y, behavior: 'instant' });
     return y;
   }
   f.addEventListener('load', function () {
@@ -40,23 +40,27 @@
             }
           });
           var target = sel ? d.querySelector(sel) : null;
+          var box = f.getBoundingClientRect();
           window.__probe = {
             scrollWidth: d.documentElement.scrollWidth,
             clientWidth: d.documentElement.clientWidth,
             bodyScrollWidth: d.body.scrollWidth,
             scrollHeight: d.documentElement.scrollHeight,
             scrollY: Math.round(w.scrollY),
+            viewport: { innerWidth: window.innerWidth, innerHeight: window.innerHeight },
+            frameBox: { x: box.x, y: box.y, w: box.width, h: box.height },
             errs: (w.__errs || []).slice(),
             imgPending: (w.__imgStatus || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.src; }),
             overflowing: wide.slice(0, 12),
             wealthBlocks: d.querySelectorAll('.wealth').length,
             wealthCard: !!d.querySelector('#wealth'),
             selTop: target ? Math.round(target.getBoundingClientRect().top) : null,
+            selHeight: target ? Math.round(target.getBoundingClientRect().height) : null,
             askedY: asked === null ? null : Math.round(asked)
           };
-        }, 400);
-      }, 300);
-    }, 1500);
+        }, 1200);
+      }, 400);
+    }, 1800);
   });
 </script>
 </body>

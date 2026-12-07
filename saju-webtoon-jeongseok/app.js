@@ -66,6 +66,12 @@
     });
     html += '</dl></div>';
 
+    if (ep.wealth) {
+      html += '<div class="wealth reveal">'
+        + '<p class="w-head"><span class="w-ico" aria-hidden="true">💰</span>' + esc(ep.wealth.head) + '</p>'
+        + '<p class="w-body">' + esc(ep.wealth.body) + '</p></div>';
+    }
+
     if (ep.quote) html += '<blockquote class="quote reveal">' + esc(ep.quote) + '</blockquote>';
     if (ep.close) html += '<p class="close">' + esc(ep.close) + '</p>';
 

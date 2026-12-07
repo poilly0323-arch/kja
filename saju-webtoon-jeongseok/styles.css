@@ -247,6 +247,67 @@ h1, h2, h3 {
 .el-metal-bg { background: #a79d8c; }
 .el-water-bg { background: #4f7fa8; }
 
+/* ── 평생 재물운 ── */
+#wealth { scroll-margin-top: 54px; }
+.wealth-card {
+  margin: 16px 0 0; padding: 17px 15px 15px;
+  background: linear-gradient(165deg, #fffdf8, #fbf2e1 62%, #f7f0e4);
+  border: 1px solid #ecdcc0;
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+.wc-eyebrow {
+  margin: 0 0 5px; font-size: 10.5px; font-weight: 800;
+  letter-spacing: .16em; color: var(--gold-d);
+}
+.wc-title { font-size: 19.5px; line-height: 1.4; letter-spacing: -.5px; color: #3b3125; }
+.wc-lead {
+  margin: 9px 0 0; font-size: 12.6px; line-height: 1.7; color: var(--ink-2);
+  letter-spacing: -.15px;
+}
+.wc-lead b { color: var(--gold-d); font-weight: 700; }
+.wc-flow { list-style: none; margin: 13px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wc-flow > li {
+  padding: 9px 11px 10px;
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+}
+.wc-flow > li.now {
+  background: linear-gradient(120deg, #fdf3e2, #f8f0e1 58%, #edf1e2);
+  border-color: #d8ded3;
+}
+.wc-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.wc-age {
+  font-size: 11.5px; font-weight: 800; color: var(--ink);
+}
+.wc-flow > li.now .wc-age { color: var(--gold-d); }
+.wc-ganji {
+  font-family: 'Nanum Myeongjo', 'Noto Serif KR', serif;
+  font-size: 12.5px; font-weight: 700; color: var(--gold-d); letter-spacing: .02em;
+}
+.wc-flow p {
+  margin: 3px 0 0; font-size: 12.2px; line-height: 1.62; color: var(--ink-2);
+  letter-spacing: -.15px;
+}
+.wc-note {
+  margin: 13px 0 0; padding-top: 11px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.2px; line-height: 1.7; color: var(--ink-2);
+}
+.wc-note b { display: block; margin-bottom: 3px; color: var(--gold-d); font-size: 12.4px; }
+
+.daeun-wealth {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 11px 0 0; padding: 10px 12px;
+  font-size: 12.4px; font-weight: 700; color: var(--gold-d);
+  background: rgba(255, 253, 248, .85);
+  border: 1px dashed #e6d3b3;
+  border-radius: 14px;
+}
+.daeun-wealth:active { transform: scale(.99); }
+.daeun-wealth i { font-style: normal; font-size: 13px; }
+
 /* ── 대운 ── */
 .daeun-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
 .daeun-item a {
@@ -449,6 +510,25 @@ h1, h2, h3 {
   line-height: 1.55; padding-top: 1px;
 }
 .sn-row dd { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.62; }
+
+/* 화별 재물운 한 줄 */
+.wealth {
+  margin: 0 0 18px; padding: 13px 15px 12px;
+  background: linear-gradient(180deg, #fffbf3, #fdf3e2);
+  border: 1px solid #f0e0c6;
+  border-radius: var(--r);
+  box-shadow: 0 1px 2px rgba(80, 62, 40, .03);
+}
+.w-head {
+  display: flex; align-items: center; gap: 5px;
+  margin: 0 0 6px; font-size: 11px; font-weight: 800;
+  letter-spacing: .08em; color: var(--gold-d);
+}
+.w-ico { font-size: 11.5px; line-height: 1; }
+.w-body {
+  margin: 0; font-size: 12.8px; line-height: 1.72; color: var(--ink-2);
+  letter-spacing: -.15px;
+}
 
 .quote {
   margin: 0 0 12px; padding: 16px 16px 16px 18px;

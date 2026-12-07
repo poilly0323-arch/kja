@@ -34,8 +34,8 @@ except ImportError:  # pragma: no cover
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-VERSION = "1"
-CACHE = "kja-saju-webtoon-jeongseok-v1"
+VERSION = "2"
+CACHE = "kja-saju-webtoon-jeongseok-v2"
 TITLE = "해는 낮은 곳부터 데운다"
 NAME = "김정석님"
 AGES = ["10대", "20대", "30대", "40대", "50대", "60대", "70대", "80대", "90대"]
@@ -193,6 +193,16 @@ def check_html(table: dict) -> list:
             problems.append(f"index.html: 대운 {row['ganji']} 표시 없음")
     if f"대운수 {table['number']}" not in html:
         problems.append("index.html: 대운수 표기 없음")
+    # 평생 재물운 요약
+    if 'id="wealth"' not in html:
+        problems.append("index.html: 평생 재물운 카드(#wealth) 없음")
+    if "평생 재물운" not in html:
+        problems.append("index.html: '평생 재물운' 표제 없음")
+    for need in ("정재", "편재", "酉", "申"):
+        if need not in html:
+            problems.append(f"index.html: 재물운 요약에 {need} 설명 없음")
+    if "운은 계절을 열어" not in html or "수확은 스스로" not in html:
+        problems.append("index.html: ‘운은 계절을 열 뿐 수확은 스스로’ 문구 없음")
     return problems
 
 
@@ -338,6 +348,16 @@ def main() -> int:
             problems.append(f"ep{n}: now 표시가 틀림")
         if len(ep.get("points", [])) != 3:
             problems.append(f"ep{n}: 사주 한 컷이 3개가 아님")
+        wealth = ep.get("wealth") or {}
+        if not wealth.get("head") or not wealth.get("body"):
+            problems.append(f"ep{n}: 재물운(wealth) 비어 있음")
+        else:
+            if row["ganji"] not in wealth["head"]:
+                problems.append(f"ep{n}: 재물운 제목에 {row['ganji']} 대운 없음")
+            if len(wealth["body"]) > 170:
+                problems.append(f"ep{n}: 재물운이 너무 김 ({len(wealth['body'])}자)")
+            if len(wealth["body"]) < 40:
+                problems.append(f"ep{n}: 재물운이 너무 짧음 ({len(wealth['body'])}자)")
         if len(ep.get("story", [])) < 2:
             problems.append(f"ep{n}: 본문이 2문단 미만")
         if len(ep.get("narration", "")) > 110:

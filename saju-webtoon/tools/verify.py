@@ -114,7 +114,7 @@ def saju_table() -> dict:
     hour = STEMS[(day_stem * 2 + HOUR_BRANCH) % 10] + BRANCHES[HOUR_BRANCH]
 
     days = (BIRTH - gyeongchip).total_seconds() / 86400
-    number = int(days / 3)                           # 17.4일 ÷ 3 = 5.79 → 5
+    number = int(days / 3)                           # 17.1일 ÷ 3 = 5.71 → 5
     start_year = BIRTH.year + number                 # 1986 + 5 → 1991년(6세)
 
     k = next(i for i in range(60) if ganzhi_of(i) == month)

@@ -8,7 +8,8 @@
 - 대운을 생년월일로 다시 계산해 대본과 대조 (역행 · 대운수 9 · 1991–2000 …)
 - 사주 명식 네 기둥과 일간 壬水
 - 9장 컷 이미지: 파일 존재 · 800×1200 PNG · 용량 · 서로 다른 그림
-- index.html: 제목·메타·명식 카드·대운 목록·화 점프 바·버전
+- index.html: 제목·메타·명식 카드·평생 재물운 카드·대운 목록·화 점프 바·버전
+- 화별 재물운(wealth) 블록: 대운 글자·길이·‘운은 계절’ 취지 문구
 - manifest · sw.js 캐시 이름 · 아이콘 크기
 - app.js / sw.js 문법 (실행하지 않고 컴파일만)
 """
@@ -32,8 +33,8 @@ except ImportError:  # pragma: no cover
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-VERSION = "1"
-CACHE = "kja-saju-webtoon-husband-v1"
+VERSION = "2"
+CACHE = "kja-saju-webtoon-husband-v2"
 TITLE = "큰 강처럼, 아흔까지"
 AGES = ["10대", "20대", "30대", "40대", "50대", "60대", "70대", "80대", "90대"]
 TAGS = ["살아온 날", "살아온 날", "살아온 날", "지금"] + ["사주가 그린 앞날"] * 5
@@ -124,6 +125,18 @@ def check_html() -> list:
             problems.append(f"index.html: 대운 {ganji} 표시 없음")
     if "강휘상영" not in html:
         problems.append("index.html: 강휘상영 문구 없음")
+    # 평생 재물운 요약
+    if 'id="wealth"' not in html:
+        problems.append("index.html: 평생 재물운 카드(#wealth) 없음")
+    if "평생 재물운" not in html:
+        problems.append("index.html: '평생 재물운' 표제 없음")
+    if 'class="daeun-wealth"' not in html or 'href="#wealth"' not in html:
+        problems.append("index.html: 대운 목록의 재물운 바로가기 없음")
+    for need in ("정재", "편재", "午", "辰", "申", "丁"):
+        if need not in html:
+            problems.append(f"index.html: 재물운 요약에 {need} 설명 없음")
+    if "운은 계절을 열어" not in html or "수확은 스스로" not in html:
+        problems.append("index.html: ‘운은 계절을 열 뿐 수확은 스스로’ 문구 없음")
     return problems
 
 
@@ -267,6 +280,16 @@ def main() -> int:
             problems.append(f"ep{n}: now 표시가 틀림")
         if len(ep.get("points", [])) != 3:
             problems.append(f"ep{n}: 사주 한 컷이 3개가 아님")
+        wealth = ep.get("wealth") or {}
+        if not wealth.get("head") or not wealth.get("body"):
+            problems.append(f"ep{n}: 재물운(wealth) 비어 있음")
+        else:
+            if row["ganji"] not in wealth["head"]:
+                problems.append(f"ep{n}: 재물운 제목에 {row['ganji']} 대운 없음")
+            if len(wealth["body"]) > 180:
+                problems.append(f"ep{n}: 재물운이 너무 김 ({len(wealth['body'])}자)")
+            if len(wealth["body"]) < 40:
+                problems.append(f"ep{n}: 재물운이 너무 짧음 ({len(wealth['body'])}자)")
         if len(ep.get("story", [])) < 2:
             problems.append(f"ep{n}: 본문이 2문단 미만")
         if len(ep.get("narration", "")) > 110:

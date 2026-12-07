@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "27"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "28"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "26") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "26") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "27" and not stale, "캐시 버전 v27 · 남은 v26 표기 없음", stale)
+             if ("?v=" + "27") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "27") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "28" and not stale, "캐시 버전 v28 · 남은 v27 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
@@ -311,7 +311,7 @@ def main():
                "noDead:S.jobs.filter(function(x){return !/^\\d{4}-\\d{2}-\\d{2}$/.test(x.deadline);}).map(function(x){return x.id;})"
                "};})()")
     ok(len(sd["fields"]) == 6, "공부 6분야가 모두 있음", [f[1] for f in sd["fields"]])
-    ok([f[2] for f in sd["fields"]] == [3, 1, 3, 4, 2, 4], "분야마다 과정 1개 이상 (노인심리3·놀이1·전산회계3·컴활4·요양2·AI4)", [f[2] for f in sd["fields"]])
+    ok([f[2] for f in sd["fields"]] == [3, 1, 3, 4, 2, 5], "분야마다 과정 1개 이상 (노인심리3·놀이1·전산회계3·컴활4·요양2·AI5)", [f[2] for f in sd["fields"]])
     ok(len(set(f[0] for f in sd["fields"])) == 6, "분야 id가 겹치지 않음")
     ok(len(sd["jobs"]) >= 10, "모집 중 채용 10건 이상 정리", len(sd["jobs"]))
     ok(not sd["noDead"], "모든 채용 공고에 마감일(YYYY-MM-DD)", sd["noDead"])

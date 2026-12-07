@@ -1,5 +1,8 @@
 /* study-jobs.js — 진아님 케어 '📚 공부·취업' 탭 자료
-   조사 기준일: 2026-12-07(월). 각 기관 홈페이지·공고 원문에서 확인한 값만 적었습니다.
+   조사 기준일: 2026-12-08(화). 각 기관 홈페이지·공고 원문에서 확인한 값만 적었습니다.
+   2026-12-08 춘천시사회복지협의회(춘천시기초푸드뱅크) 정규직(공고 제2026-28호, ~12/18 12:00),
+   춘천스포츠클럽 정규직 9급 행정(공고 제2026-13호, 12/9~12/11 16:00 접수),
+   한국폴리텍 춘천 ANCHOR 생성형AI활용실무(접수 ~12/11, 수업 12/16~12/18)를 더했습니다.
    2026-12-07 춘천미래동행재단 2027년 계약직 채용(공고 제2026-54호, 접수 ~12/14 16:00)을 더했습니다.
    2026-12-06 저녁 한국노인인력개발원(춘천 기간제 사무보조원) 지원을 마쳐
    status·appliedOn·steps(서류 발표 → 증빙 → 온라인 인성·AI면접 → 서울 본면접)를 넣었습니다.
@@ -66,6 +69,7 @@ var StudyJobs = (function () {
         { src: '나라배움터', name: 'AI 전용관 (생성형 AI 실전·데이터 분석)', meta: '무료 · 12/31까지', note: '공무원 사이트지만 국민도 무료 수강', link: 'https://e-learning.nhi.go.kr' },
         { src: '고용24 KDC · 코드잇', name: 'LLM 원리부터 챗GPT 활용까지', meta: '12/8~1/5 · 4주 · 수강료 5만원', note: '모집 12/7(월) 16:00 마감', link: 'https://www.work24.go.kr' },
         { src: '고용24 KDC · 구름', name: 'AI 리터러시에서 웹앱까지', meta: '12/16~2/20 · 134시간 · 자부담 42,880원', note: '모집 ~12/15', link: 'https://www.work24.go.kr' },
+        { src: '한국폴리텍 춘천 (ANCHOR)', name: '생성형AI활용실무 — 초보자 3일 과정', meta: '12/16~12/18 · 15~18시(총 9시간) · 접수 ~12/11 · 10명', note: '우두캠퍼스 · 다음 회차 2027.1.13~15(접수 ~1/8) · 수강료 표기는 없어 033-250-9600 확인', link: 'https://sanhak.kopo.ac.kr/chuncheon/selectCrseAllWebView.do?key=796&campusSaeobNo=0000011928&gwajeongCd=0000084357&casu=1&crseYear=2026&gubun=3' },
         { src: '부스트코스', name: 'AI/딥러닝 입문 · 전문가 특강', meta: '무료 · 상시', note: '네이버 커넥트재단', link: 'https://www.boostcourse.org' }
       ],
       local: '강원대 "부동산 트렌드 & 로코노미 AI 실전 노하우" 화 19:00~21:00 · 10만원 · 접수 12/7~12/23',
@@ -156,6 +160,16 @@ var StudyJobs = (function () {
       link: 'https://www.ccnoin.or.kr/recruit/106861'
     },
     {
+      id: 'cc-sports', org: '춘천스포츠클럽', place: '옛경춘로 732 지하 1층 사무국',
+      title: '정규직(9급) 행정업무 1명', employ: '정규직(인턴 3개월)',
+      deadline: '2026-12-11', time: '16:00',
+      pay: '지방공무원 보수규정 9급 상당 (경력 반영)',
+      qual: '만 18세 이상 · 학력·경력 제한 없음 · 운전면허 소지',
+      sel: '서류 12.11 발표 → 면접 12.15 → 최종 12.18 · 인턴 2027.1.4~3.31 후 4.1 정규직 전환',
+      note: '접수 12.9 09:00~12.11 16:00 방문·등기만 · 우대는 체육 전공·스포츠경영/전산 자격(컴활 1급 가점 1점) · 문의 033-264-8964',
+      link: 'https://www.chuncheon.go.kr/cityhall/administrative-info/notice-info/other-agency-notice-announcement/?bbsId=BBSMSTR_000000000161&nttId=532503&flag=view'
+    },
+    {
       id: 'cc-youth', org: '춘천시', place: '춘천시청',
       title: '동절기 청년 행정체험 참여자 70명', employ: '단기(20일)',
       deadline: '2026-12-11', time: '18:00',
@@ -214,6 +228,16 @@ var StudyJobs = (function () {
       link: 'https://cnsw.or.kr/news/recruit?postId=779'
     },
     {
+      id: 'ccsw-food', org: '춘천시사회복지협의회', place: '춘천시기초푸드뱅크 (중앙로 104-1 1층)',
+      title: '춘천시기초푸드뱅크 정규직 담당 1명', employ: '정규직',
+      deadline: '2026-12-18', time: '12:00',
+      pay: '사회복지직 5호봉 이내 (2027년 인건비 기준) + 명절·가족·시간외수당',
+      qual: '사회복지사 자격 필수 + 운전면허 1종 이상(1톤 탑차 실제 운전)',
+      sel: '서류 12.21 발표 → 면접 12.23 → 최종 12.24 · 임용 2027.1.1',
+      note: '회계·기부처 관리 + 그냥드림사업 + 상담·행정(FMS) · 회계 가능자 우대 · 이메일 PDF 접수 ccsw5994@naver.com (기관 양식, 파일명 "입사지원_제2차 푸드뱅크 정규직(성명)") · 문의 033-262-5994',
+      link: 'https://www.chuncheon.go.kr/cityhall/administrative-info/notice-info/recruitment-info/?bbsId=BBSMSTR_000000000160&nttId=532514&flag=view'
+    },
+    {
       id: 'gw-elder-protect', org: '강원특별자치도노인보호전문기관', place: '춘천시 동면 소양강로 110',
       title: '사회복지사 (정규직) 1명', employ: '정규직',
       deadline: '2026-12-17', time: '14:00',
@@ -225,7 +249,7 @@ var StudyJobs = (function () {
     }
   ];
 
-  var jobsNote = '동부노인복지관에는 전담사회복지사 4명(~12/6 18:00), 노인일자리 담당 4명(~12/8 12:00)도 접수 중입니다(cswc.or.kr/post/notice). 춘천도시공사(12/16)는 기술·시설·운전 직렬만 있어 해당 없습니다.';
+  var jobsNote = '북부노인복지관은 경로식당 조리사·조리원(~12/11 17:00)과 운전원(~12/8 18:00)도 접수 중이지만 조리·운전 전담이라 넣지 않았습니다(cnsw.or.kr/news/recruit). 동부노인복지관 11월 채용(사회복지사·물리치료사)은 12/7 최종합격자 발표로 끝났습니다(cswc.or.kr/post/notice). 춘천도시공사(12/16)는 기술·시설·운전 직렬만 있어 해당 없습니다.';
 
   /* 2027 평생교육 — 지금 접수 중이거나 곧 열리는 것 */
   var lifelong = [
@@ -303,7 +327,7 @@ var StudyJobs = (function () {
   ];
 
   return {
-    updated: '2026-12-07',
+    updated: '2026-12-08',
     fields: fields,
     order: order,
     jobs: jobs,

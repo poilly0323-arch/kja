@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="해는 낮은 곳부터 데운다">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#fff9ee"/>
+      <stop offset="1" stop-color="#edf2e2"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="52%">
+      <stop offset="0" stop-color="#ffe2b0" stop-opacity=".95"/>
+      <stop offset="70%" stop-color="#ffe2b0" stop-opacity=".25"/>
+      <stop offset="100%" stop-color="#ffe2b0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8cc83"/>
+      <stop offset="1" stop-color="#e0a44f"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfd9bd"/>
+      <stop offset="1" stop-color="#aec09b"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8aa377"/>
+      <stop offset="1" stop-color="#5f7a55"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="204" r="248" fill="url(#glow)"/>
+  <circle cx="256" cy="188" r="96" fill="url(#sun)"/>
+  <circle cx="228" cy="160" r="26" fill="#fff3d8" opacity=".42"/>
+  <text x="256" y="222" text-anchor="middle" font-size="92" font-family="'Nanum Myeongjo','Noto Serif KR',serif" fill="#fffaf0">丙</text>
+  <path d="M0 316 Q96 276 196 310 T400 306 T512 298 L512 366 L0 366 Z" fill="url(#hillBack)" opacity=".85"/>
+  <path d="M0 352 Q88 320 180 350 T360 350 T512 340 L512 512 L0 512 Z" fill="url(#hillFront)"/>
+  <g fill="#4c6644" opacity=".92">
+    <path d="M84 372 l20 -46 l20 46 z"/>
+    <path d="M112 380 l26 -60 l26 60 z"/>
+    <path d="M372 380 l22 -50 l22 50 z"/>
+    <path d="M404 388 l16 -38 l16 38 z"/>
+  </g>
+  <g stroke="#f6e7c8" stroke-width="9" stroke-linecap="round" opacity=".6">
+    <line x1="244" y1="438" x2="244" y2="462"/>
+    <line x1="292" y1="452" x2="292" y2="476"/>
+    <line x1="334" y1="432" x2="334" y2="456"/>
+  </g>
+</svg>

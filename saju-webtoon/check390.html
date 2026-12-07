@@ -6,45 +6,56 @@
 <title>saju-webtoon 390px 점검</title>
 <style>
   html, body { margin: 0; background: #6a6a6a; }
-  #frame { width: 390px; height: 980px; border: 0; display: block; margin: 0 auto; background: #fbf6ee; }
+  #frame { width: 390px; height: 900px; border: 0; display: block; margin: 0 auto; background: #fbf6ee; }
 </style>
 </head>
 <body>
-<iframe id="frame" src="./index.html"></iframe>
+<iframe id="frame" src="./index.html" scrolling="no"></iframe>
 <script>
   var f = document.getElementById('frame');
   window.__probe = null;
+  function scrollToSel(w, d, sel) {
+    var el = d.querySelector(sel);
+    if (!el) return null;
+    var y = el.getBoundingClientRect().top + w.scrollY - 8;
+    d.documentElement.scrollTop = y;
+    d.body.scrollTop = y;
+    return y;
+  }
   f.addEventListener('load', function () {
     var q = new URLSearchParams(location.search);
     var sel = q.get('sel');
     var w = f.contentWindow, d = f.contentDocument;
     setTimeout(function () {
-      if (sel) {
-        var el = d.querySelector(sel);
-        if (el) w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - 8);
-      }
+      var asked = sel ? scrollToSel(w, d, sel) : null;
       setTimeout(function () {
-        var wide = [];
-        d.querySelectorAll('body *').forEach(function (el) {
-          if (el.closest('.chapbar')) return;
-          var r = el.getBoundingClientRect();
-          if (r.width > 0 && (r.right > d.documentElement.clientWidth + 0.6 || r.left < -0.6)) {
-            wide.push((el.className || el.tagName) + ':' + Math.round(r.left) + '~' + Math.round(r.right));
-          }
-        });
-        window.__probe = {
-          scrollWidth: d.documentElement.scrollWidth,
-          clientWidth: d.documentElement.clientWidth,
-          bodyScrollWidth: d.body.scrollWidth,
-          scrollHeight: d.documentElement.scrollHeight,
-          errs: (w.__errs || []).slice(),
-          imgStatus: (w.__imgStatus || []).filter(function (s) { return !s.ok; }).length,
-          overflowing: wide.slice(0, 12),
-          wealthBlocks: d.querySelectorAll('.wealth').length,
-          wealthCard: !!d.querySelector('#wealth'),
-          selTop: sel ? (function () { var e = d.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().top) : null; })() : null
-        };
-      }, 400);
+        if (sel) scrollToSel(w, d, sel);
+        setTimeout(function () {
+          var wide = [];
+          d.querySelectorAll('body *').forEach(function (el) {
+            if (el.closest('.chapbar')) return;
+            var r = el.getBoundingClientRect();
+            if (r.width > 0 && (r.right > d.documentElement.clientWidth + 0.6 || r.left < -0.6)) {
+              wide.push((el.className || el.tagName) + ':' + Math.round(r.left) + '~' + Math.round(r.right));
+            }
+          });
+          var target = sel ? d.querySelector(sel) : null;
+          window.__probe = {
+            scrollWidth: d.documentElement.scrollWidth,
+            clientWidth: d.documentElement.clientWidth,
+            bodyScrollWidth: d.body.scrollWidth,
+            scrollHeight: d.documentElement.scrollHeight,
+            scrollY: Math.round(w.scrollY),
+            errs: (w.__errs || []).slice(),
+            imgPending: (w.__imgStatus || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.src; }),
+            overflowing: wide.slice(0, 12),
+            wealthBlocks: d.querySelectorAll('.wealth').length,
+            wealthCard: !!d.querySelector('#wealth'),
+            selTop: target ? Math.round(target.getBoundingClientRect().top) : null,
+            askedY: asked === null ? null : Math.round(asked)
+          };
+        }, 400);
+      }, 300);
     }, 1500);
   });
 </script>

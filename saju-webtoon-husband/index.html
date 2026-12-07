@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>큰 강처럼, 아흔까지 — 한승준님 사주 인생 웹툰</title>
+<meta name="description" content="壬水 한승준님의 사주(癸亥·戊午·壬辰·戊申)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 대운 한눈에 보기와 사주 명식 카드.">
+<meta name="theme-color" content="#fbf7f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사주 웹툰">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__errs.push('promise:' + String((e && e.reason) || e)); });
+</script>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="bar-title" href="#cover">큰 강처럼, 아흔까지</a>
+    <span class="bar-ep" id="barEp">표지</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── 표지 ── -->
+  <section class="cover" id="cover">
+    <div class="cover-river" aria-hidden="true">
+      <svg viewBox="0 0 200 200" role="presentation" focusable="false">
+        <defs>
+          <radialGradient id="skyGlow" cx="50%" cy="46%" r="52%">
+            <stop offset="0" stop-color="#ffe9c8" stop-opacity=".95"/>
+            <stop offset="58%" stop-color="#ffe1b8" stop-opacity=".45"/>
+            <stop offset="100%" stop-color="#ffe1b8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sunBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7c877"/>
+            <stop offset="1" stop-color="#e9a85c"/>
+          </linearGradient>
+          <linearGradient id="riverBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#cfe2e6"/>
+            <stop offset="1" stop-color="#a3c4cf"/>
+          </linearGradient>
+          <linearGradient id="riverFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8fb4c4"/>
+            <stop offset="1" stop-color="#4d7f93"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="92" r="98" fill="url(#skyGlow)"/>
+        <circle cx="100" cy="78" r="38" fill="url(#sunBody)"/>
+        <text x="100" y="91" text-anchor="middle" font-size="34" fill="#fffaf0" font-family="'Nanum Myeongjo','Apple SD Gothic Neo',serif">壬</text>
+        <path d="M0 118 Q34 104 68 116 T136 116 T200 112 L200 132 L0 132 Z" fill="#cdd9c4" opacity=".65"/>
+        <path d="M0 126 Q30 118 62 126 T124 126 T186 124 L200 124 L200 152 L0 152 Z" fill="url(#riverBack)"/>
+        <path d="M0 140 Q32 132 66 141 T134 141 T200 138 L200 200 L0 200 Z" fill="url(#riverFront)"/>
+        <g stroke="#eaf3f5" stroke-width="2" stroke-linecap="round" opacity=".55" fill="none">
+          <path d="M28 158 q10 -5 20 0 t20 0"/>
+          <path d="M118 168 q9 -4 18 0 t18 0"/>
+          <path d="M56 182 q10 -5 20 0 t20 0"/>
+        </g>
+        <g stroke="#ffe3bd" stroke-width="2" stroke-linecap="round" opacity=".55">
+          <line x1="92" y1="148" x2="92" y2="152"/>
+          <line x1="108" y1="150" x2="108" y2="154"/>
+          <line x1="100" y1="142" x2="100" y2="146"/>
+        </g>
+      </svg>
+    </div>
+
+    <p class="eyebrow">사주 인생 웹툰 · 아홉 장</p>
+    <h1>큰 강처럼,<br>아흔까지</h1>
+    <p class="cover-lead">열다섯의 강가에서 아흔의 웃음까지.<br>壬水 한승준님의 사주로 그린 세로 스크롤 웹툰.</p>
+    <div class="cover-meta">
+      <span>1983. 7. 3. 15:00</span>
+      <span>癸亥 · 戊午 · 壬辰 · 戊申</span>
+      <span>壬水 일간 · 남성 역행 대운</span>
+      <span>丙火 아내와 강휘상영</span>
+    </div>
+    <div class="cover-cta">
+      <a class="btn primary" href="#ep1">1화부터 보기</a>
+      <a class="btn ghost" href="#saju">사주 명식 보기</a>
+    </div>
+    <p class="cover-hint" aria-hidden="true">아래로 내려 읽어요 ↓</p>
+  </section>
+
+  <!-- ── 사주 명식 카드 ── -->
+  <section class="block" id="saju">
+    <div class="block-head">
+      <p class="eyebrow">사주 명식</p>
+      <h2>네 기둥, 여덟 글자</h2>
+      <p class="block-sub">1983년 7월 3일 오후 3시 · 申時 · 양력</p>
+    </div>
+
+    <div class="chart" role="table" aria-label="사주 명식 네 기둥">
+      <div class="pillars">
+        <div class="pillar">
+          <span class="p-label">연주</span>
+          <span class="p-gan el-water">癸</span>
+          <span class="p-ji el-water">亥</span>
+          <span class="p-note">조상·환경</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">월주</span>
+          <span class="p-gan el-earth">戊</span>
+          <span class="p-ji el-fire">午</span>
+          <span class="p-note">부모·직장</span>
+        </div>
+        <div class="pillar me">
+          <span class="p-label">일주</span>
+          <span class="p-gan el-water">壬</span>
+          <span class="p-ji el-earth">辰</span>
+          <span class="p-note">나·배우자</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">시주</span>
+          <span class="p-gan el-earth">戊</span>
+          <span class="p-ji el-metal">申</span>
+          <span class="p-note">자녀·말년</span>
+        </div>
+      </div>
+      <p class="chart-foot">
+        일간 <b class="el-water">壬水</b> — 큰물. 낮은 곳으로 흐르며 주위를 품는 물.
+        戊土 편관이 둘, 午火 정재가 받쳐 규칙과 책임이 분명한 자리에 강하고,
+        申金 편인이 기술과 배움을 더합니다.
+      </p>
+    </div>
+
+    <div class="chart-legend" aria-hidden="true">
+      <span><i class="dot el-wood-bg"></i>목</span>
+      <span><i class="dot el-fire-bg"></i>화</span>
+      <span><i class="dot el-earth-bg"></i>토</span>
+      <span><i class="dot el-metal-bg"></i>금</span>
+      <span><i class="dot el-water-bg"></i>수</span>
+    </div>
+  </section>
+
+  <!-- ── 대운 한눈에 ── -->
+  <section class="block" id="daeun">
+    <div class="block-head">
+      <p class="eyebrow">대운 한눈에</p>
+      <h2>열 해마다 바뀌는 계절</h2>
+      <p class="block-sub">남성 역행 대운 · 대운수 9 · 세는나이 9세부터 열 해 단위</p>
+    </div>
+
+    <ol class="daeun-list">
+      <li class="daeun-item">
+        <a href="#ep1"><span class="d-age">10대</span><span class="d-ganji">丁巳</span><span class="d-range">9~18세</span><span class="d-key">현실을 배운 새벽</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep2"><span class="d-age">20대</span><span class="d-ganji">丙辰</span><span class="d-range">19~28세</span><span class="d-key">땀과 규칙</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep3"><span class="d-age">30대</span><span class="d-ganji">乙卯</span><span class="d-range">29~38세</span><span class="d-key">집을 짓는 손</span></a>
+      </li>
+      <li class="daeun-item now">
+        <a href="#ep4"><span class="d-age">40대</span><span class="d-ganji">甲寅</span><span class="d-range">39~48세</span><span class="d-key">아이와 밥상</span><span class="d-now">지금</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep5"><span class="d-age">50대</span><span class="d-ganji">癸丑</span><span class="d-range">49~58세</span><span class="d-key">가르치는 자리</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep6"><span class="d-age">60대</span><span class="d-ganji">壬子</span><span class="d-range">59~68세</span><span class="d-key">곁에 있는 사람</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep7"><span class="d-age">70대</span><span class="d-ganji">辛亥</span><span class="d-range">69~78세</span><span class="d-key">늦은 배움</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep8"><span class="d-age">80대</span><span class="d-ganji">庚戌</span><span class="d-range">79~88세</span><span class="d-key">단정한 하루</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep9"><span class="d-age">90대</span><span class="d-ganji">己酉</span><span class="d-range">89~98세</span><span class="d-key">바다로 가는 물</span></a>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ── 9화 ── -->
+  <div id="stories"></div>
+
+  <!-- ── 맺음 ── -->
+  <section class="block ending" id="ending">
+    <div class="ending-river" aria-hidden="true">
+      <svg viewBox="0 0 120 120" role="presentation" focusable="false">
+        <circle cx="60" cy="46" r="22" fill="#f3c079"/>
+        <path d="M8 74 Q26 66 44 75 T80 75 T112 72 L112 92 Q94 98 76 92 T40 92 T8 96 Z" fill="#8fb4c4"/>
+        <path d="M8 88 Q28 82 46 90 T82 90 T112 88 L112 104 Q92 110 74 104 T38 104 T8 108 Z" fill="#4d7f93"/>
+      </svg>
+    </div>
+    <p class="eyebrow">맺음말</p>
+    <h2>사주는 정해진 답이 아니라<br>오늘을 보는 거울</h2>
+    <p class="ending-body">
+      아홉 화는 살아온 날과, 사주가 그려 준 앞날을 함께 담았어요.
+      1~3화는 사주로 되짚은 지난 장면, 4화는 지금, 5화부터는 단정이 아니라
+      <b>“이렇게 살아 보면 어떨까”</b> 하는 그림입니다.
+      오늘의 나를 조금 더 객관적으로 보고, 내일을 조금 덜 조급하게 맞이하는 데 쓰려고 만들었어요.
+    </p>
+    <ul class="ending-list">
+      <li><b>몸</b> 교대근무 뒤 잠을 미루지 않기, 따뜻한 물, 40~50분마다 목·어깨 풀기.</li>
+      <li><b>사람</b> 아내와 아이들에게 먼저 말 걸기. 역할은 나누고, 고마움은 소리 내어.</li>
+      <li><b>오늘</b> 조급해하지 않기. 큰물처럼, 서두르지 않고 멈추지 않기.</li>
+    </ul>
+    <a class="btn primary wide" href="#ep1">다시 1화로</a>
+    <p class="ending-foot">1983. 7. 3. 15:00 · 癸亥 戊午 壬辰 戊申 · 壬水</p>
+  </section>
+
+</main>
+
+<!-- ── 화 점프 바 ── -->
+<nav class="chapbar" id="chapbar" aria-label="화 이동">
+  <div class="chapbar-in">
+    <a href="#cover" data-target="cover" class="chap cover-chip">표지</a>
+    <a href="#ep1" data-target="ep1" class="chap">10대</a>
+    <a href="#ep2" data-target="ep2" class="chap">20대</a>
+    <a href="#ep3" data-target="ep3" class="chap">30대</a>
+    <a href="#ep4" data-target="ep4" class="chap">40대</a>
+    <a href="#ep5" data-target="ep5" class="chap">50대</a>
+    <a href="#ep6" data-target="ep6" class="chap">60대</a>
+    <a href="#ep7" data-target="ep7" class="chap">70대</a>
+    <a href="#ep8" data-target="ep8" class="chap">80대</a>
+    <a href="#ep9" data-target="ep9" class="chap">90대</a>
+  </div>
+</nav>
+
+<script src="stories.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

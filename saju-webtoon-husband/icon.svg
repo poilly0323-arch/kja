@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="큰 강처럼, 아흔까지">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#fff9ef"/>
+      <stop offset="1" stop-color="#eef1e8"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9cd8a"/>
+      <stop offset="1" stop-color="#e5a259"/>
+    </linearGradient>
+    <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfe2e6"/>
+      <stop offset="1" stop-color="#a3c4cf"/>
+    </linearGradient>
+    <linearGradient id="w2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fb4c4"/>
+      <stop offset="1" stop-color="#4d7f93"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="196" r="104" fill="#ffe6bd" opacity=".45"/>
+  <circle cx="256" cy="196" r="82" fill="url(#sun)"/>
+  <circle cx="228" cy="172" r="24" fill="#fff3d8" opacity=".45"/>
+  <path d="M0 318 Q64 292 128 314 T256 314 T384 310 T512 306 L512 360 L0 360 Z" fill="url(#w1)"/>
+  <path d="M0 350 Q70 326 140 348 T280 348 T420 344 T512 340 L512 512 L0 512 Z" fill="url(#w2)"/>
+  <g stroke="#eaf6f8" stroke-width="9" stroke-linecap="round" fill="none" opacity=".65">
+    <path d="M92 404 q24 -12 48 0 t48 0"/>
+    <path d="M300 436 q22 -11 44 0 t44 0"/>
+    <path d="M150 470 q24 -12 48 0 t48 0"/>
+  </g>
+  <g stroke="#ffe3bd" stroke-width="9" stroke-linecap="round" opacity=".6">
+    <line x1="230" y1="372" x2="230" y2="386"/>
+    <line x1="282" y1="376" x2="282" y2="390"/>
+    <line x1="256" y1="356" x2="256" y2="370"/>
+  </g>
+</svg>

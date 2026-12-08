@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "28"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "29"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "27") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "27") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "28" and not stale, "캐시 버전 v28 · 남은 v27 표기 없음", stale)
+             if ("?v=" + "28") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "28") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "29" and not stale, "캐시 버전 v29 · 남은 v28 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

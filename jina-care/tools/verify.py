@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "29"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "30"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -248,7 +248,7 @@ def main():
     stale = [f for f in ["index.html", "sw.js"]
              if ("?v=" + "28") in (ROOT / f).read_text(encoding="utf-8")
              or ("jina-care-v" + "28") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "29" and not stale, "캐시 버전 v29 · 남은 v28 표기 없음", stale)
+    ok(VERSION == "30" and not stale, "캐시 버전 v30 · 남은 v28 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

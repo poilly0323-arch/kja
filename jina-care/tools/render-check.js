@@ -554,7 +554,11 @@
   ok(sjTxt.indexOf('가장 급한 마감') >= 0 && /D-\d|오늘 마감/.test(sjTxt), '요약 줄에 가장 급한 마감 D-day', sjTxt.slice(0, 90));
   ok(sjTxt.indexOf('한국노인인력개발원') >= 0 && sjTxt.indexOf('춘천남부노인복지관') >= 0, '채용 목록에 실제 공고가 보임');
   ok(html('#sec-study').indexOf('D-') >= 0 && html('#sec-study').indexOf('https://') >= 0, '공고마다 D-day와 원문 링크');
-  ok(sjTxt.indexOf('긴급') < 0 && sjTxt.indexOf('undefined') < 0, '공부·취업 화면에 빈값 없음');
+  ok(sjTxt.indexOf('undefined') < 0 && sjTxt.indexOf('NaN') < 0 && sjTxt.indexOf('null') < 0, '공부·취업 화면에 빈값 없음', sjTxt.slice(-120));
+  var sjMissing = StudyJobs.jobs.filter(function (j) {
+    return !j.id || !j.org || !j.title || !j.deadline || !j.pay || !j.qual || !j.link;
+  }).map(function (j) { return j.id || j.org; });
+  ok(sjMissing.length === 0, '공고마다 필수 항목(기관·직무·마감·보수·자격·원문 링크) 채워짐', sjMissing);
 
   shim.click('study-view', { 'data-v': 'fields' });
   var sfTxt = text(html('#sec-study'));

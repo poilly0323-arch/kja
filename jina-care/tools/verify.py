@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "30"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "31"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "28") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "28") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "30" and not stale, "캐시 버전 v30 · 남은 v28 표기 없음", stale)
+             if ("?v=" + "30") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "30") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "31" and not stale, "캐시 버전 v31 · 남은 v30 표기 없음", stale)
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()
@@ -327,6 +327,18 @@ def main():
                 "return c?[c.org,c.place,c.deadline,c.time,c.title]:null;})()")
     ok(cc == ["춘천미래동행재단", "시청길 32 해찬빌딩 3층", "2026-12-14", "16:00", "노인일자리·노후준비·행정 매니저 6명"],
        "춘천미래동행재단 2027 계약직 공고(12/14 16:00 마감)가 들어 있음", cc)
+
+    print("\n── 세무회계 국비 수업 (v31) ───────────────────")
+    crs = j(ctx, "(function(){var c=StudyJobs.course;return c?{name:c.name,org:c.org,d:c.dates.length,"
+                 "first:c.dates[0],last:c.dates[c.dates.length-1],total:c.total,self:c.self,"
+                 "off:c.dates.filter(function(x){return x==='2027-02-08'||x==='2027-02-09';}).length,"
+                 "t:c.time,te:c.timeEnd,link:/^https:\\/\\//.test(c.link)}:null;})()")
+    ok(crs is not None and crs["d"] == 35 and crs["first"] == "2027-01-04" and crs["last"] == "2027-02-23",
+       "세무회계 국비 과정 2027-01-04~02-23 · 수업 35일", crs)
+    ok(crs is not None and crs["off"] == 0 and crs["t"] == "14:00" and crs["te"] == "18:00",
+       "2/8·2/9 설 연휴 휴강 · 평일 14:00~18:00", crs)
+    ok(crs is not None and crs["total"] == 918400 and crs["self"] == 413280 and crs["link"] is True,
+       "총 918,400원 / 자비부담 413,280원 · 고용24 상세 링크", crs)
 
     print("\n── 지원 완료 · 12/21 발표 (v25) ───────────────")
     ap = j(ctx, "(function(){var k=StudyJobs.jobs.filter(function(x){return x.id==='kordi';})[0];"

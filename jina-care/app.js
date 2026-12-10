@@ -5,7 +5,21 @@
   'use strict';
 
   var S = window.Saju, C = window.Content, F = window.Fortune, P = window.Period, W = window.Weather;
-  var SD = window.StudyJobs || { fields: [], jobs: [], roadmap: [], lifelong: [], order: [], spec: [], cautions: [], calls: [], jobsNote: '' };
+  var SD = window.StudyJobs || { course: null, fields: [], jobs: [], roadmap: [], lifelong: [], order: [], spec: [], cautions: [], calls: [], jobsNote: '' };
+  /* 2027년 1~2월 세무회계 국비 수업 — study-jobs.js의 course 수업일을 스케줄표에 그대로 얹습니다
+     (저장소에 35건을 밀어 넣지 않고, 신랑 순환 근무처럼 그리는 순간 계산해 보여 줍니다) */
+  var COURSE = SD.course || null;
+  var classIso = {};
+  if (COURSE && COURSE.dates) COURSE.dates.forEach(function (d) { classIso[d] = 1; });
+  function classOn(iso) { return !!classIso[iso]; }
+  function classEvent(iso) {
+    return {
+      id: 'class-' + iso, date: iso, type: 'class', cls: true,
+      title: '🧾 ' + (COURSE.shortName || '국비 수업'), short: '수업',
+      time: COURSE.time, note: (COURSE.org || '') + ' · ' + COURSE.time + '~' + COURSE.timeEnd,
+      remind: '', done: false
+    };
+  }
   var KEY = 'jinacare.v1';
   var NATAL = S.pillarsAt(1986, 3, 23, 9, 0, { correctMin: 30 });  /* 한국 표준시 → 진태양시 08:30, 辰時 */
   var TODAY = F.isoOf(new Date());
@@ -140,6 +154,7 @@
     var out = eventsAll().filter(function (e) {
       return e.date === iso && e.type !== 'husband' && matchFilter(e);
     }).slice();
+    if (classOn(iso) && matchFilter({ type: 'class' })) out.push(classEvent(iso));
     if (state.schedFilter === 'all' || state.schedFilter === 'husband') {
       var hs = eventsAll().filter(function (e) { return e.date === iso && e.type === 'husband'; });
       if (hs.length) out = out.concat(hs);
@@ -1133,9 +1148,9 @@
   function renderSchedule() {
     if (state.scY == null) { var t = F.parseISO(TODAY); state.scY = t.y; state.scM = t.m; }
     var rep = periodRep();
-    var html = head(5, '통합 스케줄표', '일정 · 근무 · 생리');
+    var html = head(5, '통합 스케줄표', '일정 · 근무 · 수업 · 생리');
     html += '<div class="filters">' +
-      [['all', '전체'], ['me', '👩 개인 일정'], ['husband', '🧑 신랑 근무'], ['period', '🩸 생리·가임기']].map(function (f) {
+      [['all', '전체'], ['me', '👩 개인 일정'], ['class', '🧾 국비 수업'], ['husband', '🧑 신랑 근무'], ['period', '🩸 생리·가임기']].map(function (f) {
         return '<button data-act="sched-filter" data-v="' + f[0] + '" class="' + (state.schedFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>';
       }).join('') + '</div>';
     html += reminderCard();
@@ -1295,6 +1310,7 @@
       var mine = state.schedFilter === 'period' ? [] : eventsAll().filter(function (e) {
         return e.date === iso && e.type === 'me' && matchFilter(e);
       });
+      if (classOn(iso) && matchFilter({ type: 'class' })) mine = mine.concat([classEvent(iso)]);
       var hub = (state.schedFilter === 'all' || state.schedFilter === 'husband') ? husbandOn(iso) : null;
       cells.push({ day: i, iso: iso, tags: tags, mine: mine, hub: hub });
     }
@@ -1331,6 +1347,7 @@
       '<div class="cal">' + dows + body + '</div>' +
       '<div class="legend">' +
       '<span><i class="l-me"></i>개인</span>' +
+      (COURSE ? '<span><i class="l-class"></i>국비 수업</span>' : '') +
       '<span><b class="sh lg s-ju">주</b><b class="sh lg s-ya">야</b><b class="sh lg s-hyu">휴</b><b class="sh lg s-il">일</b>신랑 근무</span>' +
       '<span><i class="l-period"></i>생리</span><span><i class="l-pred"></i>생리 예상</span>' +
       '<span><i class="l-fert"></i>가임기</span><span><i class="l-ovu"></i>배란 ★</span>' +
@@ -1346,9 +1363,10 @@
     if (e.remind) bits.push('🔔 ' + rem);
     var badge = e.type === 'husband' && e.shift
       ? '<b class="sh s-' + shiftKey(e.shift) + '">' + esc(e.shift) + '</b> ' : '';
-    var btns = '<button data-act="sched-edit" data-id="' + e.id + '" aria-label="고치기">✎</button>' +
-      (e.cycle ? '' : '<button data-act="sched-done" data-id="' + e.id + '" aria-label="완료">✓</button>' +
-        '<button data-act="sched-del" data-id="' + e.id + '" aria-label="지우기">✕</button>');
+    var btns = e.cls ? '<span class="tiny muted crs-tag">국비 과정</span>'
+      : '<button data-act="sched-edit" data-id="' + e.id + '" aria-label="고치기">✎</button>' +
+        (e.cycle ? '' : '<button data-act="sched-done" data-id="' + e.id + '" aria-label="완료">✓</button>' +
+          '<button data-act="sched-del" data-id="' + e.id + '" aria-label="지우기">✕</button>');
     return '<div class="ev-row ' + e.type + (e.done ? ' done' : '') + (e.cycle ? ' cyc' : '') + '">' +
       '<span class="bar"></span>' +
       '<span class="ev-main"><b>' + badge + esc(e.title) + '</b>' +
@@ -1404,7 +1422,13 @@
     var limit = isoAdd(TODAY, 30);
     var meList = eventsAll().filter(function (e) {
       return e.type !== 'husband' && e.date >= TODAY && e.date <= limit && matchFilter(e);
-    }).sort(function (a, b) {
+    });
+    if (COURSE && matchFilter({ type: 'class' })) {
+      (COURSE.dates || []).forEach(function (iso) {
+        if (iso >= TODAY && iso <= limit) meList.push(classEvent(iso));
+      });
+    }
+    meList = meList.sort(function (a, b) {
       return (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99'));
     }).slice(0, 8);
 
@@ -1429,7 +1453,7 @@
       }).join('') + '</div>';
     }
 
-    return '<div class="sel-head"><h4>앞으로 30일</h4><span class="tiny muted">개인 ' + meList.length + '건</span></div>' +
+    return '<div class="sel-head"><h4>앞으로 30일</h4><span class="tiny muted">일정 ' + meList.length + '건</span></div>' +
       rows +
       (strip ? '<div class="tiny muted" style="margin-top:12px">신랑 근무 (앞으로 7일)</div>' + strip : '');
   }
@@ -1482,6 +1506,21 @@
       if (e.note) lines.push('DESCRIPTION:' + String(e.note).replace(/[\r\n]+/g, ' '));
       lines.push('END:VEVENT');
     });
+    if (COURSE && COURSE.dates) {
+      COURSE.dates.forEach(function (iso) {
+        var s = evDateTime({ date: iso, time: COURSE.time });
+        var e2 = evDateTime({ date: iso, time: COURSE.timeEnd });
+        lines.push('BEGIN:VEVENT');
+        lines.push('UID:jina-care-class-' + iso + '@local');
+        lines.push('DTSTAMP:' + stamp(new Date()));
+        lines.push('DTSTART:' + stamp(s));
+        lines.push('DTEND:' + stamp(e2));
+        lines.push('SUMMARY:[국비] ' + COURSE.shortName);
+        lines.push('LOCATION:' + COURSE.addr);
+        lines.push('DESCRIPTION:' + COURSE.name + ' · ' + COURSE.org);
+        lines.push('END:VEVENT');
+      });
+    }
     if (rep.nextStart) {
       [[rep.nextStart, rep.nextEnd, '생리 예상'], [rep.fertileStart, rep.fertileEnd, '가임기'], [rep.ovulation, rep.ovulation, '배란 예정']].forEach(function (x, i) {
         var s = P.parseISO(x[0]), en = P.parseISO(x[1]);
@@ -1578,6 +1617,56 @@
 
   /* ══ 7. 공부·취업 ══════════════════════════════════ */
   function studyJobsList() { return (SD.jobs || []).slice(); }
+
+  /* ── 2027년 1~2월 국비 수업 카드 (study-jobs.js course) ── */
+  function fmtWon(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+  function courseWeeks() {
+    var groups = [], byKey = {};
+    ((COURSE && COURSE.dates) || []).forEach(function (iso) {
+      var p = F.parseISO(iso), dt = new Date(p.y, p.m - 1, p.d);
+      var monday = isoAdd(iso, -((dt.getDay() + 6) % 7));
+      if (!byKey[monday]) { byKey[monday] = { key: monday, dates: [] }; groups.push(byKey[monday]); }
+      byKey[monday].dates.push(iso);
+    });
+    return groups;
+  }
+  function courseCard() {
+    if (!COURSE) return '';
+    var c = COURSE, wks = courseWeeks();
+    var rows = wks.map(function (w, i) {
+      var a = F.parseISO(w.dates[0]), b = F.parseISO(w.dates[w.dates.length - 1]);
+      var dowA = WD[new Date(a.y, a.m - 1, a.d).getDay()], dowB = WD[new Date(b.y, b.m - 1, b.d).getDay()];
+      var days = w.dates.map(function (iso) {
+        var p = F.parseISO(iso);
+        return '<i>' + WD[new Date(p.y, p.m - 1, p.d).getDay()] + '</i>';
+      }).join('');
+      return '<div class="crs-w"><span class="crs-wk">' + (i + 1) + '주차</span>' +
+        '<b class="crs-range">' + a.m + '/' + a.d + '(' + dowA + ')~' + b.m + '/' + b.d + '(' + dowB + ')</b>' +
+        '<span class="crs-days">' + days + '</span>' +
+        '<i class="crs-h">' + w.dates.length * 4 + '시간</i></div>';
+    }).join('');
+    return '<article class="card sj-course" id="study-course">' +
+      '<div class="crs-top"><span class="crs-badge">국비 · 내일배움카드</span>' +
+        '<span class="tiny muted">고용24에서 직접 확인 · ' + esc(P.short(c.checkedOn)) + ' 기준</span></div>' +
+      '<h4 class="crs-name">' + esc(c.name) + '</h4>' +
+      '<dl class="kd-kv crs-kv">' +
+        '<dt>기관</dt><dd>' + esc(c.org) + ' (' + esc(c.orgFrom) + ')<br>' + esc(c.addr) + '</dd>' +
+        '<dt>기간</dt><dd>' + esc(P.pretty(c.start)) + ' ~ ' + esc(P.pretty(c.end)) + ' · ' + c.days + '일 · ' + c.hours + '시간</dd>' +
+        '<dt>시간</dt><dd>평일 <b>' + esc(c.time) + '~' + esc(c.timeEnd) + '</b> (하루 4시간)</dd>' +
+        '<dt>비용</dt><dd>총 ' + fmtWon(c.total) + ' 중 자비부담 <b>' + fmtWon(c.self) + '</b></dd>' +
+        '<dt>교재</dt><dd>' + esc(c.books) + '</dd>' +
+        '<dt>자격</dt><dd>' + esc(c.certs) + '</dd>' +
+        '<dt>연락</dt><dd><a href="tel:' + String(c.phone).replace(/[^0-9]/g, '') + '">' + esc(c.phone) + '</a></dd>' +
+      '</dl>' +
+      '<div class="crs-tbl"><div class="crs-th">수업 시간표 <span class="tiny muted">' + wks.length + '주 · ' + c.days + '일</span></div>' +
+        rows + '</div>' +
+      '<p class="tiny muted crs-note">' + esc(c.offNote) + '</p>' +
+      '<p class="tiny muted crs-note">' + esc(c.statusNote) + '</p>' +
+      '<div class="btnrow">' +
+        '<a class="btn small ghost" href="' + esc(c.link) + '" target="_blank" rel="noopener noreferrer">고용24에서 보기 ↗</a>' +
+        '<button class="btn small" data-act="course-open">📅 스케줄표 1월 보기</button></div>' +
+      '</article>';
+  }
 
   /* ── 내가 낸 지원과 그 뒤 일정 ── */
   function appliedJobs() {
@@ -1700,6 +1789,7 @@
       '<div class="sj-next-chip">' + (next ? ddayChip(next.deadline) : '') + '</div>' +
     '</div>';
     html += '<p class="tiny muted sj-updated">' + esc(SD.updated || '') + ' 조사 · 금액·마감은 공고 원문 기준입니다. 신청 전 링크에서 꼭 다시 확인하세요.</p>';
+    html += courseCard();
     html += appliedCard();
 
     html += '<div class="seg sj-seg" role="tablist">' +
@@ -2030,6 +2120,13 @@
       jobAdd(t.getAttribute('data-id'));
     } else if (act === 'job-steps') {
       jobAddSteps(t.getAttribute('data-id'));
+    } else if (act === 'course-open') {
+      state.schedFilter = 'class';
+      state.scY = 2027; state.scM = 1;
+      state.selDate = '2027-01-04';
+      renderSchedule();
+      showTab('sec-schedule');
+      toast('1월 4일 첫 수업부터 스케줄표에 담겨 있어요');
     } else if (act === 'cycle-toggle') {
       var cy = store.sched.cycle || { on: false, anchor: '2026-12-01', pattern: ['주', '야', '휴', '일'] };
       cy.on = !cy.on;

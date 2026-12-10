@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "31"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "32"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,24 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "30") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "30") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "31" and not stale, "캐시 버전 v31 · 남은 v30 표기 없음", stale)
+             if ("?v=" + "31") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "31") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "32" and not stale, "캐시 버전 v32 · 남은 v31 표기 없음", stale)
+
+    print("\n── 📅 12/30 재활운동센터 일정 (v32) ────────────")
+    fixed_at = appjs.find("var FIXED_ME")
+    fixed_block = appjs[fixed_at:appjs.find("];", fixed_at) + 2] if fixed_at >= 0 else ""
+    ok(fixed_at >= 0 and "fix-rehab-20261230" in fixed_block, "고정 개인 일정 목록에 재활운동센터 항목이 있음", fixed_block[:60])
+    for needle, label in [("'2026-12-30'", "날짜 2026-12-30"), ("'09:00'", "시간 09:00"),
+                          ("연세 레하 재활운동센터 · 재활상담 & 운동체험", "제목(센터명 · 재활상담 & 운동체험)"),
+                          ("1432011544", "예약번호 1432011544"),
+                          ("지각/변경 시 센터에 미리 연락", "지각·변경 시 미리 연락 안내"),
+                          ("short: '재활센터'", "달력 칸에 쓰는 짧은 이름")]:
+        ok(needle in fixed_block, "FIXED_ME에 " + label)
+    ok("var seededSteps = seedJobSteps(base), seededFixed = seedFixedEvents(base);" in appjs,
+       "load()에서 공고 단계와 고정 일정을 모두 한 번만 넣음")
+    ok("if (base.seeded.indexOf(x.id) >= 0) return;" in appjs and "base.seeded.push(x.id);" in appjs,
+       "지운 일정은 다시 넣지 않도록 seeded로 한 번만 담기")
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

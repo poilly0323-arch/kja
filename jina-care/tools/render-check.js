@@ -656,6 +656,37 @@
   shim.click('job-steps', { 'data-id': 'kordi' });
   ok(app.store().sched.events.length === evB + 3, '같은 일정을 두 번 담지 않음', app.store().sched.events.length);
   ok(app.store().seeded.indexOf('step-kordi-20261221') >= 0, '저절로 담은 일정은 한 번만 (seeded 기록)', app.store().seeded);
+
+  /* ── 📅 12/30 09:00 연세 레하 재활운동센터 (v32) ── */
+  var rehab = app.store().sched.events.filter(function (e) { return e.id === 'fix-rehab-20261230'; })[0];
+  ok(!!rehab && rehab.date === '2026-12-30' && rehab.time === '09:00' && rehab.type === 'me' && !rehab.done,
+     '12/30 09:00 재활운동센터 일정이 개인 일정으로 들어 있음', rehab && [rehab.date, rehab.time, rehab.type]);
+  ok(rehab && rehab.title.indexOf('연세 레하 재활운동센터') === 0 && rehab.title.indexOf('재활상담') > 0 && rehab.title.indexOf('운동체험') > 0,
+     '제목 = 연세 레하 재활운동센터 · 재활상담 & 운동체험', rehab && rehab.title);
+  ok(rehab && rehab.note.indexOf('1432011544') >= 0 && rehab.note.indexOf('연락') >= 0,
+     '메모에 예약번호 1432011544와 미리 연락 안내', rehab && rehab.note);
+  ok(rehab && rehab.remind === 'prev21', '알림은 전날 21:00', rehab && rehab.remind);
+  ok(app.store().seeded.indexOf('fix-rehab-20261230') >= 0, '한 번만 담기도록 seeded에 기록', app.store().seeded);
+  ok(app.eventsOn('2026-12-30').some(function (e) { return e.id === 'fix-rehab-20261230'; }), '12/30 일정 목록에 나옴');
+  ok((app.dueReminders(new Date(2026, 11, 29, 21, 5)) || []).some(function (r) { return r.e.id === 'fix-rehab-20261230'; }),
+     '12/29 21:00에 재활운동센터 알림이 울릴 시간으로 잡힘');
+  app.state.schedFilter = 'all';
+  app.state.selDate = '2026-12-30'; app.state.scY = 2026; app.state.scM = 12;
+  app.rerender();
+  var decR = html('#sec-schedule'), decRT = text(decR);
+  ok(decR.indexOf('data-iso="2026-12-30"') >= 0 && decR.indexOf('재활센터') >= 0, '12월 달력 12/30 칸에 재활센터 표시');
+  ok(decRT.indexOf('연세 레하 재활운동센터 · 재활상담') >= 0 && decRT.indexOf('운동체험') >= 0 &&
+     decRT.indexOf('예약번호 1432011544') >= 0 && decRT.indexOf('09:00') >= 0,
+     '12/30을 고르면 제목·예약번호·시간이 그대로 보임');
+  var upHtml = decR, upIdx = upHtml.indexOf('앞으로 30일');
+  ok(upIdx >= 0 && text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터 · 재활상담') >= 0,
+     '앞으로 30일 목록에도 12/30 재활운동센터가 보임');
+  ok(app.buildICS().indexOf('SUMMARY:연세 레하 재활운동센터') >= 0 && app.buildICS().indexOf('1432011544') >= 0,
+     '.ics에 재활운동센터 일정(제목·예약번호) 포함');
+  var decLabels = (decR.match(/<span class="evt">[^<]*<\/span>/g) || []).filter(function (s) { return s.indexOf('재활센터') >= 0; });
+  ok(decLabels.length === 1, '12월 달력에 재활센터 칸은 한 칸만', decLabels.length);
+  app.state.selDate = T; app.state.scY = 2026; app.state.scM = 11;
+  app.rerender();
   shim.clickTab('sec-fortune');
 
   ok(window.__errs.length === 0, '마지막까지 window.__errs === []', window.__errs);

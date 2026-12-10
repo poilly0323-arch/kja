@@ -11,6 +11,16 @@
   var COURSE = SD.course || null;
   var classIso = {};
   if (COURSE && COURSE.dates) COURSE.dates.forEach(function (d) { classIso[d] = 1; });
+  /* ── 한 번만 스케줄표에 들어가는 개인 일정 ──
+     저장소에 이미 일정이 있는 폰에서도 보이도록, 화면을 그릴 때 기본값을 덮지 않고
+     load()에서 seeded 기록을 보며 한 번만 넣습니다. 진아님이 지우면 다시 넣지 않습니다. */
+  var FIXED_ME = [
+    {
+      id: 'fix-rehab-20261230', date: '2026-12-30', time: '09:00',
+      title: '연세 레하 재활운동센터 · 재활상담 & 운동체험', short: '재활센터',
+      note: '예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21'
+    }
+  ];
   function classOn(iso) { return !!classIso[iso]; }
   function classEvent(iso) {
     return {
@@ -106,8 +116,9 @@
         base.sched = { events: raw.sched.events, cycle: raw.sched.cycle || base.sched.cycle };
       }
     }
-    /* 지원한 공고의 발표 일정은 처음 한 번만 스케줄표에 넣습니다 (지우면 다시 넣지 않음) */
-    if (seedJobSteps(base)) { try { localStorage.setItem(KEY, JSON.stringify(base)); } catch (e) { } }
+    /* 지원한 공고의 발표 일정과 고정 개인 일정은 처음 한 번만 스케줄표에 넣습니다 (지우면 다시 넣지 않음) */
+    var seededSteps = seedJobSteps(base), seededFixed = seedFixedEvents(base);
+    if (seededSteps || seededFixed) { try { localStorage.setItem(KEY, JSON.stringify(base)); } catch (e) { } }
     return base;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
@@ -1698,6 +1709,22 @@
     });
     return changed;
   }
+  function seedFixedEvents(base) {
+    if (!base.sched || !Array.isArray(base.sched.events)) return false;
+    base.seeded = Array.isArray(base.seeded) ? base.seeded : [];
+    var changed = false;
+    FIXED_ME.forEach(function (x) {
+      if (base.seeded.indexOf(x.id) >= 0) return;
+      base.seeded.push(x.id);
+      changed = true;
+      if (base.sched.events.filter(function (e) { return e.id === x.id; }).length) return;
+      base.sched.events.push({
+        id: x.id, date: x.date, type: 'me', title: x.title, shift: '',
+        time: x.time, note: x.note, short: x.short, remind: x.remind, done: false
+      });
+    });
+    return changed;
+  }
   function nextStep(j) {
     var list = (j.steps || []).filter(function (s) { return s.date >= TODAY; });
     return list[0] || null;
@@ -2341,6 +2368,7 @@
     tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
     paintHumor: paintHumor, humorInner: humorInner, saveMuscleCopy: saveMuscleCopy,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
+    fixedMe: FIXED_ME, seedFixedEvents: seedFixedEvents,
     pickFood: pickFood, mealFitNow: mealFitNow, mealSum: mealSum, mealsOf: mealsOf,
     renderStudy: renderStudy, jobAdd: jobAdd, ddayOf: ddayOf,
     rerender: function () {

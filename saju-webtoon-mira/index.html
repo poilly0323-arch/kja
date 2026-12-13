@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이슬비처럼, 아흔까지 — 김미라님 사주 인생 웹툰</title>
+<meta name="description" content="癸水 김미라님의 사주(己巳·壬申·癸丑·壬戌)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 대운 한눈에 보기, 평생 재물운 흐름과 사주 명식 카드.">
+<meta name="theme-color" content="#faf9f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사주 웹툰">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__errs.push('promise:' + String((e && e.reason) || e)); });
+</script>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="bar-title" href="#cover">이슬비처럼, 아흔까지</a>
+    <span class="bar-ep" id="barEp">표지</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── 표지 ── -->
+  <section class="cover" id="cover">
+    <div class="cover-art" aria-hidden="true">
+      <svg viewBox="0 0 200 200" role="presentation" focusable="false">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="42%" r="52%">
+            <stop offset="0" stop-color="#fff0cd" stop-opacity=".95"/>
+            <stop offset="58%" stop-color="#ffeec6" stop-opacity=".45"/>
+            <stop offset="100%" stop-color="#ffeec6" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="drop" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0" stop-color="#a9cfc9"/>
+            <stop offset="52%" stop-color="#6fa5a6"/>
+            <stop offset="100%" stop-color="#3d7378"/>
+          </linearGradient>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#cfe3e0"/>
+            <stop offset="1" stop-color="#9dc1bd"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="84" r="92" fill="url(#halo)"/>
+        <path d="M100 20 C 100 20, 46 92, 46 126 a 54 54 0 0 0 108 0 C 154 92 100 20 100 20 Z" fill="url(#drop)"/>
+        <path d="M78 112 C 72 126, 76 142, 86 150" fill="none" stroke="#eaf6f3" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <text x="100" y="136" text-anchor="middle" font-size="40" fill="#f7fdfb" font-family="'Nanum Myeongjo','Apple SD Gothic Neo',serif">癸</text>
+        <ellipse cx="100" cy="172" rx="74" ry="9" fill="url(#water)" opacity=".55"/>
+        <ellipse cx="100" cy="180" rx="54" ry="6" fill="url(#water)" opacity=".4"/>
+        <ellipse cx="100" cy="187" rx="33" ry="4" fill="url(#water)" opacity=".3"/>
+      </svg>
+    </div>
+
+    <p class="eyebrow">사주 인생 웹툰 · 아홉 장</p>
+    <h1>이슬비처럼,<br>아흔까지</h1>
+    <p class="cover-lead">열 살의 빗소리에서 아흔의 창가까지.<br>癸水 김미라님의 사주로 그린 세로 스크롤 웹툰.</p>
+    <div class="cover-meta">
+      <span>1989. 8. 21. (양력 · 20:27)</span>
+      <span>己巳 · 壬申 · 癸丑 · 壬戌</span>
+      <span>癸水 일간 · 여성 순행 대운</span>
+      <span>대운수 5 · 1994년부터</span>
+    </div>
+    <div class="cover-cta">
+      <a class="btn primary" href="#ep1">1화부터 보기</a>
+      <a class="btn ghost" href="#saju">사주 명식 보기</a>
+    </div>
+    <p class="cover-hint" aria-hidden="true">아래로 내려 읽어요 ↓</p>
+  </section>
+
+  <!-- ── 사주 명식 카드 ── -->
+  <section class="block" id="saju">
+    <div class="block-head">
+      <p class="eyebrow">사주 명식</p>
+      <h2>네 기둥, 여덟 글자</h2>
+      <p class="block-sub">1989년 8월 21일 20:27 · 양력 · 진태양시 19:57 戌時</p>
+    </div>
+
+    <div class="chart" role="table" aria-label="사주 명식 네 기둥">
+      <div class="pillars">
+        <div class="pillar">
+          <span class="p-label">연주</span>
+          <span class="p-gan el-earth">己</span>
+          <span class="p-ji el-fire">巳</span>
+          <span class="p-note">조상·환경</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">월주</span>
+          <span class="p-gan el-water">壬</span>
+          <span class="p-ji el-metal">申</span>
+          <span class="p-note">부모·직장</span>
+        </div>
+        <div class="pillar me">
+          <span class="p-label">일주</span>
+          <span class="p-gan el-water">癸</span>
+          <span class="p-ji el-earth">丑</span>
+          <span class="p-note">나·배우자</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">시주</span>
+          <span class="p-gan el-water">壬</span>
+          <span class="p-ji el-earth">戌</span>
+          <span class="p-note">자녀·말년</span>
+        </div>
+      </div>
+      <p class="chart-foot">
+        일간 <b class="el-water">癸水</b> — 이슬비. 높은 곳에 머물지 않고 낮은 곳을 적시는 물입니다.
+        土 관성 셋(<b class="el-earth">己·丑·戌</b>)이 강둑이 되어 물이 흩어지지 않게 잡아 주고,
+        水 세 글자(<b class="el-water">壬壬癸</b>)는 나눔과 겁재, 申 金 하나는 마르지 않는 샘입니다.
+        火 재성은 <b class="el-fire">巳</b> 하나뿐이고 申과 합해 배움·자격으로 묶여 있습니다.
+        木 식상은 원국에 없어 표현이 늦고, 그 자리는 대운이 채웁니다.
+      </p>
+    </div>
+
+    <div class="chart-legend" aria-hidden="true">
+      <span><i class="dot el-wood-bg"></i>목</span>
+      <span><i class="dot el-fire-bg"></i>화</span>
+      <span><i class="dot el-earth-bg"></i>토</span>
+      <span><i class="dot el-metal-bg"></i>금</span>
+      <span><i class="dot el-water-bg"></i>수</span>
+    </div>
+
+    <!-- ── 평생 재물운 ── -->
+    <div class="wealth-card" id="wealth">
+      <p class="wc-eyebrow">평생 재물운</p>
+      <h3 class="wc-title">재물은 하나,<br>그 하나가 오래 간다</h3>
+      <p class="wc-lead">
+        火 재성은 원국에 <b>巳 하나</b>뿐입니다. 그 하나가 申과 합해 배움·자격으로 묶여 있고,
+        土 관성 셋이 그 물을 받아 줍니다. 크게 부풀기보다 마르지 않는 구조 —
+        대운이 <b>癸酉 → 甲戌 → 乙亥 → 丙子 → 丁丑 → 戊寅 → 己卯 → 庚辰 → 辛巳</b>로 흐르며 물길이 넓어집니다.
+      </p>
+      <ol class="wc-flow">
+        <li>
+          <span class="wc-top"><span class="wc-age">10~30대</span><span class="wc-ganji">癸酉 · 甲戌 · 乙亥</span></span>
+          <p>씨앗과 재주. 酉 편인은 돈보다 취향과 기술을 남기고, 甲 상관생재로 스무 살 뒤 재주가 처음 값이 됩니다. 亥 겁재로 새는 돈은 대개 사람에게 쓴 돈입니다.</p>
+        </li>
+        <li class="now">
+          <span class="wc-top"><span class="wc-age">40대 · 지금</span><span class="wc-ganji">丙子</span></span>
+          <p>丙 정재가 천간에 처음 뜨는 때. 벌이가 눈에 보이게 정리됩니다. 子 비견과 나란히 서니 나눌 몫과 지킬 몫을 먼저 정하고, 2026 丙午·2027 丁未년은 들어오는 만큼 나가는 문도 함께 열립니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">50대</span><span class="wc-ganji">丁丑</span></span>
+          <p>丁 편재 — 집·땅·서류처럼 큰 그릇의 돈. 丑 편관과 함께 오니 그 돈에 책임이 붙습니다. 마흔에 세운 서류와 신용이 담보가 됩니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">60대</span><span class="wc-ganji">戊寅</span></span>
+          <p>戊 정관 — 벌이보다 자리. 연금과 보수처럼 정해진 물길이 안정되고, 寅 상관이 작은 부업의 즐거움을 더합니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">70대</span><span class="wc-ganji">己卯</span></span>
+          <p>처음 오는 木 식신이 火를 살립니다. 가르침·글·텃밭처럼 대가를 바라지 않은 일이 뜻밖의 수입이 되는 때.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">80~90대</span><span class="wc-ganji">庚辰 · 辛巳</span></span>
+          <p>庚 정인·辛 편인으로 재물이 인정으로 바뀌고, 마지막 巳 정재는 처음의 그 하나로 돌아옵니다. 크지 않아도 마르지 않습니다.</p>
+        </li>
+      </ol>
+      <p class="wc-note">
+        <b>운은 계절을 열어 줄 뿐, 수확은 스스로 가꾸는 몫입니다.</b>
+        같은 대운을 지나도 그 전에 쌓아 둔 실력·신용·습관과 오늘의 선택에 따라 결과는 달라집니다.
+        좋은 시기가 왔다고 손을 놓으면 창고는 비고, 어려운 시기에도 버틴 사람에게는 다음 계절이 넉넉합니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 대운 한눈에 ── -->
+  <section class="block" id="daeun">
+    <div class="block-head">
+      <p class="eyebrow">대운 한눈에</p>
+      <h2>열 해마다 바뀌는 계절</h2>
+      <p class="block-sub">己巳년 음간 여성 · 순행 대운 · 대운수 5 (1994년, 만 5세부터)</p>
+    </div>
+
+    <ol class="daeun-list">
+      <li class="daeun-item">
+        <a href="#ep1"><span class="d-age">10대</span><span class="d-ganji">癸酉</span><span class="d-range">6~15세</span><span class="d-key">빗소리를 듣는 아이</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep2"><span class="d-age">20대</span><span class="d-ganji">甲戌</span><span class="d-range">16~25세</span><span class="d-key">하고 싶은 말을 배우는 때</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep3"><span class="d-age">30대</span><span class="d-ganji">乙亥</span><span class="d-range">26~35세</span><span class="d-key">한 솥의 밥처럼</span></a>
+      </li>
+      <li class="daeun-item now">
+        <a href="#ep4"><span class="d-age">40대</span><span class="d-ganji">丙子</span><span class="d-range">36~45세</span><span class="d-key">지금, 해를 담는 그릇</span><span class="d-now">지금</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep5"><span class="d-age">50대</span><span class="d-ganji">丁丑</span><span class="d-range">46~55세</span><span class="d-key">강이 넓어지는 때</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep6"><span class="d-age">60대</span><span class="d-ganji">戊寅</span><span class="d-range">56~65세</span><span class="d-key">강둑을 지키는 사람</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep7"><span class="d-age">70대</span><span class="d-ganji">己卯</span><span class="d-range">66~75세</span><span class="d-key">처음 심는 나무</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep8"><span class="d-age">80대</span><span class="d-ganji">庚辰</span><span class="d-range">76~85세</span><span class="d-key">맑은 물, 낮은 자리</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep9"><span class="d-age">90대</span><span class="d-ganji">辛巳</span><span class="d-range">86~95세</span><span class="d-key">이슬은 다시 강으로</span></a>
+      </li>
+    </ol>
+
+    <a class="daeun-wealth" href="#wealth"><span aria-hidden="true">💰</span> 평생 재물운 — 언제 쌓고, 언제 열리는가 <i>→</i></a>
+  </section>
+
+  <!-- ── 9화 ── -->
+  <div id="stories"></div>
+
+  <!-- ── 맺음 ── -->
+  <section class="block ending" id="ending">
+    <div class="cover-art ending-art" aria-hidden="true">
+      <svg viewBox="0 0 120 120" role="presentation" focusable="false">
+        <circle cx="60" cy="34" r="20" fill="#ffe9bd" opacity=".85"/>
+        <path d="M60 18 C 60 18, 32 56, 32 74 a 28 28 0 0 0 56 0 C 88 56 60 18 60 18 Z" fill="#5f9697" opacity=".9"/>
+        <path d="M46 66 C 42 74, 45 83, 51 88" fill="none" stroke="#eaf6f3" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <ellipse cx="60" cy="104" rx="42" ry="5" fill="#9dc1bd" opacity=".5"/>
+        <ellipse cx="60" cy="111" rx="30" ry="4" fill="#9dc1bd" opacity=".35"/>
+      </svg>
+    </div>
+    <p class="eyebrow">맺음말</p>
+    <h2>사주는 정해진 답이 아니라<br>오늘을 보는 거울</h2>
+    <p class="ending-body">
+      아홉 화는 살아온 날과, 사주가 그려 준 앞날을 함께 담았어요.
+      1~3화는 사주로 되짚은 지난 장면, 4화는 지금, 5화부터는 단정이 아니라
+      <b>“이렇게 살아 보면 어떨까”</b> 하는 그림입니다.
+      태어난 시각 20:27을 진태양시로 보정해 19:57, 戌時로 보았으니
+      마음에 걸리는 대목은 가볍게 읽어 주세요.
+    </p>
+    <ul class="ending-list">
+      <li><b>몸</b> 土가 많아 무거워지기 쉬운 사주. 오래 앉기보다 자주 걷고 저녁은 가볍게.</li>
+      <li><b>사람</b> 말이 늦는 대신 오래 보는 사람. 그 느림을 탓하지 않기.</li>
+      <li><b>오늘</b> 하고 싶은 말은 그날 안에 한 번은 꺼내 두기. 木은 미루면 쌓입니다.</li>
+    </ul>
+    <a class="btn primary wide" href="#ep1">다시 1화로</a>
+    <p class="ending-foot">1989. 8. 21. 20:27 (양력 · 진태양시 19:57 戌時) · 己巳 壬申 癸丑 壬戌 · 癸水</p>
+  </section>
+
+</main>
+
+<!-- ── 화 점프 바 ── -->
+<nav class="chapbar" id="chapbar" aria-label="화 이동">
+  <div class="chapbar-in">
+    <a href="#cover" data-target="cover" class="chap cover-chip">표지</a>
+    <a href="#ep1" data-target="ep1" class="chap">10대</a>
+    <a href="#ep2" data-target="ep2" class="chap">20대</a>
+    <a href="#ep3" data-target="ep3" class="chap">30대</a>
+    <a href="#ep4" data-target="ep4" class="chap">40대</a>
+    <a href="#ep5" data-target="ep5" class="chap">50대</a>
+    <a href="#ep6" data-target="ep6" class="chap">60대</a>
+    <a href="#ep7" data-target="ep7" class="chap">70대</a>
+    <a href="#ep8" data-target="ep8" class="chap">80대</a>
+    <a href="#ep9" data-target="ep9" class="chap">90대</a>
+  </div>
+</nav>
+
+<script src="stories.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

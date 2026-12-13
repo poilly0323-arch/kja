@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="이슬비처럼, 아흔까지">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#eaf3ef"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="40%" r="50%">
+      <stop offset="0" stop-color="#ffeec8" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#ffeec8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="drop" x1="18%" y1="0%" x2="82%" y2="100%">
+      <stop offset="0" stop-color="#a9cfc9"/>
+      <stop offset="52%" stop-color="#6fa5a6"/>
+      <stop offset="100%" stop-color="#3d7378"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#paper)"/>
+  <circle cx="256" cy="216" r="196" fill="url(#halo)"/>
+  <path d="M256 96 C 256 96, 138 244, 138 300 a 118 118 0 0 0 236 0 C 374 244 256 96 256 96 Z" fill="url(#drop)"/>
+  <path d="M208 288 C 196 316, 204 348, 224 364" fill="none" stroke="#eaf6f3" stroke-width="12" stroke-linecap="round" opacity=".5"/>
+  <text x="256" y="316" text-anchor="middle" font-size="104" font-family="'Nanum Myeongjo','Apple SD Gothic Neo','Noto Serif KR',serif" fill="#f8fdfb">癸</text>
+  <ellipse cx="256" cy="416" rx="132" ry="14" fill="#9dc1bd" opacity=".45"/>
+  <ellipse cx="256" cy="440" rx="92" ry="10" fill="#9dc1bd" opacity=".3"/>
+</svg>

@@ -172,10 +172,10 @@
   function keepChipVisible(a) {
     var box = chapbar.querySelector('.chapbar-in');
     if (!box) return;
-    var left = a.offsetLeft - 12;
-    var right = a.offsetLeft + a.offsetWidth + 12;
-    if (left < box.scrollLeft) box.scrollTo({ left: left - 12, behavior: 'smooth' });
-    else if (right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: right - box.clientWidth + 12, behavior: 'smooth' });
+    /* 지금 읽는 화 칩이 가운데 오도록 부드럽게 옮깁니다 (끝에서 잘리지 않게) */
+    var target = a.offsetLeft - Math.max(0, (box.clientWidth - a.offsetWidth) / 2);
+    target = Math.max(0, target);
+    if (Math.abs(box.scrollLeft - target) > 4) box.scrollTo({ left: target, behavior: 'smooth' });
   }
 
   /* 스크롤 위치로 현재 화 판단 (안정적) */

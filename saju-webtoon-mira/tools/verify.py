@@ -35,8 +35,8 @@ except ImportError:  # pragma: no cover
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-VERSION = "2"
-CACHE = "kja-saju-webtoon-mira-v2"
+VERSION = "3"
+CACHE = "kja-saju-webtoon-mira-v3"
 TITLE = "이슬비처럼, 아흔까지"
 NAME = "김미라님"
 AGES = ["10대", "20대", "30대", "40대", "50대", "60대", "70대", "80대", "90대"]

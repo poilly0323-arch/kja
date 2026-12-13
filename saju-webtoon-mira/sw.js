@@ -1,12 +1,12 @@
 /* sw.js — 이슬비처럼, 아흔까지 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지는 캐시 우선. 웹툰 컷 이미지는 처음 볼 때 캐시합니다. */
-var CACHE = 'kja-saju-webtoon-mira-v3';
+var CACHE = 'kja-saju-webtoon-mira-v4';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './stories.js?v=3',
-  './app.js?v=3',
+  './styles.css?v=4',
+  './stories.js?v=4',
+  './app.js?v=4',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

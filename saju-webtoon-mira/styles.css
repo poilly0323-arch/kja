@@ -504,10 +504,11 @@ h1, h2, h3 {
   background: var(--ep, var(--teal));
 }
 .saju-note dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.sn-row { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+.sn-row { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
 .sn-row dt {
   font-size: 12px; font-weight: 800; color: var(--ink);
   line-height: 1.55; padding-top: 1px;
+  word-break: keep-all;
 }
 .sn-row dd { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.62; }
 

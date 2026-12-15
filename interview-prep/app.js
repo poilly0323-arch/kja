@@ -1,13 +1,24 @@
 /* app.js — 면접 암기 노트 (김진아님)
-   화면: 홈(5문항) → 문항별 4단계 (읽기 · 빈칸① · 빈칸② · 실전)
-   모든 상태는 localStorage(kja_interview_prep_v1)에 저장됩니다. */
+   화면: 홈(세트 메뉴 + 문항 목록) → 문항별 4단계 (읽기 · 빈칸① · 빈칸② · 실전)
+   세트는 「치매안심센터」(15문항) · 「인력개발원」(10문항) 두 가지이고,
+   모든 상태는 예전 그대로 localStorage(kja_interview_prep_v1) 한 곳에 저장됩니다.
+   (세트마다 문항 id가 달라 숙달도·고친 문구가 서로 섞이지 않습니다.) */
 (function () {
   'use strict';
 
   var DATA = (typeof INTERVIEW_DATA !== 'undefined') ? INTERVIEW_DATA : null;
   if (!DATA) { throw new Error('INTERVIEW_DATA missing'); }
 
-  var QS = DATA.questions;
+  /* 세트(메뉴) 목록 — data.js 의 sets 를 씁니다. */
+  var SETS = (DATA.sets && DATA.sets.length) ? DATA.sets : [{
+    id: 'default',
+    name: DATA.title || '면접',
+    subtitle: DATA.subtitle || '',
+    homeSub: '',
+    questions: DATA.questions || []
+  }];
+
+  var QS = SETS[0].questions;
   var KEY = DATA.storageKey;
   var G = (typeof window !== 'undefined') ? window : globalThis;
 
@@ -24,12 +35,13 @@
 
   /* ---------- 상태 ---------- */
   function emptyStore() {
-    return { v: 1, edits: {}, mastered: {}, best: {}, lastQi: 0 };
+    return { v: 1, set: SETS[0].id, edits: {}, mastered: {}, best: {}, lastQi: 0 };
   }
 
   var store = emptyStore();
 
   var S = {
+    set: 0,           /* 지금 보고 있는 세트 번호 (0 = 치매안심센터) */
     screen: 'home',
     qi: 0,
     step: 1,          /* 1 읽기 · 2 빈칸① · 3 빈칸② · 4 실전 */
@@ -48,6 +60,24 @@
     rec: null
   };
 
+  function setIndexById(id) {
+    for (var n = 0; n < SETS.length; n++) { if (SETS[n].id === id) return n; }
+    return -1;
+  }
+
+  function curSet() { return SETS[S.set] || SETS[0]; }
+
+  /* 세트를 바꾸면 QS(지금 세트의 문항 배열)도 함께 바뀝니다. */
+  function useSet(n) {
+    S.set = (n >= 0 && n < SETS.length) ? n : 0;
+    QS = curSet().questions;
+    return S.set;
+  }
+
+  function emptySetGuard() {
+    if (!QS || !QS.length) { useSet(0); }
+  }
+
   function load() {
     try {
       var raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(KEY) : null;
@@ -63,6 +93,9 @@
     } catch (err) {
       G.__errs.push('load: ' + (err && err.message));
     }
+    useSet(setIndexById(store.set));
+    emptySetGuard();
+    store.lastQi = Math.max(0, Math.min(QS.length - 1, Number(store.lastQi) || 0));
     return store;
   }
 
@@ -192,6 +225,25 @@
   }
 
   /* ---------- 화면 조각 ---------- */
+  function menuHTML(slim) {
+    var h = '<nav class="menu' + (slim ? ' slim' : '') + '" role="tablist" aria-label="면접 노트 고르기">';
+    for (var n = 0; n < SETS.length; n++) {
+      var st = SETS[n];
+      var on = (n === S.set);
+      var qs = st.questions || [];
+      var mdone = 0;
+      for (var k = 0; k < qs.length; k++) { if (store.mastered && store.mastered[qs[k].id]) mdone++; }
+      h += '<button type="button" role="tab" class="menu-b' + (on ? ' on' : '') + '"' +
+        ' aria-selected="' + (on ? 'true' : 'false') + '"' +
+        ' data-act="menu" data-set="' + esc(st.id) + '">' +
+        '<b>' + esc(st.name) + '</b>' +
+        '<span>' + qs.length + '문항' + (mdone ? ' · 외운 ' + mdone : '') + '</span>' +
+        '</button>';
+    }
+    h += '</nav>';
+    return h;
+  }
+
   function headerHTML(i) {
     var q = QS[i];
     return '<header class="topbar">' +
@@ -391,12 +443,12 @@
   }
 
   function questionHTML(i) {
-    var h = '<div class="screen">' + headerHTML(i) + stepsHTML(i);
+    var h = '<div class="screen">' + headerHTML(i) + menuHTML(true) + stepsHTML(i);
     if (S.step === 1) h += readHTML(i);
     else if (S.step === 2) h += blankHTML(i, 1);
     else if (S.step === 3) h += blankHTML(i, 2);
     else h += speakHTML(i);
-    h += '<footer class="foot">' + esc(DATA.subtitle) + '</footer></div>';
+    h += '<footer class="foot">' + esc(curSet().subtitle) + '</footer></div>';
     return h;
   }
 
@@ -405,10 +457,12 @@
     for (var i = 0; i < QS.length; i++) { if (isMastered(i)) done++; }
     var pct = Math.round((done / QS.length) * 100);
     var h = '<div class="screen home">';
+    h += menuHTML(false);
     h += '<section class="hero">';
-    h += '<p class="hero-kicker">' + esc(DATA.subtitle) + '</p>';
+    h += '<p class="hero-kicker">' + esc(curSet().subtitle) + '</p>';
     h += '<h1>면접 <span>암기</span> 노트</h1>';
-    h += '<p class="hero-sub">사진 속 답변 그대로, 외워서 말할 수 있게<br>4단계로 나눠 담았어요.</p>';
+    h += '<p class="hero-sub">' +
+      (curSet().homeSub || '사진 속 답변 그대로, 외워서 말할 수 있게<br>4단계로 나눠 담았어요.') + '</p>';
     h += '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div>' +
       '<span class="prog-txt">외운 질문 <b>' + done + '</b> / ' + QS.length + '</span></div>';
     h += '</section>';
@@ -469,6 +523,36 @@
 
   /* ---------- 화면 이동 ---------- */
   function goHome() { stopTimer(); S.screen = 'home'; S.edit = false; build(); }
+
+  /* ---------- 세트(메뉴) 전환 ---------- */
+  function switchSet(id) {
+    var n = setIndexById(id);
+    if (n < 0) return false;
+    if (n === S.set) {
+      if (S.screen !== 'home') goHome();
+      return true;
+    }
+    useSet(n);
+    emptySetGuard();
+    store.set = curSet().id;
+    store.lastQi = 0;
+    S.screen = 'home';
+    S.qi = 0;
+    S.step = 1;
+    S.edit = false;
+    S.hint = false;
+    S.transcript = '';
+    S.score = -1;
+    S.missing = [];
+    S.elapsed = 0;
+    S.revealed = {};
+    stopTimer();
+    stopSpeak();
+    save();
+    build();
+    toast('「' + curSet().name + '」 ' + QS.length + '문항을 열었어요.');
+    return true;
+  }
 
   function openQ(i) {
     i = Math.max(0, Math.min(QS.length - 1, Number(i) || 0));
@@ -769,6 +853,7 @@
     ds = ds || {};
     switch (act) {
       case 'home': goHome(); return true;
+      case 'menu': return switchSet(ds.set);
       case 'open': openQ(ds.qi); return true;
       case 'step': setStep(ds.step); return true;
       case 'blank': toggleBlank(ds.key || blankKey(S.qi, S.step === 3 ? 2 : 1, ds.i)); return true;
@@ -815,6 +900,7 @@
       step: node.getAttribute('data-step'),
       key: node.getAttribute('data-key'),
       i: node.getAttribute('data-i'),
+      set: node.getAttribute('data-set'),
       rate: node.getAttribute('data-rate')
     };
     doAct(act, ds);
@@ -847,9 +933,11 @@
 
   /* ---------- 공개 (검증 스크립트용) ---------- */
   var IP = {
-    DATA: DATA, state: S, store: store,
+    DATA: DATA, SETS: SETS, state: S, store: store,
     load: load, save: save, boot: boot, build: build,
     goHome: goHome, openQ: openQ, setStep: setStep,
+    curSet: curSet, useSet: useSet, setIndexById: setIndexById, switchSet: switchSet,
+    menuHTML: menuHTML, questions: function () { return QS; },
     toggleBlank: toggleBlank, setAllBlanks: setAllBlanks,
     startEdit: startEdit, saveEdit: saveEdit, resetEdit: resetEdit,
     toggleMastered: toggleMastered,

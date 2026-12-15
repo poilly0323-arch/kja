@@ -1,5 +1,6 @@
 /* tools/verify.js — 면접 암기 노트 자체 점검 (quickjs)
-   data.js, app.js 를 먼저 읽은 뒤 이 파일을 실행하면 globalThis.__report 가 채워집니다. */
+   data.js, app.js 를 먼저 읽은 뒤 이 파일을 실행하면 globalThis.__report 가 채워집니다.
+   v8 — 「치매안심센터」·「인력개발원」 두 메뉴를 모두 점검합니다. */
 (function () {
   'use strict';
 
@@ -43,6 +44,13 @@
     for (var i = 0; i < plan.blanks.length; i++) { m[plan.blanks[i].key] = plan.blanks[i]; }
     return m;
   }
+  /* 지금 선택 표시(on)가 붙은 메뉴 버튼의 data-set 값 */
+  function activeMenuSet(html) {
+    var i = String(html).indexOf('class="menu-b on"');
+    if (i < 0) return '';
+    var mm = String(html).slice(i, i + 220).match(/data-set="([^"]+)"/);
+    return mm ? mm[1] : '';
+  }
 
   /* ---------- 사진 원문 (손글씨 수정 반영) ---------- */
   var CANON = [
@@ -61,6 +69,20 @@
       '마지막으로 업무 인계와 소통도 중요한 부분이라고 생각합니다. 상담 내용을 상담일지에 명료히 기록해, 다음 담당자가 업무를 무리없이 할 수 있도록 하겠습니다.']
   ];
 
+  /* ---------- 인력개발원 10문항에서 반드시 남아야 하는 문구 ---------- */
+  var JOBS_KEYS = [
+    ['강원지역본부의 사업 운영이 끊김 없이', '하나센터 도비 보조사업 실무', '수행기관과 어르신의 활동비 지급'],
+    ["'사회 참여와 역량 발휘'로 연결하는 핵심 공공기관", '노인역량활용사업, 공동체사업단, 취업알선형', '디지털 접근성을 돕고 지역사회 통합돌봄'],
+    ["'당일 대조와 체크리스트'로 행정 오류", 'G20 집행대장 합계와 월말 증빙 금액', '잔액과 누락 증빙 목록을 먼저 정리'],
+    ["'눈높이에 맞춘 한 번 더 확인'", '큰 글씨 안내문을 함께 보며 한 단계씩', '가능한 대안과 필요한 보완 서류'],
+    ['담당자분께서 일일이 설명하시는 수고를 가장 빨리', '영수증 대조, 공문 발송까지 늘 직접 손으로', '든든한 지원군이 되겠습니다'],
+    ['수행기관과 어르신을 잇기 위해 얼마나 촘촘하게', '귀한 자리를 주셔서 감사합니다', '밝은 태도와 꼼꼼한 기록으로 강원지역본부'],
+    ['기관의 기존 기준을 따르는 게 맞다고', '여쭤봐도 될까요?', '맡은 실행을 정확히 해내는 데 집중'],
+    ['정해진 틀 안에서 차분하게 숫자와 서류', '하루씩 밀리지 않고 깔끔하게 맞춰졌을 때의 개운함', '체크리스트와 엑셀 서식을 다듬어 정확도'],
+    ['사업 기간이나 계약 단위 프로젝트', '계약 기간 동안에는 맡은 업무를 끝까지 책임', '노인일자리 사업에 보탬이 되는 사람'],
+    ["'마감 기한'과 '후속 지급이 걸린 일'", '엑셀의 필터와 정렬, SUM·COUNTIF', '진행 상황을 중간중간 공유해 실수를 막겠습니다']
+  ];
+
   /* ---------- 0. 환경 ---------- */
   sec('0. 준비');
   ok(!!IP, 'app.js 가 IP 전역을 만들었다');
@@ -69,8 +91,10 @@
     return;
   }
   var QS = IP.DATA.questions;
-  eq(QS.length, 15, '문항이 15개다');
+  eq(QS.length, 15, '기본 세트(치매안심센터) 문항이 15개다');
   ok(G.__html('app').length > 0, '첫 화면이 그려졌다 (app.innerHTML 비어있지 않음)');
+  eq(IP.SETS.length, 2, '세트가 2개다 (치매안심센터 · 인력개발원)');
+  eq(IP.SETS[0].id + '/' + IP.SETS[1].id, 'dementia/jobs', '세트 id: dementia · jobs');
 
   /* ---------- 1. 원문 정확성 ---------- */
   sec('1. 사진 원문 · 손글씨 수정 반영');
@@ -133,7 +157,7 @@
   var p2 = IP.renderBlanked(0, 2);
   ok(p2.blanks[0].hint.indexOf('…') !== -1, '2단계 칩은 첫 단어 힌트 (예: ' + p2.blanks[0].hint + ')');
 
-  /* ---------- 4. 화면 동작 ---------- */
+  /* ---------- 4. 화면 ---------- */
   sec('4. 화면 · 홈');
   IP.goHome();
   var home = IP.html();
@@ -245,6 +269,7 @@
   ok(IP.isMastered(2) === true, 'Q3 외웠어요 체크');
   IP.goHome();
   ok(IP.html().indexOf('외운 질문 <b>1</b> / 15') !== -1, '홈 진행 1 / 15');
+  ok(IP.html().indexOf('15문항 · 외운 1') !== -1, '메뉴 탭에 세트별 외운 수 표시');
   IP.openQ(2);
   IP.setStep(4);
   IP.doAct('mastered');
@@ -262,23 +287,160 @@
   var miss2 = IP.missingTerms(target, 3);
   eq(miss2.length, 0, '전부 말하면 빠진 낱말 없음');
 
-  /* ---------- 13. 저장 복원 ---------- */
-  sec('13. 다시 열었을 때 복원');
+  /* ================= 메뉴 전환 ================= */
+  sec('13. 메뉴 — 두 세트 전환');
+  IP.goHome();
+  var mh = IP.html();
+  eq(count(mh, 'class="menu-b'), 2, '홈 위쪽에 메뉴 버튼 2개 (치매안심센터 · 인력개발원)');
+  ok(mh.indexOf('data-act="menu" data-set="dementia"') !== -1, '치매안심센터 탭이 있다');
+  ok(mh.indexOf('data-act="menu" data-set="jobs"') !== -1, '인력개발원 탭이 있다');
+  ok(count(mh, 'class="menu-b on"') === 1, '선택된 탭은 하나뿐');
+  eq(activeMenuSet(mh), 'dementia', '처음에는 치매안심센터 탭이 선택돼 있다');
+  eq(IP.state.set, 0, '처음 세트는 치매안심센터(0)');
+
+  IP.doAct('menu', { set: 'jobs' });
+  eq(IP.state.set, 1, '탭을 누르면 인력개발원으로 바뀐다');
+  eq(IP.store.set, 'jobs', '마지막으로 본 세트가 저장된다');
+  eq(IP.DATA.storageKey, 'kja_interview_prep_v1', '저장 키는 예전 그대로 (진행도 호환)');
+  eq(IP.questions().length, 10, '인력개발원 문항은 10개');
+  var jh = IP.html();
+  eq(count(jh, 'class="qcard-btn"'), 10, '인력개발원 홈에 문항 카드 10개');
+  ok(jh.indexOf('한국노인인력개발원 · 사무보조원') !== -1, '홈 위쪽에 인력개발원 이름');
+  ok(jh.indexOf('외운 질문 <b>0</b> / 10') !== -1, '인력개발원 진행도는 따로 0 / 10');
+  ok(count(jh, 'class="menu-b on"') === 1, '선택된 탭은 하나뿐 (인력개발원)');
+  eq(activeMenuSet(jh), 'jobs', '인력개발원 탭이 선택 표시된다');
+  ok(IP.html().indexOf('치매안심센터') !== -1, '다른 메뉴로 돌아갈 탭도 그대로 보인다');
+
+  sec('14. 인력개발원 10문항');
+  var JQ = IP.questions();
+  for (var jn = 0; jn < JQ.length; jn++) {
+    ok(!!JQ[jn].id && !!JQ[jn].title && !!JQ[jn].question, 'J' + (jn + 1) + ' 제목·질문 있음 (' + JQ[jn].title + ')');
+    var jtext = IP.textOf(jn);
+    for (var jk = 0; jk < JOBS_KEYS[jn].length; jk++) {
+      ok(jtext.indexOf(JOBS_KEYS[jn][jk]) !== -1, 'J' + (jn + 1) + ' 원문 문구 유지: ' + JOBS_KEYS[jn][jk].slice(0, 22) + '…');
+    }
+    var jsk = JQ[jn].skeleton;
+    ok(jsk.length >= 3 && jsk.length <= 4, 'J' + (jn + 1) + ' 뼈대 ' + jsk.length + '단계 (3~4)');
+    var jskok = true;
+    for (var jj = 0; jj < jsk.length; jj++) { if (!jsk[jj].k || !jsk[jj].v) jskok = false; }
+    ok(jskok, 'J' + (jn + 1) + ' 뼈대 항목 완비');
+    ok(JQ[jn].targetSec > 0, 'J' + (jn + 1) + ' 목표 시간 ' + IP.formatTime(JQ[jn].targetSec));
+    for (var jlv = 1; jlv <= 2; jlv++) {
+      var jp = IP.renderBlanked(jn, jlv);
+      ok(jp.total > 0, 'J' + (jn + 1) + ' L' + jlv + ' 빈칸 ' + jp.total + '개 생성');
+      var jbk = byKeyOf(jp), jreb = [];
+      for (var jpp = 0; jpp < jp.htmls.length; jpp++) { jreb.push(unblank(jp.htmls[jpp], jbk)); }
+      eq(jreb.join('\n'), IP.parasOf(jn).join('\n'), 'J' + (jn + 1) + ' L' + jlv + ' 빈칸을 되돌리면 원문과 같다');
+      var jmiss = 0;
+      for (var jb = 0; jb < jp.blanks.length; jb++) {
+        if (jtext.indexOf(jp.blanks[jb].ans) === -1) jmiss++;
+      }
+      eq(jmiss, 0, 'J' + (jn + 1) + ' L' + jlv + ' 빈칸 답이 모두 본문 안에 있다');
+    }
+    var jlen = jtext.replace(/\n/g, '').length;
+    var jc1 = 0, jc2 = 0;
+    IP.renderBlanked(jn, 1).blanks.forEach(function (b) { jc1 += b.len; });
+    IP.renderBlanked(jn, 2).blanks.forEach(function (b) { jc2 += b.len; });
+    ok(jc2 / jlen >= 0.45 && jc2 > jc1 * 2,
+      'J' + (jn + 1) + ' 반쪽 가리기가 절반 이상 (' + Math.round(jc1 / jlen * 100) + '% → ' + Math.round(jc2 / jlen * 100) + '%)');
+  }
+  ok(JQ[0].id === 'j1' && JQ[9].id === 'j10', '인력개발원 id 는 j1~j10 (치매 q1~q15 와 겹치지 않음)');
+
+  sec('15. 인력개발원 4단계 화면');
+  IP.openQ(0);
+  var jread = IP.html();
+  eq(IP.state.step, 1, '인력개발원 문항도 읽기부터 시작');
+  ok(jread.indexOf(esc(IP.parasOf(0)[0])) !== -1, '읽기 화면에 답변 문단');
+  ok(jread.indexOf('1 / 10') !== -1, '문항 번호 1 / 10');
+  ok(jread.indexOf('class="menu slim"') !== -1, '문항 화면에도 메뉴 전환 줄이 있다');
+  IP.setStep(2);
+  var jbl = IP.html();
+  var jplan1 = IP.renderBlanked(0, 1);
+  eq(count(jbl, '<button type="button" class="blank'), jplan1.total, '인력개발원 빈칸① 칩 모두 그려짐');
+  ok(jbl.indexOf('class="blank on"') === -1, '인력개발원도 처음엔 모두 가려짐');
+  var jk0 = jplan1.blanks[0].key;
+  IP.toggleBlank(jk0);
+  ok(IP.html().indexOf(esc(jplan1.blanks[0].ans)) !== -1, '인력개발원 빈칸이 눌러서 열린다 (' + jplan1.blanks[0].ans + ')');
+  ok(IP.html().indexOf('class="blank on"') !== -1, '열린 칩 표시');
+  IP.toggleBlank(jk0);
+  IP.doAct('revealAll');
+  eq(IP.revealedCount(0, 1).open, jplan1.total, '인력개발원 전체 보기');
+  IP.doAct('hideAll');
+  eq(IP.revealedCount(0, 1).open, 0, '인력개발원 전체 가리기');
+  IP.setStep(3);
+  var jb2 = IP.html();
+  eq(count(jb2, '<button type="button" class="blank'), IP.renderBlanked(0, 2).total, '인력개발원 반쪽 가리기 칩 개수 일치');
+  ok(jb2.indexOf('문장 절반이 가려져 있어요') !== -1, '인력개발원 반쪽 안내 문구');
+  IP.setStep(4);
+  var jsp = IP.html();
+  ok(jsp.indexOf(esc(JQ[0].question)) !== -1, '인력개발원 실전 화면에 질문');
+  ok(jsp.indexOf('목표 1:15') !== -1, '인력개발원 목표 시간 표시 (1:15)');
+  ok(jsp.indexOf('외웠어요') !== -1, '인력개발원도 숙달 체크 버튼');
+  IP.doAct('timerToggle');
+  G.__tick(40);
+  IP.doAct('timerToggle');
+  eq(IP.store.best.j1, 40, '인력개발원 타이머 기록 저장');
+  IP.doAct('timerReset');
+  IP.doAct('mastered');
+  ok(IP.isMastered(0) === true, '인력개발원 J1 외웠어요');
+  IP.goHome();
+  ok(IP.html().indexOf('외운 질문 <b>1</b> / 10') !== -1, '인력개발원 홈 진행 1 / 10');
+  IP.openQ(0); IP.setStep(4); IP.doAct('mastered');
+  ok(IP.isMastered(0) === false, '인력개발원 숙달 체크 해제');
+
+  sec('16. 두 세트 진행도가 섞이지 않는다');
+  IP.openQ(4);            // 인력개발원 J5
+  IP.setStep(1);
+  IP.doAct('edit');
+  G.__el('editBox').value = '인력개발원 5번 — 내가 고친 문구';
+  IP.doAct('saveEdit');
+  eq(IP.textOf(4), '인력개발원 5번 — 내가 고친 문구', '인력개발원 문구 저장');
+  IP.openQ(4); IP.setStep(4); IP.doAct('mastered');
+  ok(IP.isMastered(4) === true, '인력개발원 J5 숙달 체크');
+
+  IP.doAct('menu', { set: 'dementia' });
+  eq(IP.state.set, 0, '치매안심센터로 돌아온다');
+  eq(IP.questions().length, 15, '치매안심센터 문항 15개 그대로');
+  eq(IP.textOf(0), CANON[0].join('\n'), '치매안심센터 1번은 고친 문구가 없다 (섞이지 않음)');
+  eq(IP.textOf(4), CANON[4].join('\n'), '치매안심센터 5번도 원문 그대로');
+  ok(IP.isMastered(4) === false, '인력개발원 숙달이 치매안심센터로 넘어오지 않는다');
+  ok(IP.html().indexOf('외운 질문 <b>0</b> / 15') !== -1, '치매안심센터 진행도 그대로 0 / 15');
+  ok(IP.html().indexOf('10문항 · 외운 1') !== -1, '메뉴 탭에는 인력개발원 진행도(1)가 보인다');
+
+  IP.doAct('menu', { set: 'jobs' });
+  eq(IP.textOf(4), '인력개발원 5번 — 내가 고친 문구', '인력개발원으로 돌아오면 고친 문구가 남아 있다');
+  ok(IP.isMastered(4) === true, '인력개발원 숙달도 남아 있다');
+  IP.openQ(4); IP.setStep(1); IP.doAct('resetEdit');
+  eq(IP.textOf(4), IP.DATA.sets[1].questions[4].paragraphs.join('\n'), '되돌리면 인력개발원 원문');
+  IP.openQ(4); IP.setStep(4); IP.doAct('mastered');
+  ok(IP.isMastered(4) === false, '점검 뒤 숙달 해제');
+
+  sec('17. 메뉴 선택이 다시 열어도 유지된다');
+  G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({
+    v: 1, set: 'jobs', edits: {}, mastered: {}, best: {}, lastQi: 0
+  }));
+  IP.load();
+  eq(IP.state.set, 1, '저장된 세트(인력개발원)로 열린다');
+  eq(IP.questions().length, 10, '인력개발원 10문항으로 열린다');
+
+  /* ---------- 18. 예전 저장값 복원 ---------- */
+  sec('18. 예전 저장값(메뉴 이전 버전) 복원');
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({
     v: 1, edits: { q5: '내가 고친 5번 답변' }, mastered: { q2: true, q4: true }, best: { q1: 71 }, lastQi: 3
   }));
   IP.load();
-  eq(IP.textOf(4), '내가 고친 5번 답변', '저장된 편집이 복원된다');
-  ok(IP.isMastered(1) === true && IP.isMastered(3) === true, '숙달 표시가 복원된다');
-  eq(IP.store.best.q1, 71, '기록이 복원된다');
+  eq(IP.state.set, 0, 'set 이 없던 예전 저장값은 치매안심센터로 열린다');
+  eq(IP.textOf(4), '내가 고친 5번 답변', '예전 편집이 그대로 복원된다');
+  ok(IP.isMastered(1) === true && IP.isMastered(3) === true, '예전 숙달 표시가 그대로 복원된다');
+  eq(IP.store.best.q1, 71, '예전 기록이 그대로 복원된다');
   IP.goHome();
   ok(IP.html().indexOf('외운 질문 <b>2</b> / 15') !== -1, '홈 진행 2 / 15 로 복원');
   // 원래대로
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({ v: 1, edits: {}, mastered: {}, best: {}, lastQi: 0 }));
   IP.load();
 
-  /* ---------- 14. 오류 ---------- */
-  sec('14. 자바스크립트 오류');
+  /* ---------- 19. 오류 ---------- */
+  sec('19. 자바스크립트 오류');
   eq((G.__errs || []).length, 0, 'JS 오류 0건' + ((G.__errs || []).length ? ' → ' + G.__errs.join(' | ') : ''));
 
   ok(fails === 0, '전체 점검 통과');

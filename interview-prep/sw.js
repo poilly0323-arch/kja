@@ -1,13 +1,14 @@
 /* sw.js — 면접 암기 노트 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지 자원은 캐시 우선이라
-   고친 내용이 바로 반영되면서도 지하철에서도 열립니다. */
-var CACHE = 'kja-interview-prep-v7';
+   고친 내용이 바로 반영되면서도 지하철에서도 열립니다.
+   v8 — 「치매안심센터」·「인력개발원」 메뉴 전환 추가 */
+var CACHE = 'kja-interview-prep-v8';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './data.js?v=7',
-  './app.js?v=7',
+  './styles.css?v=8',
+  './data.js?v=8',
+  './app.js?v=8',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'

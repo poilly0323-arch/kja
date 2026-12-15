@@ -57,10 +57,78 @@ body {
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ============ 홈 ============ */
-.home { padding-top: calc(26px + env(safe-area-inset-top)); }
+.home { padding-top: 0; }
+
+/* ============ 메뉴(세트 전환) ============ */
+.menu {
+  position: sticky; top: 0; z-index: 30;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding: calc(10px + env(safe-area-inset-top)) 6px 10px;
+  margin: 0 -18px 8px;
+  background: linear-gradient(180deg, var(--paper) 80%, rgba(251, 246, 236, 0));
+  backdrop-filter: blur(6px);
+}
+.menu-b {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 10px 6px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 253, 249, .74);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background .18s, border-color .18s, box-shadow .18s, transform .1s;
+}
+.menu-b:active { transform: scale(.985); }
+.menu-b b {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  color: var(--ink-2);
+}
+.menu-b span {
+  font-size: .72rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.menu-b.on {
+  background: var(--card);
+  border-color: var(--mint-2);
+  box-shadow: 0 3px 12px rgba(87, 169, 140, .2);
+}
+.menu-b.on b { color: var(--navy); }
+.menu-b.on span { color: var(--mint-2); font-weight: 700; }
+
+/* 문항 화면의 작은 메뉴 */
+.menu.slim {
+  position: static;
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  margin: -4px 0 14px;
+  background: none;
+  backdrop-filter: none;
+}
+.menu.slim .menu-b {
+  flex: 1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(245, 237, 223, .85);
+}
+.menu.slim .menu-b b { font-size: .84rem; font-weight: 700; }
+.menu.slim .menu-b span { display: none; }
+.menu.slim .menu-b.on {
+  background: var(--mint-3);
+  border-color: var(--mint-4);
+  box-shadow: none;
+}
+.menu.slim .menu-b.on b { color: var(--mint-2); }
 
 .hero {
-  padding: 6px 4px 22px;
+  padding: 14px 4px 22px;
 }
 .hero-kicker {
   margin: 0 0 10px;
@@ -603,6 +671,8 @@ body {
   .step i { display: none; }
   .read-p { font-size: 1.02rem; }
   .skel-list li b { min-width: 62px; }
+  .menu-b b { font-size: .92rem; }
+  .menu.slim .menu-b b { font-size: .78rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

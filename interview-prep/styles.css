@@ -62,15 +62,16 @@ body {
 /* ============ 메뉴(세트 전환) ============ */
 .menu {
   position: sticky; top: 0; z-index: 30;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 6px;
   padding: calc(10px + env(safe-area-inset-top)) 6px 10px;
   margin: 0 -18px 8px;
   background: linear-gradient(180deg, var(--paper) 80%, rgba(251, 246, 236, 0));
   backdrop-filter: blur(6px);
 }
 .menu-b {
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
-  padding: 10px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 0;
+  padding: 10px 4px;
   font: inherit;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -81,15 +82,19 @@ body {
 }
 .menu-b:active { transform: scale(.985); }
 .menu-b b {
-  font-size: 1rem;
+  max-width: 100%;
+  font-size: .93rem;
   font-weight: 800;
-  letter-spacing: -.025em;
+  letter-spacing: -.035em;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 .menu-b span {
-  font-size: .72rem;
+  font-size: .68rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  white-space: nowrap;
 }
 .menu-b.on {
   background: var(--card);
@@ -673,8 +678,9 @@ body {
   .step i { display: none; }
   .read-p { font-size: 1.02rem; }
   .skel-list li b { min-width: 62px; }
-  .menu-b b { font-size: .92rem; }
-  .menu.slim .menu-b b { font-size: .78rem; }
+  .menu-b b { font-size: .82rem; letter-spacing: -.04em; }
+  .menu-b span { font-size: .62rem; }
+  .menu.slim .menu-b b { font-size: .74rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

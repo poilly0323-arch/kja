@@ -1,6 +1,6 @@
 /* tools/verify.js — 면접 암기 노트 자체 점검 (quickjs)
    data.js, app.js 를 먼저 읽은 뒤 이 파일을 실행하면 globalThis.__report 가 채워집니다.
-   v8 — 「치매안심센터」·「인력개발원」 두 메뉴를 모두 점검합니다. */
+   v11 — 「치매안심센터」·「인력개발원」·「광역치매센터」 세 메뉴를 모두 점검합니다. */
 (function () {
   'use strict';
 
@@ -83,6 +83,29 @@
     ["'마감 기한'과 '후속 지급이 걸린 일'", '엑셀의 필터와 정렬, SUM·COUNTIF', '진행 상황을 중간중간 공유해 실수를 막겠습니다']
   ];
 
+  var REGIONAL_CANON = [
+    /* g1 대리 결정 vs 의사결정지원 */
+    "핵심 차이는 '결정의 주체가 누구인가'입니다. 과거에는 보호 차원에서 후견인이 대신 결정하는 경우가 많았지만, 가이드북이 강조하는 의사결정지원은 어르신에게도 의사결정능력이 남아 있다는 전제에서 출발합니다. 어르신이 이해하기 쉬운 환경과 정보를 만들어 드려 잔존능력을 최대한 활용해 스스로 선택하시게 돕고, 정말 판단이 어려울 때도 평소의 가치관과 생활방식을 바탕으로 의사를 추정하는 것이 원칙입니다. 불가피하게 대리 결정을 해야 할 때도 후견인 혼자 판단하지 않고 팀과 안심센터가 함께 최선의 이익을 따져야 합니다.",
+    /* g2 의사결정지원 실제 적용 예시 */
+    "먼저 후견인분의 걱정과 책임감에 공감한 뒤, 가이드북의 절차대로 한 단계씩 점검하시도록 안내하겠습니다. 어르신이 불합리해 보이는 선택을 하셨다고 바로 의사결정능력이 없다고 단정하기보다, 설명 방식이나 환경이 어르신께 어려웠던 건 아닌지 먼저 살펴야 합니다. 큰 글씨 자료나 충분한 시간을 드려 다시 여쭤보고, 평소 어르신이 중요하게 여기셨던 생활 방식이 무엇인지 확인해 보시도록 돕겠습니다. 그래도 삶에 중대한 피해가 우려될 때만 시·군 안심센터 및 전문가와 함께 최소한의 범위에서 개입하도록 조율하겠습니다.",
+    /* g3 광역치매센터 vs 시·군 치매안심센터 */
+    "시·군 치매안심센터가 어르신과 가족을 최일선에서 직접 만나는 '실행 거점'이라면, 광역치매센터는 그 현장들이 흔들리지 않도록 기준과 자원을 받쳐 주는 '허브이자 서포터'라고 생각합니다. 치매공공후견사업에서도 시·군 센터가 대상자를 발굴·연계할 때, 광역센터는 양질의 후견인 후보자를 모집하고 21시간 양성교육과 보수교육을 운영하며 인력풀을 관리합니다. 현장에서 직접 겪어 본 시·군 센터의 애로사항을 잘 아는 만큼, 두 기관이 매끄럽게 손발을 맞추도록 돕겠습니다.",
+    /* g4 2026 신규: 치매안심재산관리서비스 */
+    "치매안심재산관리서비스는 어르신의 재산을 안전하게 신탁·관리해 경제적 착취나 방치를 막아 주는 제도이고, 공공후견인은 어르신의 신상 보호와 일상적인 의사결정을 돕는 제도입니다. 두 제도가 함께 가면 재산은 안전하게 묶어 두면서 일상생활비 지출이나 병원 진료·복지서비스 신청은 후견인이 곁에서 세심히 지원할 수 있어 시너지가 매우 큽니다. 광역센터 담당자로서 두 제도의 기준과 연계 절차를 정확히 익혀 시·군 센터에 안내하겠습니다.",
+    /* g5 08:30 출근 & 1급 후 경력 */
+    "네, 충분히 해낼 수 있습니다. 출근 시간이 8시 30분으로 이른 편이지만 가족과 등교·생활 일정을 이미 맞춰 두어 업무에 지장이 없습니다. 또한 1급 취득은 최근이지만 그 전에도 노인복지관 재가복지, 시청 통합사례관리, 하나센터 보조사업과 협회 보수교육 운영까지 현장에서 계속 실무를 이어 왔습니다. 새 직장에서 배울 자세로 꼼꼼히 익혀 빠르게 제 몫을 해내겠습니다.",
+    /* g6 대상자와 '특정후견' 원칙 */
+    "지원 대상은 치매 진단을 받은 어르신 중 권리를 대변해 줄 가족이 없거나 실질적인 돌봄이 닿지 않는 분으로, 기초생활수급자나 차상위 계층 등 저소득층을 우선 지원합니다. 이 사업이 성년후견이 아닌 '특정후견'을 원칙으로 하는 이유는 어르신의 잔존능력과 자기결정권을 최대한 지키기 위해서입니다. 어르신의 권리를 전부 제한하는 대신, 가정법원 심판문에서 정한 꼭 필요한 사무와 대리권 범위 안에서만 후견인이 돕도록 되어 있습니다.",
+    /* g7 신청~활동 개시 6개월 절차 */
+    "매뉴얼상 절차는 총 6단계로 진행됩니다. 서비스 신청과 대상자 선정 후, 후견인을 매칭해 가정법원에 후견심판을 청구하고, 심판 결정을 받아야 비로소 후견 활동이 시작됩니다. 법원 심판 청구 준비부터 결정까지 거치다 보니 최소 6개월 이상이 걸립니다. 그래서 광역치매센터가 미리 준비된 후견인 인력풀을 안정적으로 확보해 두어야 시·군 센터에서 추천 요청이 왔을 때 지체 없이 연결할 수 있다고 생각합니다.",
+    /* g8 후견인의 5대 사무와 법적 한계 */
+    "후견인이 지원하는 주요 사무는 장기요양 등 복지서비스 신청, 병원 진료·의료비 지출, 임대차 등 주거 사무, 일상생활비와 통장 관리, 등본 발급 같은 공법상 신청 5가지입니다. 반면 매뉴얼에서 엄격히 제한하는 한계도 분명합니다. 법원 심판문에 없는 권한은 행사할 수 없고, 사전연명의료의향서 대리 작성이나 요양병원·정신의료기관 격리 입원, 피후견인과 이해가 충돌하는 행위는 후견인이 임의로 결정할 수 없으며 법원 허가나 감독 절차를 거쳐야 합니다.",
+    /* g9 매뉴얼상 기관별 역할 분담 */
+    "시·군 치매안심센터가 어르신을 직접 발굴해 대상자로 선정하고, 심판청구 지원과 월별 활동 모니터링을 맡는 '현장 실행 주체'라면, 광역치매센터는 양질의 후견인 후보자를 선발하고 21시간 양성교육과 보수교육을 운영하며 인력풀을 관리·추천하는 '광역 거점'입니다. 저는 과거 사회복지사협회에서 보수교육을 전담했던 경험과 현재 시 치매안심센터 근무 경험을 모두 갖고 있어, 두 기관의 역할이 현장에서 어긋나지 않게 잇는 역할을 잘 해낼 수 있습니다.",
+    /* g10 의사결정지원 4단계 & 투명성 */
+    "두 가지입니다. 첫째는 의사결정지원 4단계 원칙으로, 지원 환경을 먼저 만들고 잔존능력을 평가한 뒤 본인의 평소 가치관에 따른 추정 의사를 존중하며, 정말 불가피할 때만 최선의 이익을 기준으로 대리 결정하는 것입니다. 둘째는 투명한 기록입니다. 후견인이 매월 금전지출내역서와 활동내역서를 작성하고 매년 법원에 정기후견사무보고서를 내야 하는 만큼, 제가 가진 보탬e·G20 정산 경험을 살려 후견인분들이 증빙과 보고를 어려워하지 않도록 꼼꼼히 안내하겠습니다."
+  ];
+
   /* ---------- 0. 환경 ---------- */
   sec('0. 준비');
   ok(!!IP, 'app.js 가 IP 전역을 만들었다');
@@ -93,8 +116,9 @@
   var QS = IP.DATA.questions;
   eq(QS.length, 15, '기본 세트(치매안심센터) 문항이 15개다');
   ok(G.__html('app').length > 0, '첫 화면이 그려졌다 (app.innerHTML 비어있지 않음)');
-  eq(IP.SETS.length, 2, '세트가 2개다 (치매안심센터 · 인력개발원)');
-  eq(IP.SETS[0].id + '/' + IP.SETS[1].id, 'dementia/jobs', '세트 id: dementia · jobs');
+  eq(IP.SETS.length, 3, '세트가 3개다 (치매안심센터 · 인력개발원 · 광역치매센터)');
+  eq(IP.SETS[0].id + '/' + IP.SETS[1].id + '/' + IP.SETS[2].id, 'dementia/jobs/regional',
+    '세트 id: dementia · jobs · regional');
 
   /* ---------- 1. 원문 정확성 ---------- */
   sec('1. 사진 원문 · 손글씨 수정 반영');
@@ -291,7 +315,7 @@
   sec('13. 메뉴 — 두 세트 전환');
   IP.goHome();
   var mh = IP.html();
-  eq(count(mh, 'class="menu-b'), 2, '홈 위쪽에 메뉴 버튼 2개 (치매안심센터 · 인력개발원)');
+  eq(count(mh, 'class="menu-b'), 3, '홈 위쪽에 메뉴 버튼 3개 (치매안심센터 · 인력개발원 · 광역치매센터)');
   ok(mh.indexOf('data-act="menu" data-set="dementia"') !== -1, '치매안심센터 탭이 있다');
   ok(mh.indexOf('data-act="menu" data-set="jobs"') !== -1, '인력개발원 탭이 있다');
   ok(count(mh, 'class="menu-b on"') === 1, '선택된 탭은 하나뿐');
@@ -415,7 +439,121 @@
   IP.openQ(4); IP.setStep(4); IP.doAct('mastered');
   ok(IP.isMastered(4) === false, '점검 뒤 숙달 해제');
 
-  sec('17. 메뉴 선택이 다시 열어도 유지된다');
+
+  /* ================= 광역치매센터 (세 번째 세트) ================= */
+  sec('17. 메뉴 — 세 세트 전환 (광역치매센터 추가)');
+  IP.doAct('menu', { set: 'dementia' });
+  IP.goHome();
+  var mh3 = IP.html();
+  eq(count(mh3, 'class="menu-b'), 3, '메뉴 버튼이 3개다');
+  ok(mh3.indexOf('data-act="menu" data-set="regional"') !== -1, '광역치매센터 탭이 있다');
+  ok(mh3.indexOf('--cols:3') !== -1, '메뉴가 3단 균등 배치 (--cols:3)');
+  ok(mh3.indexOf('치매안심센터') !== -1 && mh3.indexOf('인력개발원') !== -1 &&
+    mh3.indexOf('광역치매센터') !== -1, '세 탭 이름이 모두 보인다');
+  eq(activeMenuSet(mh3), 'dementia', '돌아오면 치매안심센터 탭이 선택돼 있다');
+
+  IP.doAct('menu', { set: 'regional' });
+  eq(IP.state.set, 2, '탭을 누르면 광역치매센터로 바뀐다');
+  eq(IP.store.set, 'regional', '마지막으로 본 세트가 저장된다');
+  eq(IP.questions().length, 10, '광역치매센터 문항은 10개');
+  var rh = IP.html();
+  eq(count(rh, 'class="qcard-btn"'), 10, '광역치매센터 홈에 문항 카드 10개');
+  ok(rh.indexOf('강원광역치매센터 · 사회복지사') !== -1, '홈 위쪽에 광역치매센터 이름');
+  ok(rh.indexOf('외운 질문 <b>0</b> / 10') !== -1, '광역치매센터 진행도는 따로 0 / 10');
+  eq(activeMenuSet(rh), 'regional', '광역치매센터 탭이 선택 표시된다');
+  eq(count(rh, 'class="menu-b on"'), 1, '선택된 탭은 하나뿐');
+
+  sec('18. 광역치매센터 10문항 — 원문·뼈대·빈칸');
+  var GQ = IP.questions();
+  eq(GQ.length, 10, '문항 10개');
+  for (var gn = 0; gn < GQ.length; gn++) {
+    eq(GQ[gn].id, 'g' + (gn + 1), 'G' + (gn + 1) + ' id 는 g' + (gn + 1));
+    ok(!!GQ[gn].title && !!GQ[gn].question, 'G' + (gn + 1) + ' 제목·질문 있음 (' + GQ[gn].title + ')');
+    eq(GQ[gn].paragraphs.join(' '), REGIONAL_CANON[gn], 'G' + (gn + 1) + ' 답변이 가이드북 원문과 한 글자도 다르지 않다');
+    eq(IP.textOf(gn), GQ[gn].paragraphs.join('\n'), 'G' + (gn + 1) + ' 화면 본문 = 문단 그대로');
+    var gsk = GQ[gn].skeleton;
+    ok(gsk.length >= 3 && gsk.length <= 4, 'G' + (gn + 1) + ' 뼈대 ' + gsk.length + '단계 (3~4)');
+    var gskok = true;
+    for (var gk = 0; gk < gsk.length; gk++) { if (!gsk[gk].k || !gsk[gk].v) gskok = false; }
+    ok(gskok, 'G' + (gn + 1) + ' 뼈대 항목 완비');
+    ok(GQ[gn].targetSec > 0, 'G' + (gn + 1) + ' 목표 시간 ' + IP.formatTime(GQ[gn].targetSec));
+    var gtext = IP.textOf(gn);
+    for (var glv = 1; glv <= 2; glv++) {
+      var gp = IP.renderBlanked(gn, glv);
+      ok(gp.total > 0, 'G' + (gn + 1) + ' L' + glv + ' 빈칸 ' + gp.total + '개 생성');
+      var gbk = byKeyOf(gp), greb = [];
+      for (var gpp = 0; gpp < gp.htmls.length; gpp++) { greb.push(unblank(gp.htmls[gpp], gbk)); }
+      eq(greb.join('\n'), IP.parasOf(gn).join('\n'), 'G' + (gn + 1) + ' L' + glv + ' 빈칸을 되돌리면 원문과 같다');
+      var gmiss = 0;
+      for (var gb = 0; gb < gp.blanks.length; gb++) {
+        if (gtext.indexOf(gp.blanks[gb].ans) === -1) gmiss++;
+      }
+      eq(gmiss, 0, 'G' + (gn + 1) + ' L' + glv + ' 빈칸 답이 모두 본문 안에 있다');
+    }
+    var glen = gtext.replace(/\n/g, '').length;
+    var gc1 = 0, gc2 = 0;
+    IP.renderBlanked(gn, 1).blanks.forEach(function (b) { gc1 += b.len; });
+    IP.renderBlanked(gn, 2).blanks.forEach(function (b) { gc2 += b.len; });
+    ok(gc2 / glen >= 0.45 && gc2 > gc1 * 2,
+      'G' + (gn + 1) + ' 반쪽 가리기가 절반 이상 (' + Math.round(gc1 / glen * 100) + '% → ' + Math.round(gc2 / glen * 100) + '%)');
+  }
+
+  sec('19. 광역치매센터 4단계 화면 · 진행도 분리');
+  IP.openQ(0);
+  var gread = IP.html();
+  eq(IP.state.step, 1, '광역치매센터 문항도 읽기부터 시작');
+  ok(gread.indexOf(esc(IP.parasOf(0)[0])) !== -1, '읽기 화면에 답변 문단');
+  ok(gread.indexOf('1 / 10') !== -1, '문항 번호 1 / 10');
+  ok(gread.indexOf('class="menu slim"') !== -1, '문항 화면에도 세트 전환 줄이 있다');
+  ok(count(gread, 'class="menu-b') === 3, '문항 화면 메뉴도 3개');
+
+  IP.setStep(2);
+  var gbl = IP.html();
+  var gplan1 = IP.renderBlanked(0, 1);
+  eq(count(gbl, '<button type="button" class="blank'), gplan1.total, '광역치매센터 빈칸① 칩 모두 그려짐');
+  ok(gbl.indexOf('class="blank on"') === -1, '광역치매센터도 처음엔 모두 가려짐');
+  var gk0 = gplan1.blanks[0].key;
+  IP.toggleBlank(gk0);
+  ok(IP.html().indexOf(esc(gplan1.blanks[0].ans)) !== -1, '빈칸이 눌러서 열린다 (' + gplan1.blanks[0].ans + ')');
+  ok(IP.html().indexOf('class="blank on"') !== -1, '열린 칩 표시');
+  IP.toggleBlank(gk0);
+  IP.doAct('revealAll');
+  eq(IP.revealedCount(0, 1).open, gplan1.total, '전체 보기');
+  IP.doAct('hideAll');
+  eq(IP.revealedCount(0, 1).open, 0, '전체 가리기');
+
+  IP.setStep(3);
+  var gb2 = IP.html();
+  eq(count(gb2, '<button type="button" class="blank'), IP.renderBlanked(0, 2).total, '반쪽 가리기 칩 개수 일치');
+  ok(gb2.indexOf('문장 절반이 가려져 있어요') !== -1, '반쪽 안내 문구');
+
+  IP.setStep(4);
+  var gsp = IP.html();
+  ok(gsp.indexOf(esc(GQ[0].question)) !== -1, '실전 화면에 질문');
+  ok(gsp.indexOf('목표 1:10') !== -1, '목표 시간 표시 (1:10)');
+  ok(gsp.indexOf('외웠어요') !== -1, '숙달 체크 버튼');
+  ok(gsp.indexOf(esc(IP.parasOf(0)[0]).slice(0, 20)) === -1, '실전 화면에는 답변 전문이 노출되지 않는다');
+  IP.doAct('timerToggle');
+  G.__tick(50);
+  IP.doAct('timerToggle');
+  eq(IP.store.best.g1, 50, '광역치매센터 타이머 기록 저장');
+  IP.doAct('timerReset');
+  IP.doAct('mastered');
+  ok(IP.isMastered(0) === true, '광역치매센터 G1 외웠어요');
+  IP.goHome();
+  ok(IP.html().indexOf('외운 질문 <b>1</b> / 10') !== -1, '광역치매센터 홈 진행 1 / 10');
+  ok(IP.html().indexOf('10문항 · 외운 1') !== -1, '메뉴 탭에 광역치매센터 외운 수 표시');
+
+  IP.doAct('menu', { set: 'dementia' });
+  ok(IP.html().indexOf('외운 질문 <b>0</b> / 15') !== -1, '광역치매센터 숙달이 치매안심센터로 넘어오지 않는다');
+  IP.doAct('menu', { set: 'jobs' });
+  ok(IP.html().indexOf('외운 질문 <b>0</b> / 10') !== -1, '인력개발원 진행도도 그대로');
+  IP.doAct('menu', { set: 'regional' });
+  ok(IP.isMastered(0) === true, '광역치매센터 숙달도 그대로 남아 있다');
+  IP.openQ(0); IP.setStep(4); IP.doAct('mastered');
+  ok(IP.isMastered(0) === false, '점검 뒤 숙달 해제');
+
+  sec('20. 메뉴 선택이 다시 열어도 유지된다');
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({
     v: 1, set: 'jobs', edits: {}, mastered: {}, best: {}, lastQi: 0
   }));
@@ -424,7 +562,7 @@
   eq(IP.questions().length, 10, '인력개발원 10문항으로 열린다');
 
   /* ---------- 18. 예전 저장값 복원 ---------- */
-  sec('18. 예전 저장값(메뉴 이전 버전) 복원');
+  sec('21. 예전 저장값(메뉴 이전 버전) 복원');
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({
     v: 1, edits: { q5: '내가 고친 5번 답변' }, mastered: { q2: true, q4: true }, best: { q1: 71 }, lastQi: 3
   }));
@@ -440,7 +578,7 @@
   IP.load();
 
   /* ---------- 19. 오류 ---------- */
-  sec('19. 자바스크립트 오류');
+  sec('22. 자바스크립트 오류');
   eq((G.__errs || []).length, 0, 'JS 오류 0건' + ((G.__errs || []).length ? ' → ' + G.__errs.join(' | ') : ''));
 
   ok(fails === 0, '전체 점검 통과');

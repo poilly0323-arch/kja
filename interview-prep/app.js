@@ -1,6 +1,6 @@
 /* app.js — 면접 암기 노트 (김진아님)
    화면: 홈(세트 메뉴 + 문항 목록) → 문항별 4단계 (읽기 · 빈칸① · 빈칸② · 실전)
-   세트는 「치매안심센터」(15문항) · 「인력개발원」(10문항) 두 가지이고,
+   세트는 「치매안심센터」(15문항) · 「인력개발원」(10문항) · 「광역치매센터」(10문항) 세 가지이고,
    모든 상태는 예전 그대로 localStorage(kja_interview_prep_v1) 한 곳에 저장됩니다.
    (세트마다 문항 id가 달라 숙달도·고친 문구가 서로 섞이지 않습니다.) */
 (function () {
@@ -226,7 +226,9 @@
 
   /* ---------- 화면 조각 ---------- */
   function menuHTML(slim) {
-    var h = '<nav class="menu' + (slim ? ' slim' : '') + '" role="tablist" aria-label="면접 노트 고르기">';
+    /* 세트 수만큼 한 줄에 균등 배치 — 390px 에서도 3단이 넘치지 않게 --cols 로 알려 줍니다. */
+    var h = '<nav class="menu' + (slim ? ' slim' : '') + '" role="tablist" aria-label="면접 노트 고르기"' +
+      ' style="--cols:' + Math.max(1, Math.min(4, SETS.length)) + '">';
     for (var n = 0; n < SETS.length; n++) {
       var st = SETS[n];
       var on = (n === S.set);

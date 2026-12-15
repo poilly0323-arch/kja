@@ -1,14 +1,14 @@
 /* sw.js — 요양법 노트 오프라인 캐시 (앱 파일이 바뀌면 CACHE 이름과 ?v= 를 함께 올려 주세요) */
-var CACHE = 'yoyanglaw-v1';
+var CACHE = 'yoyanglaw-v2';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1',
-  './law_data.js?v=1',
-  './cards_data.js?v=1',
-  './quiz_data.js?v=1',
-  './characters.js?v=1',
-  './app.js?v=1',
+  './styles.css?v=2',
+  './law_data.js?v=2',
+  './cards_data.js?v=2',
+  './quiz_data.js?v=2',
+  './characters.js?v=2',
+  './app.js?v=2',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

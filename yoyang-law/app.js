@@ -264,12 +264,12 @@
 
       '<div class="card-stage">' +
       '<div class="flash' + (ui.flip ? ' flip' : '') + '" data-act="flip">' +
-      '<div class="flash-face flash-front">' +
+      '<div class="flash-face flash-front"' + (ui.flip ? ' aria-hidden="true"' : '') + '>' +
       '<span class="flash-cat">Q' + (ui.cardIdx + 1) + ' · ' + esc(cat ? cat.label : '') + '</span>' +
       '<div class="flash-q">' + esc(c.q) + '</div>' +
       '<div class="flash-hint">카드를 누르면 답이 보여요</div>' +
       '</div>' +
-      '<div class="flash-face flash-back">' +
+      '<div class="flash-face flash-back"' + (ui.flip ? '' : ' aria-hidden="true"') + '>' +
       '<span class="flash-cat">A' + (ui.cardIdx + 1) + '</span>' +
       '<div class="flash-a">' + esc(c.a) + '</div>' +
       '<div class="flash-note">근거 · ' + esc(c.note) + '</div>' +

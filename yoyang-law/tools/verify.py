@@ -26,7 +26,7 @@ FILES = [
     "app.js",
     "tools/verify.js",
 ]
-VERSION = "1"
+VERSION = "2"
 SCRIPTS = ["law_data.js", "cards_data.js", "quiz_data.js", "characters.js", "app.js"]
 
 

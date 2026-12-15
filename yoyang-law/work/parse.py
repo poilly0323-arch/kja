@@ -12,6 +12,22 @@ def clean(t):
     t = re.sub(r'\s*\n\s*', ' ', t)
     return t.strip()
 
+def article_text_seg(blk):
+    """articleText div 하나의 내용을 div 중첩을 세어 정확히 잘라 낸다."""
+    m = re.search(r'<div class="articleText[^"]*">', blk)
+    if not m:
+        return ''
+    i = m.end()
+    depth = 1
+    for t in re.finditer(r'<div\b|</div>', blk[i:]):
+        if t.group(0).startswith('</'):
+            depth -= 1
+        else:
+            depth += 1
+        if depth == 0:
+            return blk[i:i + t.start()]
+    return blk[i:]
+
 pos = [m.start() for m in re.finditer(r'<div class="JO"', body)]
 articles = []
 for k, p in enumerate(pos):
@@ -25,10 +41,7 @@ for k, p in enumerate(pos):
     if not head:
         continue
     headtxt = clean(head.group(1))
-    idx = blk.find('articleText')
-    seg = blk[idx:] if idx >= 0 else ''
-    # cut at the end of the articleText div: find the closing of articleText by marker
-    seg = seg.split('</div>\n\t\t\t\t\t\t\n')[0]
+    seg = article_text_seg(blk)
     seg = re.sub(r'<!--.*?-->', '', seg, flags=re.S)
     seg = re.sub(r'<div class="articleText[^"]*">', '\n@@top@@', seg)
     seg = re.sub(r'<div class="([^"]*)">', lambda m: '\n@@' + m.group(1) + '@@', seg)
@@ -56,5 +69,5 @@ for a in articles:
             out.append(ln['text'])
 open('law_clean.txt', 'w', encoding='utf-8').write('\n'.join(out))
 n_art = sum(1 for a in articles if a['type'] == 'article')
-print('articles', n_art, 'chapters', sum(1 for a in articles if a['type'] == 'chapter'))
+print('articles', n_art, 'chapters', sum(1 for a in articles if a['type'] == 'chapter'), 'lines', len(out))
 print('empty', [a['head'] for a in articles if a['type'] == 'article' and not a['lines']])

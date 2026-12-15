@@ -184,7 +184,8 @@
   ok(d1.ox === 2 && d1.oxOk === 1, 'OX: 오답이면 정답률 분모만 증가');
 
   var WC = (function () { YL.ui.screen = 'wrong'; YL.render(); return G.__els.view.innerHTML; })();
-  ok(has(WC, q1.why), '오답노트: 해설 표시');
+  ok(has(WC, '오답노트') || has(WC, '지우기'), '오답노트: 화면 렌더');
+  ok(has(WC, q1.ref), '오답노트: 근거 조문 표시');
   YL.act('wrong-del', { i: '0' });
   ok(YL.state.wrong.length === 0, '오답노트: 개별 삭제');
   YL.ui.screen = 'tab'; YL.ui.tab = 'home';

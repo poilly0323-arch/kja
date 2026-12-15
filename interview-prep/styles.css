@@ -175,10 +175,12 @@ body {
 .prog-txt { font-size: .86rem; color: var(--ink-3); white-space: nowrap; }
 .prog-txt b { color: var(--mint-2); font-size: 1rem; }
 
-.qlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.qlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.qlist > li { min-width: 0; }
 
 .qcard-btn {
   width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;

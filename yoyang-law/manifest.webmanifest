@@ -1,0 +1,19 @@
+{
+  "name": "요양법 노트 · 노인장기요양보험법 암기",
+  "short_name": "요양법 노트",
+  "description": "건보공단 요양직 6급가 직무시험 대비 「노인장기요양보험법」 암기 앱. 법률 본문 94조 빈칸 가리기, 암기카드 84장, OX 70문항, 실전 모의고사 2회분, 오답노트.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff9f2",
+  "theme_color": "#fff9f2",
+  "lang": "ko",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

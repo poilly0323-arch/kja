@@ -1,17 +1,17 @@
 /* sw.js — 진아님 케어 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지는 캐시 우선. 날씨 API는 캐시하지 않습니다. */
-var CACHE = 'kja-jina-care-v34';
+var CACHE = 'kja-jina-care-v35';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=34',
-  './saju.js?v=34',
-  './content.js?v=34',
-  './fortune.js?v=34',
-  './period.js?v=34',
-  './weather.js?v=34',
-  './study-jobs.js?v=34',
-  './app.js?v=34',
+  './styles.css?v=35',
+  './saju.js?v=35',
+  './content.js?v=35',
+  './fortune.js?v=35',
+  './period.js?v=35',
+  './weather.js?v=35',
+  './study-jobs.js?v=35',
+  './app.js?v=35',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

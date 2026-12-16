@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "36"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "37"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,20 +246,25 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "35") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "35") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "36" and not stale, "캐시 버전 v36 · 남은 v35 표기 없음", stale)
+             if ("?v=" + "36") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "36") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "37" and not stale, "캐시 버전 v37 · 남은 v36 표기 없음", stale)
 
-    print("\n── 📅 12/30 재활운동센터 일정 (v32) ────────────")
+    print("\n── 📅 12/31 재활운동센터 일정 (v37, 12/30→12/31 변경) ──")
     fixed_at = appjs.find("var FIXED_ME")
     fixed_block = appjs[fixed_at:appjs.find("];", fixed_at) + 2] if fixed_at >= 0 else ""
-    ok(fixed_at >= 0 and "fix-rehab-20261230" in fixed_block, "고정 개인 일정 목록에 재활운동센터 항목이 있음", fixed_block[:60])
-    for needle, label in [("'2026-12-30'", "날짜 2026-12-30"), ("'09:00'", "시간 09:00"),
-                          ("연세 레하 재활운동센터 · 재활상담 & 운동체험", "제목(센터명 · 재활상담 & 운동체험)"),
+    ok(fixed_at >= 0 and "fix-rehab-20261231" in fixed_block, "고정 개인 일정 목록에 재활운동센터 항목이 있음", fixed_block[:60])
+    for needle, label in [("'2026-12-31'", "날짜 2026-12-31"), ("'09:00'", "시간 09:00"),
+                          ("이대형 선생님", "담당 이대형 선생님"),
+                          ("연세 레하 재활운동센터", "센터 이름"),
                           ("1432011544", "예약번호 1432011544"),
                           ("지각/변경 시 센터에 미리 연락", "지각·변경 시 미리 연락 안내"),
                           ("short: '재활센터'", "달력 칸에 쓰는 짧은 이름")]:
         ok(needle in fixed_block, "FIXED_ME에 " + label)
+    ok("'2026-12-30'" not in fixed_block, "FIXED_ME에 12/30 날짜가 남아 있지 않음", fixed_block)
+    ok("var FIXED_MOVED = { 'fix-rehab-20261230': 'fix-rehab-20261231' };" in appjs
+       and "function migrateFixedEvents(base)" in appjs, "옛 12/30 예약을 12/31로 옮기는 migrateFixedEvents가 있음")
+    ok("var movedFixed = migrateFixedEvents(base);" in appjs, "load()에서 옮겨 간 고정 일정을 먼저 반영")
     ok("var seededSteps = seedJobSteps(base), seededFixed = seedFixedEvents(base);" in appjs,
        "load()에서 공고 단계와 고정 일정을 모두 한 번만 넣음")
     ok("if (base.seeded.indexOf(x.id) >= 0) return;" in appjs and "base.seeded.push(x.id);" in appjs,

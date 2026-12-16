@@ -657,30 +657,64 @@
   ok(app.store().sched.events.length === evB + 3, '같은 일정을 두 번 담지 않음', app.store().sched.events.length);
   ok(app.store().seeded.indexOf('step-kordi-20261221') >= 0, '저절로 담은 일정은 한 번만 (seeded 기록)', app.store().seeded);
 
-  /* ── 📅 12/30 09:00 연세 레하 재활운동센터 (v32) ── */
-  var rehab = app.store().sched.events.filter(function (e) { return e.id === 'fix-rehab-20261230'; })[0];
-  ok(!!rehab && rehab.date === '2026-12-30' && rehab.time === '09:00' && rehab.type === 'me' && !rehab.done,
-     '12/30 09:00 재활운동센터 일정이 개인 일정으로 들어 있음', rehab && [rehab.date, rehab.time, rehab.type]);
-  ok(rehab && rehab.title.indexOf('연세 레하 재활운동센터') === 0 && rehab.title.indexOf('재활상담') > 0 && rehab.title.indexOf('운동체험') > 0,
-     '제목 = 연세 레하 재활운동센터 · 재활상담 & 운동체험', rehab && rehab.title);
+  /* ── 📅 12/31 09:00 연세 레하 재활운동센터 · 이대형 선생님 (v37, 12/30→12/31 변경) ── */
+  var rehab = app.store().sched.events.filter(function (e) { return e.id === 'fix-rehab-20261231'; })[0];
+  ok(!!rehab && rehab.date === '2026-12-31' && rehab.time === '09:00' && rehab.type === 'me' && !rehab.done,
+     '12/31 09:00 재활운동센터 일정이 개인 일정으로 들어 있음', rehab && [rehab.date, rehab.time, rehab.type]);
+  ok(rehab && rehab.title.indexOf('연세 레하 재활운동센터') === 0 && rehab.title.indexOf('이대형 선생님') > 0,
+     '제목 = 연세 레하 재활운동센터 · 이대형 선생님', rehab && rehab.title);
+  ok(rehab && rehab.note.indexOf('재활상담') >= 0 && rehab.note.indexOf('운동체험') >= 0,
+     '메모에 어떤 예약인지(재활상담 & 운동체험) 남음', rehab && rehab.note);
   ok(rehab && rehab.note.indexOf('1432011544') >= 0 && rehab.note.indexOf('연락') >= 0,
      '메모에 예약번호 1432011544와 미리 연락 안내', rehab && rehab.note);
   ok(rehab && rehab.remind === 'prev21', '알림은 전날 21:00', rehab && rehab.remind);
-  ok(app.store().seeded.indexOf('fix-rehab-20261230') >= 0, '한 번만 담기도록 seeded에 기록', app.store().seeded);
-  ok(app.eventsOn('2026-12-30').some(function (e) { return e.id === 'fix-rehab-20261230'; }), '12/30 일정 목록에 나옴');
-  ok((app.dueReminders(new Date(2026, 11, 29, 21, 5)) || []).some(function (r) { return r.e.id === 'fix-rehab-20261230'; }),
-     '12/29 21:00에 재활운동센터 알림이 울릴 시간으로 잡힘');
+  ok(app.store().seeded.indexOf('fix-rehab-20261231') >= 0, '한 번만 담기도록 seeded에 기록', app.store().seeded);
+  ok(app.store().sched.events.filter(function (e) { return e.id === 'fix-rehab-20261230'; }).length === 0,
+     '옛 12/30 예약(fix-rehab-20261230)은 스케줄표에 남지 않음', app.store().sched.events.map(function (e) { return e.id; }));
+  ok(app.eventsOn('2026-12-31').some(function (e) { return e.id === 'fix-rehab-20261231'; }), '12/31 일정 목록에 나옴');
+  ok(app.eventsOn('2026-12-30').filter(function (e) { return e.short === '재활센터'; }).length === 0, '12/30에는 재활센터 일정이 없음');
+  ok((app.dueReminders(new Date(2026, 11, 30, 21, 5)) || []).some(function (r) { return r.e.id === 'fix-rehab-20261231'; }),
+     '12/30 21:00에 재활운동센터 알림이 울릴 시간으로 잡힘');
+
+  /* 옛 12/30 예약이 저장된 폰 → 그 자리에서 12/31로 옮겨짐 (완료 표시는 유지) */
+  var oldStore = {
+    sched: { events: [{
+      id: 'fix-rehab-20261230', date: '2026-12-30', time: '09:00', type: 'me', shift: '',
+      title: '연세 레하 재활운동센터 · 재활상담 & 운동체험', short: '재활센터',
+      note: '예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21', done: true
+    }] },
+    seeded: ['fix-rehab-20261230']
+  };
+  ok(app.migrateFixedEvents(oldStore) === true, '저장소에 옛 12/30 예약이 있으면 옮길 것이 있다고 알려 줌');
+  var movedEv = oldStore.sched.events[0];
+  ok(oldStore.sched.events.length === 1 && movedEv.id === 'fix-rehab-20261231' && movedEv.date === '2026-12-31' &&
+     movedEv.time === '09:00' && movedEv.title.indexOf('이대형 선생님') > 0,
+     '옛 예약이 12/31 09:00 · 이대형 선생님으로 옮겨짐 (중복 생기지 않음)', [oldStore.sched.events.length, movedEv.date, movedEv.title]);
+  ok(movedEv.done === true, '진아님이 체크해 둔 완료 표시는 그대로 둠', movedEv.done);
+  ok(oldStore.seeded.indexOf('fix-rehab-20261230') < 0 && oldStore.seeded.indexOf('fix-rehab-20261231') >= 0,
+     'seeded도 새 id로 갈아 탐', oldStore.seeded);
+  app.seedFixedEvents(oldStore);
+  ok(oldStore.sched.events.length === 1, '옮긴 뒤 다시 담아도 한 건', oldStore.sched.events.length);
+
+  /* 옛 예약을 지워 둔 폰 → 새 12/31 일정이 한 번 담김 */
+  var cutStore = { sched: { events: [] }, seeded: ['fix-rehab-20261230'] };
+  app.migrateFixedEvents(cutStore);
+  app.seedFixedEvents(cutStore);
+  ok(cutStore.sched.events.length === 1 && cutStore.sched.events[0].date === '2026-12-31'
+     && cutStore.sched.events[0].id === 'fix-rehab-20261231',
+     '옛 예약을 지워 둔 폰에는 12/31 일정이 한 번 담김', cutStore.sched.events.map(function (e) { return [e.id, e.date]; }));
+
   app.state.schedFilter = 'all';
-  app.state.selDate = '2026-12-30'; app.state.scY = 2026; app.state.scM = 12;
+  app.state.selDate = '2026-12-31'; app.state.scY = 2026; app.state.scM = 12;
   app.rerender();
   var decR = html('#sec-schedule'), decRT = text(decR);
-  ok(decR.indexOf('data-iso="2026-12-30"') >= 0 && decR.indexOf('재활센터') >= 0, '12월 달력 12/30 칸에 재활센터 표시');
-  ok(decRT.indexOf('연세 레하 재활운동센터 · 재활상담') >= 0 && decRT.indexOf('운동체험') >= 0 &&
-     decRT.indexOf('예약번호 1432011544') >= 0 && decRT.indexOf('09:00') >= 0,
-     '12/30을 고르면 제목·예약번호·시간이 그대로 보임');
+  ok(decR.indexOf('data-iso="2026-12-31"') >= 0 && decR.indexOf('재활센터') >= 0, '12월 달력 12/31 칸에 재활센터 표시');
+  ok(decRT.indexOf('연세 레하 재활운동센터 · 이대형 선생님') >= 0 &&
+     decRT.indexOf('운동체험') >= 0 && decRT.indexOf('예약번호 1432011544') >= 0 && decRT.indexOf('09:00') >= 0,
+     '12/31을 고르면 제목·담당·예약번호·시간이 그대로 보임');
   var upHtml = decR, upIdx = upHtml.indexOf('앞으로 30일');
-  ok(upIdx >= 0 && text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터 · 재활상담') >= 0,
-     '앞으로 30일 목록에도 12/30 재활운동센터가 보임');
+  ok(upIdx >= 0 && text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터 · 이대형 선생님') >= 0,
+     '앞으로 30일 목록에도 12/31 재활운동센터가 보임');
   ok(app.buildICS().indexOf('SUMMARY:연세 레하 재활운동센터') >= 0 && app.buildICS().indexOf('1432011544') >= 0,
      '.ics에 재활운동센터 일정(제목·예약번호) 포함');
   var decLabels = (decR.match(/<span class="evt">[^<]*<\/span>/g) || []).filter(function (s) { return s.indexOf('재활센터') >= 0; });

@@ -16,11 +16,14 @@
      load()에서 seeded 기록을 보며 한 번만 넣습니다. 진아님이 지우면 다시 넣지 않습니다. */
   var FIXED_ME = [
     {
-      id: 'fix-rehab-20261230', date: '2026-12-30', time: '09:00',
-      title: '연세 레하 재활운동센터 · 재활상담 & 운동체험', short: '재활센터',
-      note: '예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21'
+      id: 'fix-rehab-20261231', date: '2026-12-31', time: '09:00',
+      title: '연세 레하 재활운동센터 · 이대형 선생님', short: '재활센터',
+      note: '재활상담 & 운동체험 · 예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21'
     }
   ];
+  /* 12/30 09:00이던 재활센터 예약이 12/31(목) 09:00 이대형 선생님으로 바뀌었습니다.
+     이미 폰에 담겨 있던 예약은 지우고 새로 넣지 않고 그 자리에서 옮깁니다. */
+  var FIXED_MOVED = { 'fix-rehab-20261230': 'fix-rehab-20261231' };
   function classOn(iso) { return !!classIso[iso]; }
   function classEvent(iso) {
     return {
@@ -117,8 +120,9 @@
       }
     }
     /* 지원한 공고의 발표 일정과 고정 개인 일정은 처음 한 번만 스케줄표에 넣습니다 (지우면 다시 넣지 않음) */
+    var movedFixed = migrateFixedEvents(base);
     var seededSteps = seedJobSteps(base), seededFixed = seedFixedEvents(base);
-    if (seededSteps || seededFixed) { try { localStorage.setItem(KEY, JSON.stringify(base)); } catch (e) { } }
+    if (movedFixed || seededSteps || seededFixed) { try { localStorage.setItem(KEY, JSON.stringify(base)); } catch (e) { } }
     return base;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
@@ -1709,6 +1713,28 @@
     });
     return changed;
   }
+  /* ── 옮겨 간 고정 일정 (12/30 → 12/31 재활센터) ──
+     저장소에 옛 날짜로 담아 둔 예약은 지우고 새로 담는 대신, 그 자리에서 날짜·시간·제목·메모만
+     옮깁니다. 진아님이 체크해 둔 완료 표시나 직접 고친 부분은 그대로 둡니다. */
+  function migrateFixedEvents(base) {
+    if (!base.sched || !Array.isArray(base.sched.events)) return false;
+    base.seeded = Array.isArray(base.seeded) ? base.seeded : [];
+    var changed = false;
+    FIXED_ME.forEach(function (x) {
+      Object.keys(FIXED_MOVED).forEach(function (oldId) {
+        if (FIXED_MOVED[oldId] !== x.id) return;
+        var si = base.seeded.indexOf(oldId);
+        if (si >= 0) { base.seeded.splice(si, 1); changed = true; }
+        var hit = base.sched.events.filter(function (e) { return e.id === oldId; })[0];
+        if (!hit) return;            /* 지워 둔 일정은 새 일정으로 다시 담기게 둡니다 */
+        hit.id = x.id; hit.date = x.date; hit.time = x.time;
+        hit.title = x.title; hit.short = x.short; hit.note = x.note; hit.remind = x.remind;
+        base.seeded.push(x.id);
+        changed = true;
+      });
+    });
+    return changed;
+  }
   function seedFixedEvents(base) {
     if (!base.sched || !Array.isArray(base.sched.events)) return false;
     base.seeded = Array.isArray(base.seeded) ? base.seeded : [];
@@ -2368,7 +2394,7 @@
     tabs: TABS, normTab: normTab, showTab: showTab, paintCounsel: paintCounsel, counselInner: counselInner,
     paintHumor: paintHumor, humorInner: humorInner, saveMuscleCopy: saveMuscleCopy,
     buildICS: buildICS, dueReminders: dueReminders, husbandOn: husbandOn, eventsOn: eventsOn,
-    fixedMe: FIXED_ME, seedFixedEvents: seedFixedEvents,
+    fixedMe: FIXED_ME, seedFixedEvents: seedFixedEvents, migrateFixedEvents: migrateFixedEvents,
     pickFood: pickFood, mealFitNow: mealFitNow, mealSum: mealSum, mealsOf: mealsOf,
     renderStudy: renderStudy, jobAdd: jobAdd, ddayOf: ddayOf,
     rerender: function () {

@@ -120,7 +120,13 @@
   ok(dTxt.indexOf('사실 1줄') > iQ && dTxt.indexOf('사실 1줄') < iMuscle, '② 자기객관화 질문 바로 뒤에 사실/마음 기록');
   ok(dRaw.indexOf('id="poppi-counsel"') > iRaw(dRaw, 'id="obj-feel"') && dRaw.indexOf('id="poppi-counsel"') < iRaw(dRaw, 'id="muscle-copy"'),
      '② 사실/마음 아래에 뽀삐의 마음 상담, 그 뒤에 ③ 마음 근육');
-  ok(dTxt.indexOf('일희일비') > iMuscle && dTxt.indexOf('일희일비') < iPause, '③ 마음 근육 뒤에 세 줄(일희일비·유혹·인정욕구) 짧은 카드');
+  /* 오늘의 위인 명언 태그가 '일희일비'인 날에는 본문 첫 '일희일비'가 명언 카드에 먼저 나오므로,
+     짧은 카드(.shorts) 자체가 마음 근육의 따라 쓰기 뒤 · 10분 멈춤 앞에 있는지로 확인한다 */
+  var iShorts = dRaw.indexOf('class="shorts"'), iPauseRaw = dRaw.indexOf('<h4>⏸ 10분 멈춤</h4>');
+  var shortsHtml = (iShorts >= 0 && iPauseRaw > iShorts) ? dRaw.slice(iShorts, iPauseRaw) : '';
+  ok(iShorts > dRaw.indexOf('id="muscle-copy"') && shortsHtml.indexOf('<b>일희일비</b>') >= 0 &&
+     shortsHtml.indexOf('<b>유혹</b>') >= 0 && shortsHtml.indexOf('<b>인정욕구</b>') >= 0,
+     '③ 마음 근육 뒤에 세 줄(일희일비·유혹·인정욕구) 짧은 카드', [iShorts, iPauseRaw]);
 
   /* ── 오늘의 마음 근육: 위인명언 따라 쓰기 빈칸 ── */
   ok(dRaw.indexOf('id="muscle-copy"') > iRaw(dRaw, '오늘의 실천') && dRaw.indexOf('id="muscle-copy"') < iRaw(dRaw, '10분 멈춤'),

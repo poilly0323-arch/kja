@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "37"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "38"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "36") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "36") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "37" and not stale, "캐시 버전 v37 · 남은 v36 표기 없음", stale)
+             if ("?v=" + "37") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "37") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "38" and not stale, "캐시 버전 v38 · 남은 v37 표기 없음", stale)
 
     print("\n── 📅 12/31 재활운동센터 일정 (v37, 12/30→12/31 변경) ──")
     fixed_at = appjs.find("var FIXED_ME")

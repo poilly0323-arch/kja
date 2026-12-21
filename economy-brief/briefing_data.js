@@ -443,8 +443,8 @@ window.BRIEFING_DATA = {
      "url": "https://www.ndtvprofit.com/markets/oil-prices-today-brent-hovers-near-90-as-iranian-tanker-attacks-keep-supply-fears-alive-commodity-prices-oil-supply-iran-middle-east-conflict-12491966"
     },
     {
-     "label": "The Business Times 「Oil extends advance as Iran steps up tanker attacks in Mideast」",
-     "url": "https://www.businesstimes.com.sg/companies-markets/energy-commodities/oil-extends-advance-iran-steps-up-tanker-attacks-mideast"
+     "label": "파이낸셜포스트(인베스팅) 「[국제유가] 브렌트 90달러 돌파…지정학 위기 vs 공급과잉 우려 줄다리기」",
+     "url": "https://kr.investing.com/news/stock-market-news/article-2215125"
     }
    ]
   },
@@ -907,8 +907,8 @@ window.BRIEFING_DATA = {
      "url": "https://metalticker.kr/"
     },
     {
-     "label": "The Business Times 「Oil extends advance as Iran steps up tanker attacks in Mideast」",
-     "url": "https://www.businesstimes.com.sg/companies-markets/energy-commodities/oil-extends-advance-iran-steps-up-tanker-attacks-mideast"
+     "label": "파이낸셜포스트(인베스팅) 「[국제유가] 브렌트 90달러 돌파…지정학 위기 vs 공급과잉 우려 줄다리기」",
+     "url": "https://kr.investing.com/news/stock-market-news/article-2215125"
     }
    ]
   },

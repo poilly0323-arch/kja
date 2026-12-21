@@ -104,6 +104,11 @@ body {
 .menu-b.on b { color: var(--navy); }
 .menu-b.on span { color: var(--mint-2); font-weight: 700; }
 
+/* 메뉴가 4개일 때(390px 폰에서도 한 줄에 들어가게 살짝 줄임) */
+.menu[data-cols="4"] .menu-b { padding: 10px 2px; }
+.menu[data-cols="4"] .menu-b b { font-size: .8rem; letter-spacing: -.045em; }
+.menu[data-cols="4"] .menu-b span { font-size: .6rem; letter-spacing: -.02em; }
+
 /* 문항 화면의 작은 메뉴 */
 .menu.slim {
   position: static;
@@ -131,6 +136,8 @@ body {
   box-shadow: none;
 }
 .menu.slim .menu-b.on b { color: var(--mint-2); }
+.menu.slim[data-cols="4"] .menu-b { padding: 8px 3px; gap: 4px; }
+.menu.slim[data-cols="4"] .menu-b b { font-size: .78rem; letter-spacing: -.045em; }
 
 .hero {
   padding: 14px 4px 22px;
@@ -233,6 +240,54 @@ body {
 }
 .qmeta .chk { font-size: 1.1rem; }
 .qmeta .chk.off { color: #CFC3AC; }
+
+/* ============ 요약 가이드 카드 (AI·인성 · 본면접 일정) ============ */
+.guide {
+  background: linear-gradient(180deg, #FFFDF9 0%, #FBF4E7 100%);
+  padding: 18px 16px;
+}
+.guide-title { font-size: .98rem; margin-bottom: 4px; }
+.guide-sec { padding: 12px 0 4px; border-top: 1px dashed var(--line); }
+.guide-title + .guide-sec { border-top: 0; padding-top: 8px; }
+.guide-sec h4 {
+  margin: 0 0 8px;
+  font-size: .88rem;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--navy);
+}
+.guide-rows { margin: 0; display: grid; gap: 7px; }
+.guide-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: .87rem;
+  line-height: 1.55;
+}
+.guide-row dt {
+  flex: none;
+  min-width: 64px;
+  padding-top: 2px;
+  font-size: .76rem;
+  font-weight: 800;
+  color: var(--mint-2);
+  letter-spacing: -.01em;
+}
+.guide-row dd { margin: 0; min-width: 0; color: var(--ink-2); }
+.guide-text {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.guide-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: .88rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.guide-list li + li { margin-top: 3px; }
 
 .howto {
   margin-top: 28px;

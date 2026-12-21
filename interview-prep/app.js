@@ -1,8 +1,9 @@
 /* app.js — 면접 암기 노트 (김진아님)
-   화면: 홈(세트 메뉴 + 문항 목록) → 문항별 4단계 (읽기 · 빈칸① · 빈칸② · 실전)
-   세트는 「치매안심센터」(15문항) · 「인력개발원」(10문항) · 「광역치매센터」(10문항) 세 가지이고,
+   화면: 홈(세트 메뉴 + 요약 가이드 + 문항 목록) → 문항별 4단계 (읽기 · 빈칸① · 빈칸② · 실전)
+   세트는 「치매안심센터」(15문항) · 「인력개발원」(10문항) · 「광역치매센터」(10문항) · 「🤖 AI·인성」(8문항) 네 가지이고,
    모든 상태는 예전 그대로 localStorage(kja_interview_prep_v1) 한 곳에 저장됩니다.
-   (세트마다 문항 id가 달라 숙달도·고친 문구가 서로 섞이지 않습니다.) */
+   (세트마다 문항 id가 달라 숙달도·고친 문구가 서로 섞이지 않습니다.)
+   세트에 guide 가 있으면 홈 위쪽에 요약 가이드 카드(일정·팁)를 그립니다. */
 (function () {
   'use strict';
 
@@ -227,8 +228,9 @@
   /* ---------- 화면 조각 ---------- */
   function menuHTML(slim) {
     /* 세트 수만큼 한 줄에 균등 배치 — 390px 에서도 3단이 넘치지 않게 --cols 로 알려 줍니다. */
+    var cols = Math.max(1, Math.min(4, SETS.length));
     var h = '<nav class="menu' + (slim ? ' slim' : '') + '" role="tablist" aria-label="면접 노트 고르기"' +
-      ' style="--cols:' + Math.max(1, Math.min(4, SETS.length)) + '">';
+      ' data-cols="' + cols + '" style="--cols:' + cols + '">';
     for (var n = 0; n < SETS.length; n++) {
       var st = SETS[n];
       var on = (n === S.set);
@@ -283,6 +285,36 @@
 
   function flowLine(i) {
     return QS[i].skeleton.map(function (x) { return x.k; }).join(' → ');
+  }
+
+  /* 세트별 상단 요약 가이드 카드 (data.js 의 set.guide) */
+  function guideHTML() {
+    var g = curSet().guide;
+    if (!g) return '';
+    var h = '<section class="card guide">';
+    if (g.title) h += '<h3 class="card-h guide-title">' + esc(g.title) + '</h3>';
+    var secs = g.sections || [];
+    for (var n = 0; n < secs.length; n++) {
+      var s = secs[n];
+      h += '<div class="guide-sec">';
+      if (s.h) h += '<h4>' + esc(s.h) + '</h4>';
+      if (s.rows && s.rows.length) {
+        h += '<dl class="guide-rows">';
+        for (var r = 0; r < s.rows.length; r++) {
+          h += '<div class="guide-row"><dt>' + esc(s.rows[r].k) + '</dt><dd>' + esc(s.rows[r].v) + '</dd></div>';
+        }
+        h += '</dl>';
+      }
+      if (s.text) h += '<p class="guide-text">' + esc(s.text) + '</p>';
+      if (s.list && s.list.length) {
+        h += '<ul class="guide-list">';
+        for (var l = 0; l < s.list.length; l++) h += '<li>' + esc(s.list[l]) + '</li>';
+        h += '</ul>';
+      }
+      h += '</div>';
+    }
+    h += '</section>';
+    return h;
   }
 
   function readHTML(i) {
@@ -468,6 +500,8 @@
     h += '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div>' +
       '<span class="prog-txt">외운 질문 <b>' + done + '</b> / ' + QS.length + '</span></div>';
     h += '</section>';
+
+    h += guideHTML();
 
     h += '<ol class="qlist">';
     for (var n = 0; n < QS.length; n++) {

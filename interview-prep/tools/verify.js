@@ -1,6 +1,6 @@
 /* tools/verify.js — 면접 암기 노트 자체 점검 (quickjs)
    data.js, app.js 를 먼저 읽은 뒤 이 파일을 실행하면 globalThis.__report 가 채워집니다.
-   v11 — 「치매안심센터」·「인력개발원」·「광역치매센터」 세 메뉴를 모두 점검합니다. */
+   v12 — 「치매안심센터」·「인력개발원」·「광역치매센터」·「🤖 AI·인성」 네 메뉴를 모두 점검합니다. */
 (function () {
   'use strict';
 
@@ -116,9 +116,9 @@
   var QS = IP.DATA.questions;
   eq(QS.length, 15, '기본 세트(치매안심센터) 문항이 15개다');
   ok(G.__html('app').length > 0, '첫 화면이 그려졌다 (app.innerHTML 비어있지 않음)');
-  eq(IP.SETS.length, 3, '세트가 3개다 (치매안심센터 · 인력개발원 · 광역치매센터)');
-  eq(IP.SETS[0].id + '/' + IP.SETS[1].id + '/' + IP.SETS[2].id, 'dementia/jobs/regional',
-    '세트 id: dementia · jobs · regional');
+  eq(IP.SETS.length, 4, '세트가 4개다 (치매안심센터 · 인력개발원 · 광역치매센터 · AI·인성)');
+  eq(IP.SETS[0].id + '/' + IP.SETS[1].id + '/' + IP.SETS[2].id + '/' + IP.SETS[3].id, 'dementia/jobs/regional/ai',
+    '세트 id: dementia · jobs · regional · ai');
 
   /* ---------- 1. 원문 정확성 ---------- */
   sec('1. 사진 원문 · 손글씨 수정 반영');
@@ -315,9 +315,11 @@
   sec('13. 메뉴 — 두 세트 전환');
   IP.goHome();
   var mh = IP.html();
-  eq(count(mh, 'class="menu-b'), 3, '홈 위쪽에 메뉴 버튼 3개 (치매안심센터 · 인력개발원 · 광역치매센터)');
+  eq(count(mh, 'class="menu-b'), 4, '홈 위쪽에 메뉴 버튼 4개 (치매안심센터 · 인력개발원 · 광역치매센터 · AI·인성)');
   ok(mh.indexOf('data-act="menu" data-set="dementia"') !== -1, '치매안심센터 탭이 있다');
   ok(mh.indexOf('data-act="menu" data-set="jobs"') !== -1, '인력개발원 탭이 있다');
+  ok(mh.indexOf('data-act="menu" data-set="ai"') !== -1, 'AI·인성 탭이 있다');
+  ok(mh.indexOf('--cols:4') !== -1, '메뉴가 4단 균등 배치 (--cols:4)');
   ok(count(mh, 'class="menu-b on"') === 1, '선택된 탭은 하나뿐');
   eq(activeMenuSet(mh), 'dementia', '처음에는 치매안심센터 탭이 선택돼 있다');
   eq(IP.state.set, 0, '처음 세트는 치매안심센터(0)');
@@ -336,6 +338,9 @@
   ok(IP.html().indexOf('치매안심센터') !== -1, '다른 메뉴로 돌아갈 탭도 그대로 보인다');
 
   sec('14. 인력개발원 10문항');
+  ok(jh.indexOf('2027.1.13.(수) 16:30') !== -1, '인력개발원 홈에 최신 대면 면접 일시(2027.1.13. 16:30) 안내');
+  ok(jh.indexOf('서울지역본부') !== -1 && jh.indexOf('중구 세종대로 17 그레이츠숭례 19층') !== -1, '인력개발원 홈에 서울지역본부 장소 안내');
+  ok(jh.indexOf('class="card guide"') !== -1, '인력개발원 홈에 일정 가이드 카드');
   var JQ = IP.questions();
   for (var jn = 0; jn < JQ.length; jn++) {
     ok(!!JQ[jn].id && !!JQ[jn].title && !!JQ[jn].question, 'J' + (jn + 1) + ' 제목·질문 있음 (' + JQ[jn].title + ')');
@@ -445,11 +450,11 @@
   IP.doAct('menu', { set: 'dementia' });
   IP.goHome();
   var mh3 = IP.html();
-  eq(count(mh3, 'class="menu-b'), 3, '메뉴 버튼이 3개다');
+  eq(count(mh3, 'class="menu-b'), 4, '메뉴 버튼이 4개다');
   ok(mh3.indexOf('data-act="menu" data-set="regional"') !== -1, '광역치매센터 탭이 있다');
-  ok(mh3.indexOf('--cols:3') !== -1, '메뉴가 3단 균등 배치 (--cols:3)');
+  ok(mh3.indexOf('--cols:4') !== -1, '메뉴가 4단 균등 배치 (--cols:4)');
   ok(mh3.indexOf('치매안심센터') !== -1 && mh3.indexOf('인력개발원') !== -1 &&
-    mh3.indexOf('광역치매센터') !== -1, '세 탭 이름이 모두 보인다');
+    mh3.indexOf('광역치매센터') !== -1 && mh3.indexOf('AI·인성') !== -1, '네 탭 이름이 모두 보인다');
   eq(activeMenuSet(mh3), 'dementia', '돌아오면 치매안심센터 탭이 선택돼 있다');
 
   IP.doAct('menu', { set: 'regional' });
@@ -505,7 +510,7 @@
   ok(gread.indexOf(esc(IP.parasOf(0)[0])) !== -1, '읽기 화면에 답변 문단');
   ok(gread.indexOf('1 / 10') !== -1, '문항 번호 1 / 10');
   ok(gread.indexOf('class="menu slim"') !== -1, '문항 화면에도 세트 전환 줄이 있다');
-  ok(count(gread, 'class="menu-b') === 3, '문항 화면 메뉴도 3개');
+  ok(count(gread, 'class="menu-b') === 4, '문항 화면 메뉴도 4개');
 
   IP.setStep(2);
   var gbl = IP.html();
@@ -577,8 +582,122 @@
   G.localStorage.setItem(IP.DATA.storageKey, JSON.stringify({ v: 1, edits: {}, mastered: {}, best: {}, lastQi: 0 }));
   IP.load();
 
+  /* ================= 인력개발원 AI·인성 (네 번째 세트) ================= */
+  sec('22. AI·인성 탭 — 가이드 카드 · 4단 메뉴');
+  IP.doAct('menu', { set: 'ai' });
+  eq(IP.state.set, 3, '탭을 누르면 AI·인성으로 바뀐다');
+  eq(IP.store.set, 'ai', '마지막으로 본 세트가 저장된다');
+  eq(IP.questions().length, 8, 'AI·인성 문항은 8개');
+  var ah = IP.html();
+  eq(count(ah, 'class="qcard-btn"'), 8, 'AI·인성 홈에 문항 카드 8개');
+  ok(ah.indexOf('한국노인인력개발원 · 온라인 인성검사 &amp; AI면접') !== -1, '홈 위쪽에 AI·인성 이름');
+  ok(ah.indexOf('외운 질문 <b>0</b> / 8') !== -1, 'AI·인성 진행도는 따로 0 / 8');
+  eq(activeMenuSet(ah), 'ai', 'AI·인성 탭이 선택 표시된다');
+  eq(count(ah, 'class="menu-b on"'), 1, '선택된 탭은 하나뿐 (AI·인성)');
+  eq(count(ah, 'class="menu-b'), 4, '홈 메뉴 버튼 4개');
+  ok(ah.indexOf('--cols:4') !== -1, '메뉴가 4단 균등 배치 (--cols:4)');
+  ok(ah.indexOf('data-cols="4"') !== -1, '4단 메뉴 표시(data-cols)');
+  ok(ah.indexOf('class="card guide"') !== -1, '상단 요약 가이드 카드가 있다');
+  ok(ah.indexOf('2027.1.4.(월) 16:00 이후') !== -1, '가이드 · 링크 발송 일정');
+  ok(ah.indexOf('2027.1.5.(화) ~ 1.6.(수) 14:00') !== -1, '가이드 · 응시 기간');
+  ok(ah.indexOf('미응시 시 자동 불합격') !== -1, '가이드 · 미응시 자동 불합격');
+  ok(ah.indexOf('서울 면접 참고자료 성격') !== -1, '가이드 · 서울 면접 참고자료 성격');
+  ok(ah.indexOf('2027.1.13.(수) 16:30') !== -1, '가이드 · 대면 면접 일시');
+  ok(ah.indexOf('중구 세종대로 17 그레이츠숭례 19층') !== -1, '가이드 · 서울지역본부 주소');
+  ok(ah.indexOf('인성검사 팁') !== -1 && ah.indexOf('일관성 있게') !== -1, '가이드 · 인성검사 팁');
+  ok(ah.indexOf('AI면접 팁') !== -1, '가이드 · AI면접 팁');
+  ok(ah.indexOf('조용한 방') !== -1 && ah.indexOf('눈높이') !== -1, '가이드 · 조용한 방 · 카메라 눈높이');
+  ok(ah.indexOf('생각 30초') !== -1 && ah.indexOf('40~60초') !== -1, '가이드 · 생각 30초 → 답변 40~60초');
+  ok(ah.indexOf('밝은 표정') !== -1 && ah.indexOf('또박또박') !== -1, '가이드 · 밝은 표정 · 또박또박');
+  ok(ah.indexOf('블라인드 금지어') !== -1 && ah.indexOf('출신지역') !== -1, '가이드 · 블라인드 금지어');
+  ok(ah.indexOf('잡다(JOBDA)') !== -1, '가이드 · 잡다 무료 연습');
+
+  sec('23. AI·인성 8문항 — 40초 분량 · 겸손 톤 · 블라인드');
+  var AQ = IP.questions();
+  var BANNED = ['팀장', '총괄', '학교', '대학', '학부', '대학원', '나이', '가족', '출신', '춘천', '강원', '남편', '아들', '딸', '김진아'];
+  for (var an = 0; an < AQ.length; an++) {
+    eq(AQ[an].id, 'a' + (an + 1), 'A' + (an + 1) + ' id 는 a' + (an + 1));
+    ok(!!AQ[an].title && !!AQ[an].question, 'A' + (an + 1) + ' 제목·질문 있음 (' + AQ[an].title + ')');
+    eq(AQ[an].targetSec, 40, 'A' + (an + 1) + ' 목표 시간 40초');
+    var atext = IP.textOf(an);
+    var alen = atext.replace(/\n/g, '').length;
+    ok(alen >= 180 && alen <= 230, 'A' + (an + 1) + ' 답변 길이 ' + alen + '자 (180~230자)');
+    var bhits = [];
+    for (var bn = 0; bn < BANNED.length; bn++) { if (atext.indexOf(BANNED[bn]) !== -1) bhits.push(BANNED[bn]); }
+    eq(bhits.join(','), '', 'A' + (an + 1) + ' 팀장·총괄·블라인드 금지 표현 없음');
+    var ask = AQ[an].skeleton;
+    ok(ask.length >= 3 && ask.length <= 4, 'A' + (an + 1) + ' 뼈대 ' + ask.length + '단계 (3~4)');
+    var askok = true;
+    for (var aj = 0; aj < ask.length; aj++) { if (!ask[aj].k || !ask[aj].v) askok = false; }
+    ok(askok, 'A' + (an + 1) + ' 뼈대 항목 완비');
+    for (var alv = 1; alv <= 2; alv++) {
+      var ap = IP.renderBlanked(an, alv);
+      ok(ap.total > 0, 'A' + (an + 1) + ' L' + alv + ' 빈칸 ' + ap.total + '개 생성');
+      var abk = byKeyOf(ap), areb = [];
+      for (var app = 0; app < ap.htmls.length; app++) { areb.push(unblank(ap.htmls[app], abk)); }
+      eq(areb.join('\n'), IP.parasOf(an).join('\n'), 'A' + (an + 1) + ' L' + alv + ' 빈칸을 되돌리면 원문과 같다');
+      var amiss = 0;
+      for (var ab = 0; ab < ap.blanks.length; ab++) { if (atext.indexOf(ap.blanks[ab].ans) === -1) amiss++; }
+      eq(amiss, 0, 'A' + (an + 1) + ' L' + alv + ' 빈칸 답이 모두 본문 안에 있다');
+    }
+    var ac1 = 0, ac2 = 0;
+    IP.renderBlanked(an, 1).blanks.forEach(function (b) { ac1 += b.len; });
+    IP.renderBlanked(an, 2).blanks.forEach(function (b) { ac2 += b.len; });
+    ok(ac2 / alen >= 0.45 && ac2 > ac1 * 2,
+      'A' + (an + 1) + ' 반쪽 가리기가 절반 이상 (' + Math.round(ac1 / alen * 100) + '% → ' + Math.round(ac2 / alen * 100) + '%)');
+  }
+
+  sec('24. AI·인성 4단계 화면 · 진행도 분리');
+  IP.openQ(0);
+  var aread = IP.html();
+  eq(IP.state.step, 1, 'AI·인성 문항도 읽기부터 시작');
+  ok(aread.indexOf(esc(IP.parasOf(0)[0])) !== -1, '읽기 화면에 답변 문단');
+  ok(aread.indexOf('1 / 8') !== -1, '문항 번호 1 / 8');
+  ok(aread.indexOf('class="menu slim"') !== -1, '문항 화면에도 세트 전환 줄이 있다');
+  ok(count(aread, 'class="menu-b') === 4, '문항 화면 메뉴도 4개');
+  IP.setStep(2);
+  var abl = IP.html();
+  var aplan1 = IP.renderBlanked(0, 1);
+  eq(count(abl, '<button type="button" class="blank'), aplan1.total, 'AI·인성 빈칸① 칩 모두 그려짐');
+  ok(abl.indexOf('class="blank on"') === -1, 'AI·인성도 처음엔 모두 가려짐');
+  var ak0 = aplan1.blanks[0].key;
+  IP.toggleBlank(ak0);
+  ok(IP.html().indexOf(esc(aplan1.blanks[0].ans)) !== -1, '빈칸이 눌러서 열린다 (' + aplan1.blanks[0].ans + ')');
+  ok(IP.html().indexOf('class="blank on"') !== -1, '열린 칩 표시');
+  IP.toggleBlank(ak0);
+  IP.doAct('revealAll');
+  eq(IP.revealedCount(0, 1).open, aplan1.total, '전체 보기');
+  IP.doAct('hideAll');
+  eq(IP.revealedCount(0, 1).open, 0, '전체 가리기');
+  IP.setStep(3);
+  var ab2 = IP.html();
+  eq(count(ab2, '<button type="button" class="blank'), IP.renderBlanked(0, 2).total, '반쪽 가리기 칩 개수 일치');
+  ok(ab2.indexOf('문장 절반이 가려져 있어요') !== -1, '반쪽 안내 문구');
+  IP.setStep(4);
+  var asp = IP.html();
+  ok(asp.indexOf(esc(AQ[0].question)) !== -1, '실전 화면에 질문');
+  ok(asp.indexOf('목표 0:40') !== -1, '목표 시간 표시 (0:40)');
+  ok(asp.indexOf('외웠어요') !== -1, '숙달 체크 버튼');
+  ok(asp.indexOf(esc(IP.parasOf(0)[0]).slice(0, 20)) === -1, '실전 화면에는 답변 전문이 노출되지 않는다');
+  IP.doAct('timerToggle');
+  G.__tick(38);
+  IP.doAct('timerToggle');
+  eq(IP.store.best.a1, 38, 'AI·인성 타이머 기록 저장');
+  IP.doAct('timerReset');
+  IP.doAct('mastered');
+  ok(IP.isMastered(0) === true, 'AI·인성 A1 외웠어요');
+  IP.goHome();
+  ok(IP.html().indexOf('외운 질문 <b>1</b> / 8') !== -1, 'AI·인성 홈 진행 1 / 8');
+  ok(IP.html().indexOf('8문항 · 외운 1') !== -1, '메뉴 탭에 AI·인성 외운 수 표시');
+  IP.doAct('menu', { set: 'dementia' });
+  ok(IP.html().indexOf('외운 질문 <b>0</b> / 15') !== -1, 'AI·인성 숙달이 치매안심센터로 넘어오지 않는다');
+  IP.doAct('menu', { set: 'ai' });
+  ok(IP.isMastered(0) === true, 'AI·인성 숙달도 그대로 남아 있다');
+  IP.openQ(0); IP.setStep(4); IP.doAct('mastered');
+  ok(IP.isMastered(0) === false, '점검 뒤 숙달 해제');
+
   /* ---------- 19. 오류 ---------- */
-  sec('22. 자바스크립트 오류');
+  sec('25. 자바스크립트 오류');
   eq((G.__errs || []).length, 0, 'JS 오류 0건' + ((G.__errs || []).length ? ' → ' + G.__errs.join(' | ') : ''));
 
   ok(fails === 0, '전체 점검 통과');

@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "41"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "42"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "40") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "40") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "41" and not stale, "캐시 버전 v41 · 남은 v40 표기 없음", stale)
+             if ("?v=" + "41") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "41") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "42" and not stale, "캐시 버전 v42 · 남은 v41 표기 없음", stale)
 
     print("\n── 📅 12/31 재활운동센터 일정 (v37, 12/30→12/31 변경) ──")
     fixed_at = appjs.find("var FIXED_ME")
@@ -269,6 +269,40 @@ def main():
        "load()에서 공고 단계와 고정 일정을 모두 한 번만 넣음")
     ok("if (base.seeded.indexOf(x.id) >= 0) return;" in appjs and "base.seeded.push(x.id);" in appjs,
        "지운 일정은 다시 넣지 않도록 seeded로 한 번만 담기")
+
+    print("\n── 📅 개발원 [제2027-2호] 전형 일정 (v42) ──────────")
+    kordi_specs = [
+        ("fix-kordi-20261221", "2026-12-21", "📌 개발원 서류전형 합격", "short: '서류합격'", "서류전형 합격 완료"),
+        ("fix-kordi-20261222", "2026-12-22", "📌 개발원 증빙서류 등록 완료", "short: '증빙완료'", "마감 12/24(목) 14:00"),
+        ("fix-kordi-20270104", "2027-01-04", "📌 개발원 온라인 인성·AI면접 링크 발송", "short: '링크발송'", "'16:00'"),
+        ("fix-kordi-20270105", "2027-01-05", "📌 개발원 온라인 인성·AI면접 응시 시작", "short: 'AI면접'", "1/5(화)~1/6(수) 14:00"),
+        ("fix-kordi-20270106", "2027-01-06", "📌 개발원 온라인 인성·AI면접 응시 마감", "short: 'AI면접'", "'14:00'"),
+        ("fix-kordi-20270113", "2027-01-13", "📌 개발원 서울 대면 면접", "short: '대면면접'", "그레이츠숭례 19층"),
+        ("fix-kordi-20270122", "2027-01-22", "📌 개발원 최종 합격 발표", "short: '최종발표'", "한국노인인력개발원 [제2027-2호]"),
+        ("fix-kordi-20270128", "2027-01-28", "📌 개발원 임용 예정", "short: '임용예정'", "임용 예정일"),
+    ]
+    for fid, date, title, short, extra in kordi_specs:
+        ok(fid in fixed_block and ("'" + date + "'") in fixed_block and title in fixed_block
+           and short in fixed_block and extra in fixed_block,
+           "FIXED_ME에 개발원 일정 %s (%s · %s)" % (fid, date, title.replace("📌 ", "")))
+    ok("title: '📌 개발원 서울 대면 면접', short: '대면면접'" in fixed_block
+       and "'16:30'" in fixed_block and "세종대로 17" in fixed_block,
+       "서울 대면 면접은 16:30 · 서울지역본부 그레이츠숭례 19층 (중구 세종대로 17)")
+    ok("title: '📌 개발원 서류전형 합격', short: '서류합격'," in fixed_block
+       and "remind: '', done: true" in fixed_block,
+       "이미 끝난 12/21 합격·12/22 증빙 등록은 done: true로 담고 알림 없음")
+    ok("var SUPERSEDED_STEPS = {" in appjs
+       and "'step-kordi-20261221': 'fix-kordi-20261221'" in appjs
+       and "'step-kordi-20261224': 'fix-kordi-20261222'" in appjs
+       and "'step-kordi-20270106': 'fix-kordi-20270106'" in appjs
+       and "'step-kordi-20270111': 'fix-kordi-20270113'" in appjs,
+       "옛 공고 단계(step-kordi-*) → 확정 고정 일정(fix-kordi-*) 대체표가 있음")
+    ok("if (SUPERSEDED_STEPS[id]) return;" in appjs and "if (SUPERSEDED_STEPS[id]) return true;" in appjs,
+       "옛 공고 단계는 새로 담지 않고 확정 일정이 그 자리를 대신함")
+    ok("Object.keys(SUPERSEDED_STEPS).forEach" in appjs and "if (x.done) hit.done = true;" in appjs
+       and "delete hit.step;" in appjs,
+       "저장소에 담겨 있던 옛 단계는 그 자리에서 확정 일정으로 바뀜 (중복 없음)")
+    ok("done: !!x.done" in appjs, "seedFixedEvents가 FIXED_ME의 done을 반영" )
 
     print("\n── 화면 구조 ────────────────────────────────────")
     order = section_order()

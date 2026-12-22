@@ -19,11 +19,63 @@
       id: 'fix-rehab-20261231', date: '2026-12-31', time: '09:00',
       title: '연세 레하 재활운동센터 · 이대형 선생님', short: '재활센터',
       note: '재활상담 & 운동체험 · 예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21'
+    },
+    /* 한국노인인력개발원 [제2027-2호] 춘천 사무보조원 — 12/21 서류 합격 뒤 안내된 전형 일정
+       (12/21 합격·12/22 증빙 등록은 이미 끝나 done: true로 담고, 알림은 걸지 않습니다) */
+    {
+      id: 'fix-kordi-20261221', date: '2026-12-21', time: '',
+      title: '📌 개발원 서류전형 합격', short: '서류합격',
+      note: '한국노인인력개발원 [제2027-2호] 춘천 사무보조원 · 서류전형 합격 완료', remind: '', done: true
+    },
+    {
+      id: 'fix-kordi-20261222', date: '2026-12-22', time: '',
+      title: '📌 개발원 증빙서류 등록 완료', short: '증빙완료',
+      note: '한국노인인력개발원 [제2027-2호] · 마감 12/24(목) 14:00 전에 등록 완료', remind: '', done: true
+    },
+    {
+      id: 'fix-kordi-20270104', date: '2027-01-04', time: '16:00',
+      title: '📌 개발원 온라인 인성·AI면접 링크 발송', short: '링크발송',
+      note: '한국노인인력개발원 [제2027-2호] · 16:00 이후 메일·문자로 링크 발송 · 응시 1/5(화)~1/6(수) 14:00', remind: '0'
+    },
+    {
+      id: 'fix-kordi-20270105', date: '2027-01-05', time: '',
+      title: '📌 개발원 온라인 인성·AI면접 응시 시작', short: 'AI면접',
+      note: '한국노인인력개발원 [제2027-2호] · 1/5(화)~1/6(수) 14:00 응시 · 미응시 시 자동 불합격', remind: 'prev21'
+    },
+    {
+      id: 'fix-kordi-20270106', date: '2027-01-06', time: '14:00',
+      title: '📌 개발원 온라인 인성·AI면접 응시 마감', short: 'AI면접',
+      note: '한국노인인력개발원 [제2027-2호] · 1/5(화)~1/6(수) 응시 · 14:00 마감 · 미응시 시 자동 불합격', remind: 'prev21'
+    },
+    {
+      id: 'fix-kordi-20270113', date: '2027-01-13', time: '16:30',
+      title: '📌 개발원 서울 대면 면접', short: '대면면접',
+      note: '한국노인인력개발원 [제2027-2호] · 서울지역본부 그레이츠숭례 19층 (중구 세종대로 17)', remind: 'prev21'
+    },
+    {
+      id: 'fix-kordi-20270122', date: '2027-01-22', time: '',
+      title: '📌 개발원 최종 합격 발표', short: '최종발표',
+      note: '한국노인인력개발원 [제2027-2호] 춘천 사무보조원', remind: 'prev21'
+    },
+    {
+      id: 'fix-kordi-20270128', date: '2027-01-28', time: '',
+      title: '📌 개발원 임용 예정', short: '임용예정',
+      note: '한국노인인력개발원 [제2027-2호] 춘천 사무보조원 · 임용 예정일', remind: 'prev21'
     }
   ];
   /* 12/30 09:00이던 재활센터 예약이 12/31(목) 09:00 이대형 선생님으로 바뀌었습니다.
      이미 폰에 담겨 있던 예약은 지우고 새로 넣지 않고 그 자리에서 옮깁니다. */
   var FIXED_MOVED = { 'fix-rehab-20261230': 'fix-rehab-20261231' };
+  /* study-jobs.js 공고(kordi)의 '합격 뒤 예정' 단계(step-kordi-*)는 공고문 기준이라
+     12/21 합격 뒤 안내된 확정 일정과 다릅니다. 그래서 확정된 고정 일정(fix-kordi-*)이 그 자리를 대신합니다.
+     이미 폰에 담겨 있던 옛 단계는 migrateFixedEvents()가 그 자리에서 새 고정 일정으로 바꾸고,
+     남은 옛 단계는 seedJobSteps()·jobAddSteps()가 다시 담지 않습니다. */
+  var SUPERSEDED_STEPS = {
+    'step-kordi-20261221': 'fix-kordi-20261221',   /* 서류 합격자 발표 → 서류전형 합격 */
+    'step-kordi-20261224': 'fix-kordi-20261222',   /* 증빙 제출 마감 → 증빙서류 등록 완료 */
+    'step-kordi-20270106': 'fix-kordi-20270106',   /* 온라인 인성검사·AI면접 마감 → 온라인 인성·AI면접 응시 마감 */
+    'step-kordi-20270111': 'fix-kordi-20270113'    /* 서울 본면접 (예정) → 서울 대면 면접 */
+  };
   function classOn(iso) { return !!classIso[iso]; }
   function classEvent(iso) {
     return {
@@ -1704,6 +1756,7 @@
       (j.steps || []).forEach(function (s) {
         if (!s.auto) return;
         var id = stepEventId(j, s);
+        if (SUPERSEDED_STEPS[id]) return;   /* 확정된 고정 일정(fix-kordi-*)으로 대신 담았습니다 */
         if (base.seeded.indexOf(id) >= 0) return;
         base.seeded.push(id);
         changed = true;
@@ -1713,25 +1766,42 @@
     });
     return changed;
   }
-  /* ── 옮겨 간 고정 일정 (12/30 → 12/31 재활센터) ──
+  /* ── 옮겨 간 고정 일정 (12/30 → 12/31 재활센터 · 옛 공고 단계 → 확정된 개발원 일정) ──
      저장소에 옛 날짜로 담아 둔 예약은 지우고 새로 담는 대신, 그 자리에서 날짜·시간·제목·메모만
      옮깁니다. 진아님이 체크해 둔 완료 표시나 직접 고친 부분은 그대로 둡니다. */
   function migrateFixedEvents(base) {
     if (!base.sched || !Array.isArray(base.sched.events)) return false;
     base.seeded = Array.isArray(base.seeded) ? base.seeded : [];
     var changed = false;
+    function hitOf(id) {
+      return base.sched.events.filter(function (e) { return e.id === id; })[0];
+    }
+    function moveTo(hit, x) {
+      hit.id = x.id; hit.date = x.date; hit.time = x.time;
+      hit.title = x.title; hit.short = x.short; hit.note = x.note; hit.remind = x.remind;
+    }
     FIXED_ME.forEach(function (x) {
       Object.keys(FIXED_MOVED).forEach(function (oldId) {
         if (FIXED_MOVED[oldId] !== x.id) return;
         var si = base.seeded.indexOf(oldId);
         if (si >= 0) { base.seeded.splice(si, 1); changed = true; }
-        var hit = base.sched.events.filter(function (e) { return e.id === oldId; })[0];
+        var hit = hitOf(oldId);
         if (!hit) return;            /* 지워 둔 일정은 새 일정으로 다시 담기게 둡니다 */
-        hit.id = x.id; hit.date = x.date; hit.time = x.time;
-        hit.title = x.title; hit.short = x.short; hit.note = x.note; hit.remind = x.remind;
+        moveTo(hit, x);
         base.seeded.push(x.id);
         changed = true;
       });
+    });
+    Object.keys(SUPERSEDED_STEPS).forEach(function (oldId) {
+      var x = FIXED_ME.filter(function (f) { return f.id === SUPERSEDED_STEPS[oldId]; })[0];
+      if (!x) return;
+      var hit = hitOf(oldId);
+      if (!hit) return;              /* 옛 단계를 담아 두지 않았으면 새 고정 일정이 한 번 담깁니다 */
+      moveTo(hit, x);
+      if (x.done) hit.done = true;
+      delete hit.step;
+      if (base.seeded.indexOf(x.id) < 0) base.seeded.push(x.id);
+      changed = true;
     });
     return changed;
   }
@@ -1746,7 +1816,7 @@
       if (base.sched.events.filter(function (e) { return e.id === x.id; }).length) return;
       base.sched.events.push({
         id: x.id, date: x.date, type: 'me', title: x.title, shift: '',
-        time: x.time, note: x.note, short: x.short, remind: x.remind, done: false
+        time: x.time, note: x.note, short: x.short, remind: x.remind, done: !!x.done
       });
     });
     return changed;
@@ -1792,6 +1862,7 @@
   }
   function hasStep(s, j) {
     var id = stepEventId(j, s);
+    if (SUPERSEDED_STEPS[id]) return true;   /* 확정된 고정 일정(fix-kordi-*)으로 스케줄표에 이미 담김 */
     return eventsAll().filter(function (e) { return e.id === id; }).length > 0;
   }
   function jobAddSteps(id) {

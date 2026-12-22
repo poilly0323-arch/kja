@@ -625,7 +625,7 @@
   var openJob = (window.StudyJobs.jobs || []).filter(function (j) { return app.ddayOf(j.deadline) >= 0; })
     .sort(function (a, b) { return app.ddayOf(a.deadline) - app.ddayOf(b.deadline); })[0];
   shim.click('job-add', { 'data-id': openJob.id });
-  var jobEv = app.store().sched.events.filter(function (e) { return String(e.title).indexOf('📌') === 0; })[0];
+  var jobEv = app.store().sched.events.filter(function (e) { return String(e.title).indexOf(openJob.org) >= 0 && String(e.title).indexOf(' 마감') > 0; })[0];
   ok(app.store().sched.events.length === evBefore + 1 && !!jobEv && jobEv.remind === 'prev21',
      '공고를 통합 스케줄표에 마감 일정으로 담음', jobEv && [jobEv.date, jobEv.time, jobEv.remind]);
   shim.click('job-add', { 'data-id': openJob.id });
@@ -642,27 +642,134 @@
      apTxt.indexOf('온라인 인성검사') >= 0 && apTxt.indexOf('서울 본면접') >= 0,
      '12/24 증빙 · 1/6 인성·AI · 1/11~15 본면접까지 한 줄씩', apTxt.slice(0, 200));
   ok(apTxt.indexOf('합격 시') >= 0, '합격 뒤 일정에 "합격 시" 표시');
+  ok(apTxt.indexOf('합격 뒤 일정도 스케줄표에 담기') < 0, '확정 일정이 이미 스케줄표에 담겨 "합격 뒤 일정 담기" 단추는 사라짐');
+  ok((html('#sec-study').match(/스케줄에 담김/g) || []).length === 4, '공고 단계 4개 모두 스케줄에 담김으로 표시', (html('#sec-study').match(/스케줄에 담김/g) || []).length);
   ok(html('#sec-study').indexOf('sj-applied') >= 0 && html('#sec-study').indexOf('sj-applied') < html('#sec-study').indexOf('sj-seg'),
      '지원 현황 카드가 공부/채용/로드맵 단추보다 위에 있음');
 
-  var seed21 = app.store().sched.events.filter(function (e) { return e.date === '2026-12-21'; })[0];
-  ok(!!seed21 && String(seed21.title).indexOf('서류 합격자 발표') >= 0 && seed21.remind === 'prev21',
-     '통합 스케줄표에 12/21 서류 발표가 담김(전날 21시 알림)', seed21 && [seed21.title, seed21.remind]);
-  app.state.selDate = '2026-12-21'; app.state.scY = 2026; app.state.scM = 12;
-  app.rerender();
-  ok(text(html('#sec-schedule')).indexOf('서류 합격자 발표') >= 0, '스케줄에서 12/21을 고르면 발표 일정이 보임');
-  ok(app.buildICS().indexOf('서류 합격자 발표') >= 0, '.ics에도 12/21 발표 포함');
+  /* ── 📅 한국노인인력개발원 [제2027-2호] 확정 전형 일정 (v42) ── */
+  var schedEvs = app.store().sched.events;
+  function evx(id) { return schedEvs.filter(function (e) { return e.id === id; })[0]; }
+  var k21 = evx('fix-kordi-20261221');
+  ok(!!k21 && k21.date === '2026-12-21' && k21.type === 'me' && k21.done === true &&
+     k21.title === '📌 개발원 서류전형 합격' && k21.short === '서류합격' && k21.remind === '',
+     '12/21 개발원 서류전형 합격이 완료 표시로 담김', k21 && [k21.date, k21.title, k21.done, k21.remind]);
+  ok(schedEvs.filter(function (e) { return e.date === '2026-12-21'; }).length === 1 &&
+     !schedEvs.some(function (e) { return e.id === 'step-kordi-20261221'; }),
+     '12/21에 옛 공고 단계(step-kordi-20261221)는 남지 않고 한 건만', schedEvs.filter(function (e) { return e.date === '2026-12-21'; }).map(function (e) { return e.id; }));
+  ok(app.store().seeded.indexOf('fix-kordi-20261221') >= 0 && app.store().seeded.indexOf('step-kordi-20261221') < 0,
+     'seeded에는 새 고정 일정 id만 기록', app.store().seeded);
+  var k22 = evx('fix-kordi-20261222');
+  ok(!!k22 && k22.date === '2026-12-22' && k22.done === true && k22.title === '📌 개발원 증빙서류 등록 완료' &&
+     k22.note.indexOf('12/24(목) 14:00') >= 0, '12/22 증빙서류 등록 완료(마감 12/24 14:00)를 완료로 담음', k22 && [k22.date, k22.title, k22.note]);
+  var k04 = evx('fix-kordi-20270104'), k05 = evx('fix-kordi-20270105'), k06 = evx('fix-kordi-20270106');
+  var k13 = evx('fix-kordi-20270113'), k22b = evx('fix-kordi-20270122'), k28 = evx('fix-kordi-20270128');
+  ok(!!k04 && k04.date === '2027-01-04' && k04.time === '16:00' && k04.remind === '0' &&
+     k04.title.indexOf('링크 발송') >= 0 && k04.note.indexOf('16:00 이후') >= 0 && k04.short === '링크발송',
+     '1/4 16:00 온라인 인성·AI면접 링크 발송 (정시 알림)', k04 && [k04.date, k04.time, k04.remind]);
+  ok(!!k05 && k05.date === '2027-01-05' && k05.title.indexOf('응시 시작') >= 0 && k05.remind === 'prev21' && k05.short === 'AI면접',
+     '1/5 온라인 인성·AI면접 응시 시작', k05 && [k05.date, k05.title]);
+  ok(!!k06 && k06.date === '2027-01-06' && k06.time === '14:00' && k06.title.indexOf('응시 마감') >= 0 &&
+     k06.note.indexOf('1/5(화)~1/6(수)') >= 0 && k06.note.indexOf('자동 불합격') >= 0,
+     '1/6 14:00 온라인 인성·AI면접 응시 마감', k06 && [k06.date, k06.time, k06.note]);
+  ok(!!k13 && k13.date === '2027-01-13' && k13.time === '16:30' && k13.title.indexOf('서울 대면 면접') >= 0 &&
+     k13.note.indexOf('그레이츠숭례 19층') >= 0 && k13.note.indexOf('세종대로 17') >= 0 && k13.short === '대면면접',
+     '1/13 16:30 서울 대면 면접 · 그레이츠숭례 19층', k13 && [k13.date, k13.time, k13.note]);
+  ok(!!k22b && k22b.date === '2027-01-22' && k22b.title.indexOf('최종 합격 발표') >= 0 && k22b.short === '최종발표', '1/22 최종 합격 발표', k22b && [k22b.date, k22b.title]);
+  ok(!!k28 && k28.date === '2027-01-28' && k28.title.indexOf('임용 예정') >= 0 && k28.short === '임용예정', '1/28 임용 예정', k28 && [k28.date, k28.title]);
 
+  ok(app.dueReminders(new Date(2027, 0, 4, 16, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270104'; }),
+     '1/4 16:00에 링크 발송 알림');
+  ok(app.dueReminders(new Date(2027, 0, 4, 21, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270105'; }),
+     '1/4 21:00에 응시 시작 알림');
+  ok(app.dueReminders(new Date(2027, 0, 5, 21, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270106'; }),
+     '1/5 21:00에 응시 마감 알림');
+  ok(app.dueReminders(new Date(2027, 0, 12, 21, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270113'; }),
+     '1/12 21:00에 서울 대면 면접 알림');
+  ok(app.dueReminders(new Date(2027, 0, 21, 21, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270122'; }),
+     '1/21 21:00에 최종 합격 발표 알림');
+  ok(app.dueReminders(new Date(2027, 0, 27, 21, 5)).some(function (r) { return r.e.id === 'fix-kordi-20270128'; }),
+     '1/27 21:00에 임용 예정 알림');
+  ok(app.dueReminders(new Date(2026, 11, 21, 21, 5)).every(function (r) { return r.e.id !== 'fix-kordi-20261221'; }),
+     '이미 끝난 12/21 합격 일정은 알림을 울리지 않음');
+
+  /* 합격 뒤 일정 담기 단추를 눌러도 옛 공고 단계를 다시 담지 않음 */
   shim.clickTab('sec-study');
   var evB = app.store().sched.events.length;
   shim.click('job-steps', { 'data-id': 'kordi' });
-  ok(app.store().sched.events.length === evB + 3, '합격 뒤 일정 3개(12/24·1/6·1/11)도 스케줄표에 담기', [evB, app.store().sched.events.length]);
-  ok(app.store().sched.events.filter(function (e) { return e.date === '2027-01-06' && String(e.title).indexOf('📌') === 0; }).length === 1,
-     '1/6 인성·AI면접 마감이 1월 일정에');
-  ok(app.store().sched.events.filter(function (e) { return e.date === '2026-12-24'; })[0].time === '14:00', '12/24 증빙 마감은 14:00');
-  shim.click('job-steps', { 'data-id': 'kordi' });
-  ok(app.store().sched.events.length === evB + 3, '같은 일정을 두 번 담지 않음', app.store().sched.events.length);
-  ok(app.store().seeded.indexOf('step-kordi-20261221') >= 0, '저절로 담은 일정은 한 번만 (seeded 기록)', app.store().seeded);
+  ok(app.store().sched.events.length === evB, '옛 공고 단계는 확정 일정이 대신하므로 다시 담기지 않음', app.store().sched.events.length);
+
+  /* 옛 폰: 자동으로 담겨 있던 step-kordi-20261221 → fix-kordi-20261221로 그 자리에서 바뀜 */
+  var kOldStore = {
+    sched: { events: [{ id: 'step-kordi-20261221', date: '2026-12-21', type: 'me', shift: '', time: '',
+      title: '📌 서류 합격자 발표', short: '서류발표', note: '한국노인인력개발원 · 합격자는 홈페이지 공고·개별 안내',
+      remind: 'prev21', done: false, step: true }] },
+    seeded: ['step-kordi-20261221']
+  };
+  ok(app.migrateFixedEvents(kOldStore) === true, '폰에 담겨 있던 옛 공고 단계를 옮길 것이 있다고 알려 줌');
+  ok(kOldStore.sched.events.length === 1 && kOldStore.sched.events[0].id === 'fix-kordi-20261221' &&
+     kOldStore.sched.events[0].date === '2026-12-21' && kOldStore.sched.events[0].title === '📌 개발원 서류전형 합격' &&
+     kOldStore.sched.events[0].done === true && kOldStore.sched.events[0].step === undefined,
+     '옛 12/21 단계가 확정 일정으로 바뀌고 완료 표시', kOldStore.sched.events[0] && [kOldStore.sched.events[0].id, kOldStore.sched.events[0].title, kOldStore.sched.events[0].done]);
+  ok(kOldStore.seeded.indexOf('fix-kordi-20261221') >= 0 && kOldStore.seeded.indexOf('step-kordi-20261221') >= 0,
+     'seeded에 새 id를 더하고 옛 auto id는 남겨 다시 담기지 않게 함', kOldStore.seeded);
+  ok(app.migrateFixedEvents(kOldStore) === false, '한 번 옮긴 뒤에는 다시 옮기지 않음');
+  app.seedFixedEvents(kOldStore);
+  ok(kOldStore.sched.events.filter(function (e) { return e.date === '2026-12-21'; }).length === 1,
+     '옮긴 뒤 다시 담아도 12/21은 한 건', kOldStore.sched.events.filter(function (e) { return e.date === '2026-12-21'; }).length);
+
+  /* 옛 폰: 버튼으로 담아 둔 12/24·1/6·1/11~15 단계 → 확정 일정 3개로 바뀜 (중복 없음) */
+  var kOldSteps = {
+    sched: { events: [
+      { id: 'step-kordi-20261224', date: '2026-12-24', type: 'me', shift: '', time: '14:00', title: '📌 서면 증빙 서류 제출 마감', short: '증빙제출', note: '한국노인인력개발원 · 경력증명서 등 증빙 원본 제출', remind: 'prev21', done: false, step: true },
+      { id: 'step-kordi-20270106', date: '2027-01-06', type: 'me', shift: '', time: '14:00', title: '📌 온라인 인성검사·AI면접 마감', short: '인성검사', note: '한국노인인력개발원 · 정해진 기간 안에 온라인으로 응시', remind: 'prev21', done: false, step: true },
+      { id: 'step-kordi-20270111', date: '2027-01-11', type: 'me', shift: '', time: '', title: '📌 서울 본면접 (예정)', short: '본면접', note: '한국노인인력개발원 · 1/11~1/15 중 하루 · 서울', remind: 'prev21', done: true, step: true }
+    ] },
+    seeded: ['step-kordi-20261221']
+  };
+  app.migrateFixedEvents(kOldSteps);
+  var osEv = kOldSteps.sched.events;
+  ok(osEv.length === 3 && osEv[0].id === 'fix-kordi-20261222' && osEv[0].date === '2026-12-22' && osEv[0].done === true,
+     '옛 12/24 증빙 마감 단계가 12/22 등록 완료로 바뀜', osEv[0] && [osEv[0].id, osEv[0].date, osEv[0].done]);
+  ok(osEv[1].id === 'fix-kordi-20270106' && osEv[1].date === '2027-01-06' && osEv[1].title.indexOf('응시 마감') >= 0,
+     '옛 1/6 인성검사 단계가 온라인 인성·AI면접 응시 마감으로 바뀜', osEv[1] && [osEv[1].id, osEv[1].title]);
+  ok(osEv[2].id === 'fix-kordi-20270113' && osEv[2].date === '2027-01-13' && osEv[2].time === '16:30' && osEv[2].done === true,
+     '옛 1/11~15 본면접(예정) 단계가 1/13 16:30 서울 대면 면접으로 바뀜 (체크해 둔 완료 표시 유지)', osEv[2] && [osEv[2].id, osEv[2].date, osEv[2].done]);
+  ok(osEv.filter(function (e) { return e.id.indexOf('step-kordi-') === 0; }).length === 0, '옛 단계 id는 남지 않음');
+
+  /* 12월 달력·12/21 선택 화면 */
+  app.state.schedFilter = 'all';
+  app.state.selDate = '2026-12-21'; app.state.scY = 2026; app.state.scM = 12;
+  app.rerender();
+  var decD = html('#sec-schedule'), decDT = text(decD);
+  ok(decD.indexOf('data-iso="2026-12-21"') >= 0 && decD.indexOf('서류합격') >= 0, '12월 달력 12/21 칸에 서류합격 표시');
+  ok(decD.indexOf('data-iso="2026-12-22"') >= 0 && decD.indexOf('증빙완료') >= 0, '12월 달력 12/22 칸에 증빙완료 표시');
+  ok(decDT.indexOf('개발원 서류전형 합격') >= 0 && decDT.indexOf('한국노인인력개발원 [제2027-2호]') >= 0,
+     '스케줄에서 12/21을 고르면 개발원 서류전형 합격이 보임');
+  ok(app.buildICS().indexOf('SUMMARY:📌 개발원 서류전형 합격') >= 0 &&
+     app.buildICS().indexOf('SUMMARY:📌 개발원 서울 대면 면접') >= 0 &&
+     app.buildICS().indexOf('SUMMARY:📌 개발원 임용 예정') >= 0, '.ics에도 개발원 전형 일정 포함');
+
+  /* 1월 달력에 1/4·1/5·1/6·1/13·1/22·1/28 표시 */
+  app.state.selDate = '2027-01-13'; app.state.scY = 2027; app.state.scM = 1;
+  app.rerender();
+  var jan = html('#sec-schedule'), janT = text(jan);
+  ok(jan.indexOf('2027년 1월') >= 0 && jan.indexOf('data-iso="2027-01-13"') >= 0, '1월 달력이 그려짐');
+  [['2027-01-04', '링크발송'], ['2027-01-05', 'AI면접'], ['2027-01-06', 'AI면접'], ['2027-01-13', '대면면접'], ['2027-01-22', '최종발표'], ['2027-01-28', '임용예정']].forEach(function (x) {
+    var cell = jan.slice(jan.indexOf('data-iso="' + x[0] + '"'));
+    cell = cell.slice(0, cell.indexOf('</button>'));
+    ok(cell.indexOf(x[1]) >= 0, '1월 달력 ' + x[0] + ' 칸에 ' + x[1] + ' 표시', cell.slice(0, 160));
+  });
+  ok(janT.indexOf('개발원 서울 대면 면접') >= 0 && janT.indexOf('16:30') >= 0 && janT.indexOf('그레이츠숭례 19층') >= 0 && janT.indexOf('세종대로 17') >= 0,
+     '1/13을 고르면 서울 대면 면접 · 16:30 · 그레이츠숭례 19층이 그대로 보임');
+  app.state.selDate = '2027-01-06'; app.rerender();
+  var jan6T = text(html('#sec-schedule'));
+  ok(jan6T.indexOf('개발원 온라인 인성·AI면접 응시 마감') >= 0 && jan6T.indexOf('14:00') >= 0 && jan6T.indexOf('1/5(화)~1/6(수)') >= 0,
+     '1/6을 고르면 온라인 인성·AI면접 응시 마감(14:00 마감)이 보임', jan6T.slice(0, 160));
+  app.state.selDate = '2027-01-04'; app.rerender();
+  var jan4T = text(html('#sec-schedule'));
+  ok(jan4T.indexOf('개발원 온라인 인성·AI면접 링크 발송') >= 0 && jan4T.indexOf('16:00 이후') >= 0,
+     '1/4를 고르면 링크 발송(16:00 이후)이 보임');
 
   /* ── 📅 12/31 09:00 연세 레하 재활운동센터 · 이대형 선생님 (v37, 12/30→12/31 변경) ── */
   var rehab = app.store().sched.events.filter(function (e) { return e.id === 'fix-rehab-20261231'; })[0];
@@ -684,13 +791,14 @@
      '12/30 21:00에 재활운동센터 알림이 울릴 시간으로 잡힘');
 
   /* 옛 12/30 예약이 저장된 폰 → 그 자리에서 12/31로 옮겨짐 (완료 표시는 유지) */
+  var otherFixed = app.fixedMe.map(function (x) { return x.id; }).filter(function (id) { return id !== 'fix-rehab-20261231'; });
   var oldStore = {
     sched: { events: [{
       id: 'fix-rehab-20261230', date: '2026-12-30', time: '09:00', type: 'me', shift: '',
       title: '연세 레하 재활운동센터 · 재활상담 & 운동체험', short: '재활센터',
       note: '예약번호 1432011544 · 지각/변경 시 센터에 미리 연락', remind: 'prev21', done: true
     }] },
-    seeded: ['fix-rehab-20261230']
+    seeded: ['fix-rehab-20261230'].concat(otherFixed)
   };
   ok(app.migrateFixedEvents(oldStore) === true, '저장소에 옛 12/30 예약이 있으면 옮길 것이 있다고 알려 줌');
   var movedEv = oldStore.sched.events[0];
@@ -704,7 +812,7 @@
   ok(oldStore.sched.events.length === 1, '옮긴 뒤 다시 담아도 한 건', oldStore.sched.events.length);
 
   /* 옛 예약을 지워 둔 폰 → 새 12/31 일정이 한 번 담김 */
-  var cutStore = { sched: { events: [] }, seeded: ['fix-rehab-20261230'] };
+  var cutStore = { sched: { events: [] }, seeded: ['fix-rehab-20261230'].concat(otherFixed) };
   app.migrateFixedEvents(cutStore);
   app.seedFixedEvents(cutStore);
   ok(cutStore.sched.events.length === 1 && cutStore.sched.events[0].date === '2026-12-31'

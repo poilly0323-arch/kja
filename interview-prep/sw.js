@@ -1,14 +1,14 @@
 /* sw.js — 면접 암기 노트 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지 자원은 캐시 우선이라
    고친 내용이 바로 반영되면서도 지하철에서도 열립니다.
-   v12 — 「🤖 AI·인성」 메뉴(8문항) · 일정 가이드 카드 추가 — 세트 4개 */
-var CACHE = 'kja-interview-prep-v12';
+   v13 — 「인력개발원」 증빙서류 발급일 질문(j11) 추가 — 세트 4개 */
+var CACHE = 'kja-interview-prep-v13';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=12',
-  './data.js?v=12',
-  './app.js?v=12',
+  './styles.css?v=13',
+  './data.js?v=13',
+  './app.js?v=13',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'

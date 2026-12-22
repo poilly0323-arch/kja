@@ -636,7 +636,8 @@
   var apTxt = text(html('#sec-study'));
   ok(apTxt.indexOf('지원 완료') >= 0 && apTxt.indexOf('12/6') >= 0, '공부·취업 위에 지원 완료(12/6) 표시', apTxt.slice(0, 90));
   ok(apTxt.indexOf('한국노인인력개발원') >= 0 && apTxt.indexOf('서류 합격자 발표') >= 0, '지원한 공고와 서류 합격자 발표가 보임');
-  ok(apTxt.indexOf('12월 21일') >= 0, '발표 날짜 12월 21일', apTxt.slice(0, 160));
+  ok(apTxt.indexOf('12월 21일') >= 0 || (apTxt.indexOf('12/21') >= 0 && apTxt.indexOf('지남') >= 0),
+     '발표 날짜 12월 21일(지난 날은 12/21 · 지남으로 표시)', apTxt.slice(0, 160));
   ok(apTxt.indexOf('12/24') >= 0 && apTxt.indexOf('1/6') >= 0 && apTxt.indexOf('14:00') >= 0 &&
      apTxt.indexOf('온라인 인성검사') >= 0 && apTxt.indexOf('서울 본면접') >= 0,
      '12/24 증빙 · 1/6 인성·AI · 1/11~15 본면접까지 한 줄씩', apTxt.slice(0, 200));

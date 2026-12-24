@@ -224,7 +224,7 @@
   var cal = text(html('#sec-schedule'));
   ok(cal.indexOf('🩸 생리·가임기') >= 0, '스케줄: 생리 필터 칩');
   ok(cal.indexOf('👩 개인 일정') >= 0 && cal.indexOf('🧑 신랑 근무') >= 0, '스케줄: 개인/신랑 필터 칩');
-  ok(cal.indexOf('🧾 국비 수업') >= 0, '스케줄: 국비 수업 필터 칩');
+  ok(cal.indexOf('🧾 국비 수업') < 0 && html('#sec-schedule').indexOf('data-v="class"') < 0, '스케줄: 뺀 국비 수업 필터 칩 없음');
   ok(html('#sec-schedule').indexOf('class="evt"') >= 0, '스케줄: 개인 일정 이름이 달력 칸에 표시');
   ok(html('#sec-schedule').indexOf('12월 5일 (토)') >= 0 || cal.indexOf('12월 5일') >= 0, '스케줄: 다음 생리 12/5 요약');
   var expD = window.Period.analyze(app.store().period.records, T).dDay;
@@ -277,28 +277,29 @@
   ok(pView.indexOf('ev-row me') < 0, '생리 필터: 개인 일정도 숨김');
   shim.click('sched-filter', { 'data-v': 'all' });
 
-  /* ── 🧾 국비 수업 (2027-01-04~02-23, 평일 14:00~18:00) ── */
-  ok(app.eventsOn('2027-01-04').some(function (e) { return e.type === 'class' && e.time === '14:00'; }),
-     '1/4 첫 수업이 스케줄에 14:00으로 잡힘');
+  /* ── 🧾 2027년 1~2월 국비 세무회계 수업 뺌 (v45 — 고용24 확인 결과 신청 안 됨) ── */
   function clsOn(iso) { return app.eventsOn(iso).filter(function (e) { return e.type === 'class'; }).length; }
-  ok(clsOn('2027-02-08') === 0 && clsOn('2027-02-09') === 0, '2/8·2/9 설 연휴는 수업 없음', [clsOn('2027-02-08'), clsOn('2027-02-09')]);
-  ok(clsOn('2027-01-09') === 0, '토요일은 수업 없음');
+  ok(clsOn('2027-01-04') === 0, '1/4 국비 세무회계 수업 일정 없음', clsOn('2027-01-04'));
   var clsCnt = 0;
   for (var ds = 0; ds <= 60; ds++) {
     var diso = window.Period.addDays('2027-01-04', ds);
     if (clsOn(diso) > 0) clsCnt++;
   }
-  ok(clsCnt === 35, '1/4~2/23 중 수업일 35일', clsCnt);
-  shim.click('sched-filter', { 'data-v': 'class' });
+  ok(clsCnt === 0, '2027-01-04~02-23 기간에 국비 수업(type class) 일정 0일', clsCnt);
+  ok(app.eventsOn('2027-01-04').some(function (e) { return e.id === 'fix-kordi-20270104' && e.time === '16:00'; }),
+     '1/4에는 국비 수업이 빠지고 개발원 링크 발송 일정만 남음', app.eventsOn('2027-01-04').map(function (e) { return e.id + '@' + e.time; }));
+  ok(app.eventsOn('2027-02-23').filter(function (e) { return e.type === 'me'; }).length === 0,
+     '2/23 마지막 수업일에도 개인 일정 없음(국비 수업 빠짐)', app.eventsOn('2027-02-23').map(function (e) { return e.id; }));
   app.state.selDate = '2027-01-04'; app.state.scY = 2027; app.state.scM = 1;
   app.rerender();
-  var clsView = html('#sec-schedule');
-  ok(clsView.indexOf('ev-row class') >= 0 && clsView.indexOf('ev-row me') < 0 && clsView.indexOf('ev-row husband') < 0,
-     '국비 수업 필터: 수업만 보이고 개인·신랑 일정은 숨김', clsView.length);
-  ok(text(clsView).indexOf('국비 과정') >= 0 && clsView.indexOf('sched-del') < 0,
-     '국비 수업은 지우기 단추 없이 "국비 과정" 표시(과정에서 그대로 따라옴)');
-  ok(clsView.indexOf('2027-01-04') >= 0 && clsView.indexOf('14:00') >= 0, '1월 달력에 1/4 수업일과 14:00');
-  shim.click('sched-filter', { 'data-v': 'all' });
+  var janHtml = html('#sec-schedule'), janTxt = text(janHtml);
+  ok(janHtml.indexOf('ev-row class') < 0 && janTxt.indexOf('국비 과정') < 0 && janTxt.indexOf('세무회계 국비') < 0,
+     '1월 달력·선택한 날 패널에 국비 수업 표시 없음', janTxt.slice(0, 80));
+  ok(janHtml.indexOf('국비 수업') < 0 && janTxt.indexOf('넥스텝') < 0,
+     '1월 스케줄표 범례·패널에 국비 수업·넥스텝 없음');
+  ok(janHtml.indexOf('fix-kordi-20270104') >= 0 && janHtml.indexOf('링크발송') >= 0, '1/4 개발원 링크 발송 일정은 그대로 보임');
+  ok(app.buildICS().indexOf('[국비]') < 0 && app.buildICS().indexOf('jina-care-class-') < 0 &&
+     app.buildICS().indexOf('넥스텝') < 0, '.ics 내보내기에 국비 수업 일정 빠짐');
   app.state.selDate = T; app.state.scY = 2026; app.state.scM = 11;
   app.rerender();
 
@@ -598,21 +599,17 @@
      '공부 6분야 + 2027 평생교육 접수 일정', sfTxt.slice(0, 80));
   ok(html('#sec-study').indexOf('tel:0332516091') >= 0, '전화로 확인할 곳에 바로 걸기(tel:) 링크');
 
-  /* ── 🧾 2027년 1~2월 세무회계 국비 수업 (v31) ── */
+  /* ── 🧾 2027년 1~2월 세무회계 국비 수업 카드 뺌 (v45) ── */
   var crsHtml = html('#sec-study'), crsTxt = text(crsHtml);
-  ok(crsHtml.indexOf('id="study-course"') >= 0 && crsTxt.indexOf('전산세무회계(전산회계1급') >= 0,
-     '공부·취업에 세무회계 국비 과정 카드', crsTxt.slice(0, 60));
-  ok(crsTxt.indexOf('넥스텝컴퓨터아카데미학원') >= 0 && crsTxt.indexOf('413,280원') >= 0 && crsTxt.indexOf('918,400원') >= 0,
-     '기관·총훈련비 918,400원·자비부담 413,280원');
-  ok(crsTxt.indexOf('평일 14:00~18:00') >= 0 && crsTxt.indexOf('35일 · 140시간') >= 0, '평일 14:00~18:00 · 35일 140시간');
-  ok((crsHtml.match(/class="crs-w"/g) || []).length === 8, '수업 시간표 8주차', (crsHtml.match(/class="crs-w"/g) || []).length);
-  ok(crsTxt.indexOf('1/4(월)~1/8(금)') >= 0 && crsTxt.indexOf('2/10(수)~2/12(금)') >= 0 && crsTxt.indexOf('2/22(월)~2/23(화)') >= 0,
-     '1월 넷째 주 · 설 연휴 뒤 2/10~12 · 마지막 2/22~23 주차');
-  ok(crsTxt.indexOf('2/8(월)·2/9(화)는 설 연휴') >= 0, '2/8·2/9 설 연휴 휴강 안내');
-  ok(crsHtml.indexOf('tel:0332551278') >= 0 && crsHtml.indexOf('tracseId=AIG20260000574657') >= 0 &&
-     crsHtml.indexOf('selectTracseDetl.do') >= 0 && crsHtml.indexOf('target="_blank" rel="noopener noreferrer"') >= 0,
-     '학원 전화(tel:)와 고용24 상세 링크(새 창)');
-  ok(crsTxt.indexOf('undefined') < 0 && crsTxt.indexOf('NaN') < 0, '국비 카드에 빈값 없음');
+  ok(crsHtml.indexOf('id="study-course"') < 0 && crsTxt.indexOf('전산세무회계(전산회계1급') < 0,
+     '공부·취업에 뺀 세무회계 국비 과정 카드 없음');
+  ok(crsTxt.indexOf('넥스텝컴퓨터아카데미학원') < 0 && crsTxt.indexOf('413,280원') < 0 && crsTxt.indexOf('918,400원') < 0,
+     '국비 카드의 기관·비용 표시 없음');
+  ok(crsHtml.indexOf('class="crs-w"') < 0 && crsHtml.indexOf('data-act="course-open"') < 0 &&
+     crsHtml.indexOf('tracseId=AIG20260000574657') < 0, '국비 카드 시간표·버튼·고용24 링크 없음');
+  ok(crsTxt.indexOf('전산회계 1·2급') >= 0 && crsTxt.indexOf('GSEEK') >= 0 && crsTxt.indexOf('춘천직업전문학교') >= 0,
+     '전산회계 공부 분야 다른 무료 과정 안내는 그대로');
+  ok(crsTxt.indexOf('undefined') < 0 && crsTxt.indexOf('NaN') < 0, '공부·취업 화면에 빈값 없음');
   ok(html('#sec-study').indexOf('K-MOOC') >= 0 && sfTxt.indexOf('무료') >= 0, '무료 과정·금액이 그대로 보임');
 
   shim.click('study-view', { 'data-v': 'roadmap' });

@@ -20,7 +20,7 @@ import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS_FILES = ["saju.js", "content.js", "fortune.js", "period.js", "weather.js", "study-jobs.js"]
-VERSION = "44"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
+VERSION = "45"   # index.html · sw.js의 ?v= / 캐시 이름과 맞춰야 합니다
 
 fails = 0
 checks = 0
@@ -246,9 +246,9 @@ def main():
     css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok(".card.rehab" in css2 and ".rb-link" in css2, "교정운동 카드 스타일(.card.rehab · .rb-link)")
     stale = [f for f in ["index.html", "sw.js"]
-             if ("?v=" + "43") in (ROOT / f).read_text(encoding="utf-8")
-             or ("jina-care-v" + "43") in (ROOT / f).read_text(encoding="utf-8")]
-    ok(VERSION == "44" and not stale, "캐시 버전 v44 · 남은 v43 표기 없음", stale)
+             if ("?v=" + "44") in (ROOT / f).read_text(encoding="utf-8")
+             or ("jina-care-v" + "44") in (ROOT / f).read_text(encoding="utf-8")]
+    ok(VERSION == "45" and not stale, "캐시 버전 v45 · 남은 v44 표기 없음", stale)
 
     print("\n── 📅 12/31 재활운동센터 일정 (v37, 12/30→12/31 변경) ──")
     fixed_at = appjs.find("var FIXED_ME")
@@ -382,17 +382,21 @@ def main():
     ok(cc == ["춘천미래동행재단", "시청길 32 해찬빌딩 3층", "2026-12-14", "16:00", "노인일자리·노후준비·행정 매니저 6명"],
        "춘천미래동행재단 2027 계약직 공고(12/14 16:00 마감)가 들어 있음", cc)
 
-    print("\n── 세무회계 국비 수업 (v31) ───────────────────")
-    crs = j(ctx, "(function(){var c=StudyJobs.course;return c?{name:c.name,org:c.org,d:c.dates.length,"
-                 "first:c.dates[0],last:c.dates[c.dates.length-1],total:c.total,self:c.self,"
-                 "off:c.dates.filter(function(x){return x==='2027-02-08'||x==='2027-02-09';}).length,"
-                 "t:c.time,te:c.timeEnd,link:/^https:\\/\\//.test(c.link)}:null;})()")
-    ok(crs is not None and crs["d"] == 35 and crs["first"] == "2027-01-04" and crs["last"] == "2027-02-23",
-       "세무회계 국비 과정 2027-01-04~02-23 · 수업 35일", crs)
-    ok(crs is not None and crs["off"] == 0 and crs["t"] == "14:00" and crs["te"] == "18:00",
-       "2/8·2/9 설 연휴 휴강 · 평일 14:00~18:00", crs)
-    ok(crs is not None and crs["total"] == 918400 and crs["self"] == 413280 and crs["link"] is True,
-       "총 918,400원 / 자비부담 413,280원 · 고용24 상세 링크", crs)
+    print("\n── 2027년 1~2월 국비 세무회계 수업 뺌 (v45) ──────")
+    ok(not j(ctx, "(function(){return !!(StudyJobs && StudyJobs.course);})()"),
+       "StudyJobs.course(전산세무회계 국비 과정) 제거됨")
+    for needle, label in [("COURSE", "COURSE 상수"), ("classOn", "classOn"), ("classEvent", "classEvent"),
+                          ("courseCard", "courseCard"), ("study-course", "국비 과정 카드"),
+                          ("course-open", "스케줄표 1월 보기 단추"), ("국비 수업", "국비 수업 필터·범례"),
+                          ("국비 과정", "국비 과정 표시"), ("세무회계 국비", "세무회계 국비 표시"),
+                          ("[국비]", ".ics 국비 일정"), ("14:00~18:00", "평일 14~18시 수업 시간")]:
+        ok(needle not in appjs, "app.js에 %s 남아 있지 않음" % label)
+    css3 = (ROOT / "styles.css").read_text(encoding="utf-8")
+    ok(".sj-course" not in css3 and ".crs-" not in css3 and ".l-class" not in css3,
+       "styles.css에 국비 수업 카드·범례 스타일 없음")
+    sjs = (ROOT / "study-jobs.js").read_text(encoding="utf-8")
+    ok("nexstep-tax-2027" not in sjs and "var course" not in sjs and "AIG20260000574657" not in sjs,
+       "study-jobs.js에 국비 과정 데이터·고용24 링크 없음")
 
     print("\n── 지원 완료 · 12/21 발표 (v25) ───────────────")
     ap = j(ctx, "(function(){var k=StudyJobs.jobs.filter(function(x){return x.id==='kordi';})[0];"

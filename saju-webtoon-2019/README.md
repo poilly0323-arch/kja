@@ -6,6 +6,8 @@
 - 사이트: https://poilly0323-arch.github.io/kja/saju-webtoon-2019/
 - 설치·빌드 없이 `main` 브랜치를 그대로 서비스합니다 (GitHub Pages, Deploy from a branch).
 
+> **v2 · 쉬운 우리말 판** — 사주·한문을 모르는 사람도 읽을 수 있게, 화면에 보이는 이야기 글(`stories.js`의 제목·내레이션·본문·대사·한눈에 보기·재물운·맺음말과 `index.html`의 재물운 카드·열 해 흐름·맺음말)에서는 한자와 어려운 사주 용어를 모두 걷어 내고 쉬운 우리말로 풀었습니다. 한자 간지는 표지의 여덟 글자와 여덟 글자 표(`pillars`)에만 남기고, 각 글자 바로 아래에 `정(丁) · 따뜻한 촛불` 같은 한글 읽기와 뜻풀이를 달았습니다. 열 해 흐름은 `SAJU.daeun[].flow`의 쉬운 이름(예: 호기심 씨앗)으로 보여 줍니다. `tools/verify.py`가 화면에 보이는 글에 한자·어려운 용어가 남았는지 매번 검사합니다.
+
 ## 무엇이 들어 있나요
 
 | 파일 | 역할 |
@@ -15,7 +17,7 @@
 | `stories.js` | 9화 대본 — 내레이션, 대사, 사주 한 컷, 화마다 재물운 한 줄, 맺음말 (화마다 대운·연령·연도) |
 | `app.js` | 화 그리기, 읽기 진행률, 현재 화 따라가기, 읽은 화 표시 |
 | `assets/ep1.png` ~ `ep9.png` | 화마다 한 장씩, 800×1200 세로 컷 (수채화풍 웹툰 일러스트) |
-| `manifest.webmanifest` · `sw.js` | 홈 화면 추가(PWA)와 오프라인 캐시 (`kja-saju-webtoon-2019-v1`) |
+| `manifest.webmanifest` · `sw.js` | 홈 화면 추가(PWA)와 오프라인 캐시 (`kja-saju-webtoon-2019-v2`) |
 | `tools/make_icons.py` | 앱 아이콘 192/512/maskable 생성 |
 | `tools/verify.py` | 사주·대운·9화·이미지·PWA·문법 자체 점검 |
 

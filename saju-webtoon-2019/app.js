@@ -32,7 +32,7 @@
       + '<h2 class="ep-title">' + esc(ep.title) + '</h2>'
       + '<div class="ep-chips">'
       + '<span class="chip age">' + esc(ep.age) + '</span>'
-      + '<span class="chip ganji">' + esc(ep.ganji) + ' 대운</span>'
+      + '<span class="chip flow">' + esc(ep.flow) + '</span>'
       + '<span class="chip">' + esc(ep.range) + '</span>'
       + '<span class="chip">' + esc(ep.years) + '</span>'
       + '</div></header>';
@@ -60,7 +60,7 @@
         + '<p>' + esc(ep.say.text) + '</p></div>';
     }
 
-    html += '<div class="saju-note reveal"><p class="sn-head">사주 한 컷</p><dl>';
+    html += '<div class="saju-note reveal"><p class="sn-head">쉽게 풀어 보면</p><dl>';
     ep.points.forEach(function (pt) {
       html += '<div class="sn-row"><dt>' + esc(pt[0]) + '</dt><dd>' + esc(pt[1]) + '</dd></div>';
     });

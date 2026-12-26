@@ -18,6 +18,7 @@ import hashlib
 import json
 import math
 import pathlib
+import re
 import sys
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
@@ -35,12 +36,18 @@ except ImportError:  # pragma: no cover
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-VERSION = "1"
-CACHE = "kja-saju-webtoon-2019-v1"
+VERSION = "2"
+CACHE = "kja-saju-webtoon-2019-v2"
 TITLE = "별빛처럼, 아흔까지"
 NAME = "한지우"
 AGES = ["10대", "20대", "30대", "40대", "50대", "60대", "70대", "80대", "90대"]
 TAGS = ["지금"] + ["사주가 그린 앞날"] * 8
+READING = "무술 · 을축 · 정묘 · 정미"
+CJK = re.compile(r"[\u4e00-\u9fff]")
+JARGON = ["편인", "편관", "정관", "정인", "상관", "식신", "편재", "정재", "겁재", "비견", "식상",
+          "금고", "진태양시", "대운", "대운수", "역행", "원국", "삼합", "반합", "암합",
+          "록지", "녹지", "역마", "천간", "일지", "월지", "시지", "연지", "합국", "오행",
+          "명식", "십성"]
 
 STEMS = "甲乙丙丁戊己庚辛壬癸"
 BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
@@ -167,7 +174,7 @@ class Balance(HTMLParser):
             self.errors.append(f"</{tag}> 가 <{open_tag}>({pos}) 를 닫음 {self.getpos()}")
 
 
-def check_html(table: dict) -> list:
+def check_html(table: dict, saju: dict) -> list:
     problems = []
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     b = Balance()
@@ -182,8 +189,8 @@ def check_html(table: dict) -> list:
         problems.append(f"index.html: {NAME} 이름 없음")
     if "2019. 1. 30." not in html or "양력" not in html:
         problems.append("index.html: 생년월일 표기(양력) 없음")
-    if "진태양시 14:30" not in html:
-        problems.append("index.html: 진태양시 보정 표기 없음")
+    if "해에 맞춰 보정한 14:30" not in html:
+        problems.append("index.html: 해에 맞춰 보정한 14:30 표기 없음")
     ganji_text = " · ".join([table["year"], table["month"], table["day"], table["hour"]])
     if ganji_text not in html:
         problems.append(f"index.html: 사주 명식 문구 '{ganji_text}' 없음")
@@ -191,6 +198,14 @@ def check_html(table: dict) -> list:
         problems.append("index.html: 시주 未 표시 없음")
     if "丁火" not in html:
         problems.append("index.html: 일간 丁火 표시 없음")
+    if READING not in html:
+        problems.append(f"index.html: 여덟 글자 한글 읽기 '{READING}' 없음")
+    if "따뜻한 촛불" not in html:
+        problems.append("index.html: '따뜻한 촛불' 뜻풀이 없음")
+    for p in saju["pillars"]:
+        for key in ("ganGloss", "jiGloss"):
+            if p.get(key) not in html:
+                problems.append(f"index.html: {p['label']} {key} 뜻풀이 '{p.get(key)}' 없음")
     for need in ("manifest.webmanifest", "icon.svg", "icon-192.png"):
         if need not in html:
             problems.append(f"index.html: {need} 링크 없음")
@@ -202,23 +217,42 @@ def check_html(table: dict) -> list:
             problems.append(f"index.html: ep{i} 이동 링크 없음")
     if html.count('class="chap"') + html.count('class="chap cover-chip"') < 10:
         problems.append("index.html: 화 점프 칩이 10개 미만")
-    for row in table["daeun"]:
-        if row["ganji"] not in html:
-            problems.append(f"index.html: 대운 {row['ganji']} 표시 없음")
-    if f"대운수 {table['number']}" not in html:
-        problems.append("index.html: 대운수 표기 없음")
-    if "역행" not in html:
-        problems.append("index.html: 역행 대운 표기 없음")
+    for row, drow in zip(table["daeun"], saju["daeun"]):
+        if drow.get("flow") not in html:
+            problems.append(f"index.html: {row['age']} 흐름 이름 '{drow.get('flow')}' 없음")
+    if saju["daeun"][0]["range"] not in html or f"{table['start_year']}년" not in html:
+        problems.append("index.html: 열 해 시작 나이·연도 표기 없음")
+    if "열 해마다" not in html:
+        problems.append("index.html: '열 해마다' 안내 문구 없음")
+    for banned in ("대운수", "역행"):
+        if banned in html:
+            problems.append(f"index.html: 어려운 용어 '{banned}' 가 남아 있음")
     # 평생 재물운 요약
     if 'id="wealth"' not in html:
         problems.append("index.html: 평생 재물운 카드(#wealth) 없음")
     if "평생 재물운" not in html:
         problems.append("index.html: '평생 재물운' 표제 없음")
-    for need in ("정재", "편재", "金", "정관"):
-        if need not in html:
-            problems.append(f"index.html: 재물운 요약에 {need} 설명 없음")
     if "운은 계절을 열어" not in html or "수확은 스스로" not in html:
         problems.append("index.html: ‘운은 계절을 열 뿐 수확은 스스로’ 문구 없음")
+
+    # 표지·여덟 글자 표(한자 허용) 뒤의 '읽는 글'에는 한자·어려운 용어가 없어야 합니다.
+    cut = html.find("<!-- ── 평생 재물운 ── -->")
+    if cut < 0:
+        problems.append("index.html: 평생 재물운 영역 위치를 찾지 못함")
+    else:
+        readable = html[cut:]
+        han = CJK.findall(readable)
+        if han:
+            problems.append("index.html: 재물운·흐름·맺음말에 한자가 남음 (" + "".join(sorted(set(han)))[:12] + ")")
+        for word in JARGON:
+            if word in readable:
+                problems.append(f"index.html: 재물운·흐름·맺음말에 어려운 용어 '{word}' 가 남음")
+    chart_start = html.find('<section class="block" id="saju">')
+    if 0 <= chart_start < cut:
+        chart_text = html[chart_start:cut]
+        for word in JARGON:
+            if word in chart_text:
+                problems.append(f"index.html: 여덟 글자 표에 어려운 용어 '{word}' 가 남음")
     return problems
 
 
@@ -273,6 +307,23 @@ def check_scripts() -> list:
         except Exception as exc:
             problems.append(f"{name} 문법 오류: {exc}")
     return problems
+
+
+def visible_texts(ep: dict) -> list:
+    """화면에 그대로 보이는 글(한자·어려운 용어가 없어야 하는 글)을 모읍니다."""
+    texts = [ep.get("dec", ""), ep.get("title", ""), ep.get("age", ""), ep.get("flow", ""),
+             ep.get("range", ""), ep.get("years", ""), ep.get("tag", ""), ep.get("narration", ""),
+             ep.get("quote", ""), ep.get("close", ""), ep.get("alt", "")]
+    texts += ep.get("story", [])
+    for b in ep.get("bubbles", []):
+        texts += [b.get("who", ""), b.get("text", "")]
+    say = ep.get("say") or {}
+    texts += [say.get("who", ""), say.get("text", "")]
+    w = ep.get("wealth") or {}
+    texts += [w.get("head", ""), w.get("body", "")]
+    for pt in ep.get("points", []):
+        texts += list(pt)
+    return [t for t in texts if t]
 
 
 def check_images(stories: list) -> list:
@@ -336,6 +387,19 @@ def main() -> int:
         problems.append(f"명식 {got_pillars} ≠ {expect_pillars}")
     if len(saju["pillars"]) != 4:
         problems.append("명식이 네 기둥이 아님")
+    for p in saju["pillars"]:
+        for key, han in (("ganGloss", p.get("gan", "")), ("jiGloss", p.get("ji", ""))):
+            g = p.get(key, "")
+            if not g:
+                problems.append(f"명식 {p.get('label')}: {key} 한글 뜻풀이 없음")
+                continue
+            if f"({han})" not in g:
+                problems.append(f"명식 {p.get('label')}: {key} '{g}' 에 ({han}) 한글 읽기 없음")
+            if "·" not in g or not CJK.sub("", g).strip(" ·()"):
+                problems.append(f"명식 {p.get('label')}: {key} '{g}' 에 쉬운 뜻풀이 없음")
+            for word in JARGON:
+                if word in g:
+                    problems.append(f"명식 {p.get('label')}: {key} 뜻풀이에 어려운 용어 '{word}'")
 
     if table["number"] != 8:
         problems.append(f"대운수 {table['number']} ≠ 8")
@@ -347,6 +411,15 @@ def main() -> int:
         for key in ("age", "ganji", "range", "years"):
             if got.get(key) != row[key]:
                 problems.append(f"SAJU.daeun[{i}].{key}: {got.get(key)} ≠ {row[key]}")
+
+    flows = [row.get("flow", "") for row in saju["daeun"]]
+    if any(not f for f in flows):
+        problems.append("SAJU.daeun: flow(쉬운 흐름 이름)가 비어 있음")
+    if len(set(flows)) != len(flows):
+        problems.append("SAJU.daeun: flow 이름이 겹침")
+    for i, f in enumerate(flows):
+        if CJK.search(f) or any(w in f for w in JARGON):
+            problems.append(f"SAJU.daeun[{i}].flow: 쉬운 우리말이 아님 ({f})")
 
     if len(stories) != 9:
         problems.append(f"이야기 {len(stories)}화 ≠ 9화")
@@ -361,9 +434,13 @@ def main() -> int:
             problems.append(f"ep{n}: n={ep.get('n')}")
         if ep.get("age") != row["age"]:
             problems.append(f"ep{n}: age {ep.get('age')} ≠ {row['age']}")
-        for key in ("ganji", "range", "years"):
+        for key in ("range", "years"):
             if ep.get(key) != row[key]:
                 problems.append(f"ep{n}: {key} {ep.get(key)} ≠ {row[key]}")
+        if ep.get("flow") != saju["daeun"][i].get("flow"):
+            problems.append(f"ep{n}: flow {ep.get('flow')} ≠ {saju['daeun'][i].get('flow')}")
+        if ep.get("ganji"):
+            problems.append(f"ep{n}: 화면에 한자가 보이는 ganji 가 남아 있음")
         if ep.get("tag") != TAGS[i]:
             problems.append(f"ep{n}: tag {ep.get('tag')} ≠ {TAGS[i]}")
         if bool(ep.get("now")) != (i == 0):
@@ -374,8 +451,10 @@ def main() -> int:
         if not wealth.get("head") or not wealth.get("body"):
             problems.append(f"ep{n}: 재물운(wealth) 비어 있음")
         else:
-            if row["ganji"] not in wealth["head"]:
-                problems.append(f"ep{n}: 재물운 제목에 {row['ganji']} 대운 없음")
+            if "재물운" not in wealth["head"]:
+                problems.append(f"ep{n}: 재물운 제목에 '재물운' 없음")
+            if len(wealth["head"]) > 30:
+                problems.append(f"ep{n}: 재물운 제목이 너무 김 ({len(wealth['head'])}자)")
             if len(wealth["body"]) > 170:
                 problems.append(f"ep{n}: 재물운이 너무 김 ({len(wealth['body'])}자)")
             if len(wealth["body"]) < 40:
@@ -392,13 +471,23 @@ def main() -> int:
         for bub in ep.get("bubbles", []):
             if bub.get("pos") not in ("tl", "tr", "bl", "br"):
                 problems.append(f"ep{n}: 말풍선 위치 {bub.get('pos')}")
+        for pt in ep.get("points", []):
+            if len(pt[0]) > 18:
+                problems.append(f"ep{n}: 한눈에 보기 제목이 너무 김 ({len(pt[0])}자) — {pt[0]}")
+        for t in visible_texts(ep):
+            han = CJK.findall(t)
+            if han:
+                problems.append(f"ep{n}: 한자가 남음 {' '.join(sorted(set(han)))} — {t[:26]}")
+            for word in JARGON:
+                if word in t:
+                    problems.append(f"ep{n}: 어려운 용어 '{word}' 가 남음 — {t[:26]}")
 
     titles = [ep.get("title") for ep in stories]
     if len(set(titles)) != len(titles):
         problems.append("화 제목이 겹침")
 
     problems += check_images(stories)
-    problems += check_html(table)
+    problems += check_html(table, saju)
     problems += check_pwa()
     problems += check_scripts()
 
@@ -409,7 +498,7 @@ def main() -> int:
 
     print("\n[이야기]")
     for ep in stories:
-        print(f"  {ep['dec']} {ep['age']} {ep['ganji']} · {ep['title']} [{ep['tag']}]")
+        print(f"  {ep['dec']} {ep['age']} · {ep['flow']} · {ep['title']} [{ep['tag']}]")
 
     if problems:
         print(f"\n문제 {len(problems)}건")
@@ -418,7 +507,7 @@ def main() -> int:
         print("\n❌ 점검이 실패했어요")
         return 1
 
-    print("\n✅ 전부 통과 — 사주·대운·9화·이미지·PWA·문법")
+    print("\n✅ 전부 통과 — 사주·열 해 흐름·쉬운 우리말(한자·용어 없음)·9화·이미지·PWA·문법")
     return 0
 
 

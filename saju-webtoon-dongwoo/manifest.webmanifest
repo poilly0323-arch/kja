@@ -1,7 +1,7 @@
 {
   "name": "한낮의 촛불처럼, 아흔까지 — 한동우 사주 인생 웹툰",
   "short_name": "사주 웹툰",
-  "description": "丁火 한동우의 사주(乙未·己丑·丁未·丙午)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰.",
+  "description": "따뜻한 촛불 같은 기운으로 태어난 한동우의 사주로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 사주를 몰라도 술술 읽는 쉬운 우리말 판.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,11 +9,34 @@
   "background_color": "#fbf7f0",
   "theme_color": "#fbf7f0",
   "lang": "ko",
-  "categories": ["books", "lifestyle"],
+  "categories": [
+    "books",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

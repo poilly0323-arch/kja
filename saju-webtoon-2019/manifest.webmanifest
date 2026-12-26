@@ -1,0 +1,19 @@
+{
+  "name": "별빛처럼, 아흔까지 — 한지우 사주 인생 웹툰",
+  "short_name": "사주 웹툰",
+  "description": "丁火 한지우의 사주(戊戌·乙丑·丁卯·丁未)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf8f1",
+  "theme_color": "#fbf8f1",
+  "lang": "ko",
+  "categories": ["books", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="별빛처럼, 아흔까지">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#f6ead3"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="40%" r="52%">
+      <stop offset="0" stop-color="#ffe2a0" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="night" cx="50%" cy="38%" r="64%">
+      <stop offset="0" stop-color="#5a5a92"/>
+      <stop offset="55%" stop-color="#343a68"/>
+      <stop offset="100%" stop-color="#22264a"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93c07c"/>
+      <stop offset="1" stop-color="#4f7a4e"/>
+    </linearGradient>
+    <linearGradient id="mound" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a05a"/>
+      <stop offset="1" stop-color="#9a7438"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#paper)"/>
+  <circle cx="256" cy="222" r="238" fill="url(#halo)"/>
+  <circle cx="256" cy="214" r="152" fill="url(#night)"/>
+  <circle cx="190" cy="142" r="5" fill="#fff6dc" opacity=".9"/>
+  <circle cx="326" cy="122" r="4" fill="#fff6dc" opacity=".85"/>
+  <circle cx="352" cy="194" r="3.6" fill="#fff6dc" opacity=".8"/>
+  <circle cx="164" cy="214" r="3.4" fill="#fff6dc" opacity=".75"/>
+  <circle cx="296" cy="168" r="3" fill="#fff6dc" opacity=".7"/>
+  <path d="M256 100 L274 172 L346 192 L274 212 L256 284 L238 212 L166 192 L238 172 Z" fill="#ffe3a1" opacity=".2"/>
+  <text x="256" y="240" text-anchor="middle" font-size="112" font-family="'Nanum Myeongjo','Apple SD Gothic Neo','Noto Serif KR',serif" fill="#fff7e4">丁</text>
+  <path d="M256 392 C 256 366, 253 350, 240 334" fill="none" stroke="#5f8f5f" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="222" cy="324" rx="28" ry="14" transform="rotate(-32 222 324)" fill="url(#leaf)"/>
+  <ellipse cx="280" cy="342" rx="25" ry="13" transform="rotate(26 280 342)" fill="url(#leaf)"/>
+  <ellipse cx="256" cy="416" rx="122" ry="20" fill="url(#mound)" opacity=".7"/>
+  <ellipse cx="256" cy="436" rx="78" ry="11" fill="url(#mound)" opacity=".45"/>
+</svg>

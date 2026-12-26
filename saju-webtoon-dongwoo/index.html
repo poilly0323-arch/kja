@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한낮의 촛불처럼, 아흔까지 — 한동우 사주 인생 웹툰</title>
+<meta name="description" content="丁火 한동우의 사주(乙未·己丑·丁未·丙午)로 그린 10대부터 90대까지 아홉 장의 세로 스크롤 웹툰. 대운 한눈에 보기, 평생 재물운 흐름과 사주 명식 카드.">
+<meta name="theme-color" content="#fbf7f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사주 웹툰">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__errs.push('promise:' + String((e && e.reason) || e)); });
+</script>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="bar-title" href="#cover">한낮의 촛불처럼, 아흔까지</a>
+    <span class="bar-ep" id="barEp">표지</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ── 표지 ── -->
+  <section class="cover" id="cover">
+    <div class="cover-art" aria-hidden="true">
+      <svg viewBox="0 0 200 200" role="presentation" focusable="false">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="46%" r="52%">
+            <stop offset="0" stop-color="#ffe6ae" stop-opacity=".95"/>
+            <stop offset="58%" stop-color="#ffe3a6" stop-opacity=".42"/>
+            <stop offset="100%" stop-color="#ffe3a6" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="flame" x1="30%" y1="0%" x2="70%" y2="100%">
+            <stop offset="0" stop-color="#ffd583"/>
+            <stop offset="48%" stop-color="#f2933f"/>
+            <stop offset="100%" stop-color="#a8431c"/>
+          </linearGradient>
+          <linearGradient id="lightpool" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f8d6a4"/>
+            <stop offset="1" stop-color="#f3c48a"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="92" r="92" fill="url(#halo)"/>
+        <circle cx="42" cy="46" r="2.6" fill="#f2bb62" opacity=".8"/>
+        <circle cx="160" cy="58" r="2" fill="#f2bb62" opacity=".7"/>
+        <circle cx="150" cy="30" r="1.5" fill="#f2bb62" opacity=".6"/>
+        <circle cx="56" cy="22" r="1.5" fill="#f2bb62" opacity=".6"/>
+        <path d="M100 28 C 100 28, 56 96, 56 128 a 44 44 0 0 0 88 0 C 144 96 100 28 100 28 Z" fill="url(#flame)"/>
+        <path d="M78 124 C 72 134, 75 146, 84 152" fill="none" stroke="#fff3d6" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <text x="100" y="140" text-anchor="middle" font-size="40" fill="#fffaf0" font-family="'Nanum Myeongjo','Apple SD Gothic Neo',serif">丁</text>
+        <ellipse cx="100" cy="176" rx="70" ry="8" fill="url(#lightpool)" opacity=".55"/>
+        <ellipse cx="100" cy="184" rx="50" ry="5.5" fill="url(#lightpool)" opacity=".4"/>
+        <ellipse cx="100" cy="191" rx="30" ry="4" fill="url(#lightpool)" opacity=".3"/>
+      </svg>
+    </div>
+
+    <p class="eyebrow">사주 인생 웹툰 · 아홉 장</p>
+    <h1>한낮의 촛불처럼,<br>아흔까지</h1>
+    <p class="cover-lead">한겨울 한낮에 태어난 촛불 같은 아이, 동우.<br>丁火 한동우의 사주로 그린 세로 스크롤 웹툰.</p>
+    <div class="cover-meta">
+      <span>2016. 1. 26. (양력 · 12:23)</span>
+      <span>乙未 · 己丑 · 丁未 · 丙午</span>
+      <span>丁火 일간 · 남성 역행 대운</span>
+      <span>대운수 7 · 2023년부터</span>
+    </div>
+    <div class="cover-cta">
+      <a class="btn primary" href="#ep1">1화부터 보기</a>
+      <a class="btn ghost" href="#saju">사주 명식 보기</a>
+    </div>
+    <p class="cover-hint" aria-hidden="true">아래로 내려 읽어요 ↓</p>
+  </section>
+
+  <!-- ── 사주 명식 카드 ── -->
+  <section class="block" id="saju">
+    <div class="block-head">
+      <p class="eyebrow">사주 명식</p>
+      <h2>네 기둥, 여덟 글자</h2>
+      <p class="block-sub">2016년 1월 26일 12:23 · 양력 · 진태양시 11:53 午時</p>
+    </div>
+
+    <div class="chart" role="table" aria-label="사주 명식 네 기둥">
+      <div class="pillars">
+        <div class="pillar">
+          <span class="p-label">연주</span>
+          <span class="p-gan el-wood">乙</span>
+          <span class="p-ji el-earth">未</span>
+          <span class="p-note">조상·환경</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">월주</span>
+          <span class="p-gan el-earth">己</span>
+          <span class="p-ji el-earth">丑</span>
+          <span class="p-note">부모·성장</span>
+        </div>
+        <div class="pillar me">
+          <span class="p-label">일주</span>
+          <span class="p-gan el-fire">丁</span>
+          <span class="p-ji el-earth">未</span>
+          <span class="p-note">나·배우자</span>
+        </div>
+        <div class="pillar">
+          <span class="p-label">시주</span>
+          <span class="p-gan el-fire">丙</span>
+          <span class="p-ji el-fire">午</span>
+          <span class="p-note">자녀·말년</span>
+        </div>
+      </div>
+      <p class="chart-foot">
+        일간 <b class="el-fire">丁火</b> — 촛불·별빛. 겨울 <b class="el-earth">己丑</b>월에 태어났지만 한낮 <b class="el-fire">丙午</b>시의 환한 해와 午 祿地가 곁을 지켜 불이 얼지 않습니다.
+        <b class="el-earth">未·己·丑·未</b> 土 식상 네 글자는 만들고 표현하는 재주, <b class="el-wood">乙</b> 木 편인 하나는 불을 살리는 기름입니다.
+        金 재성은 원국에 없고 <b class="el-earth">丑</b> 金庫에 辛 편재 하나가 숨어 있으며, 水 관성도 丑 속 癸 편관 하나입니다.
+      </p>
+    </div>
+
+    <div class="chart-legend" aria-hidden="true">
+      <span><i class="dot el-wood-bg"></i>목</span>
+      <span><i class="dot el-fire-bg"></i>화</span>
+      <span><i class="dot el-earth-bg"></i>토</span>
+      <span><i class="dot el-metal-bg"></i>금</span>
+      <span><i class="dot el-water-bg"></i>수</span>
+    </div>
+
+    <!-- ── 평생 재물운 ── -->
+    <div class="wealth-card" id="wealth">
+      <p class="wc-eyebrow">평생 재물운</p>
+      <h3 class="wc-title">작은 불씨,<br>丑 창고에 알곡으로</h3>
+      <p class="wc-lead">
+        火는 셋(<b>丁·丙·午</b>), 土 식상은 넷(<b>未·己·丑·未</b>) — 재주와 표현은 넘치는데 金 재성은 원국에 없습니다.
+        대신 월지 <b>丑 金庫</b>에 辛 편재와 癸 편관이 숨어 있고, <b>乙 木 편인</b>이 불을 살립니다.
+        식상으로 만든 재주가 창고에 알곡으로 차는 구조 — 대운이
+        <b>戊子 → 丁亥 → 丙戌 → 乙酉 → 甲申 → 癸未 → 壬午 → 辛巳 → 庚辰</b>으로 역행하며 창고의 문이 열립니다.
+      </p>
+      <ol class="wc-flow">
+        <li class="now">
+          <span class="wc-top"><span class="wc-age">10대 · 지금</span><span class="wc-ganji">戊子</span></span>
+          <p>戊 상관·子 편관. 돈을 버는 때가 아니라 재주에 불을 붙이는 때입니다. 丑 金庫에 씨앗이 들어가니, 용돈을 모으는 습관이 훗날 큰 창고의 첫 칸이 됩니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">20대</span><span class="wc-ganji">丁亥</span></span>
+          <p>丁 비견·亥 정관. 亥 속 甲 정인이 丁火를 살려 학업·자격·첫 직장이 재물의 문을 엽니다. 친구와 동료를 위해 쓰는 돈이 늘지만, 그중에 평생 남는 인연이 있습니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">30대</span><span class="wc-ganji">丙戌</span></span>
+          <p>丙 겁재·戌 상관. 실력으로 이름값을 얻고 그 이름이 수입이 됩니다. 戌 火庫에 열정이 모이지만, 겁재의 10년 — 동업·보증·큰 지출은 서류로 남기세요.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">40대</span><span class="wc-ganji">乙酉</span></span>
+          <p>乙 편인·酉 편재. 丑酉 半合金局으로 숨은 金庫가 활짝 열리는 알찬 재물의 10년입니다. 집·땅·서류처럼 형태 있는 재산이 늘고, 직관이 위험한 투자를 골라냅니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">50대</span><span class="wc-ganji">甲申</span></span>
+          <p>甲 정인·申 정재. 큰 나무 甲木이 丁火를 살리고 반듯한 정재가 들어옵니다. 인덕과 안정된 수입이 함께 커지며, 크게 벌기보다 굳건히 지키는 쪽에 복이 있습니다.</p>
+        </li>
+        <li>
+          <span class="wc-top"><span class="wc-age">60~90대</span><span class="wc-ganji">癸未 · 壬午 · 辛巳 · 庚辰</span></span>
+          <p>식신제살(癸未)로 후배를 기르고, 정관과 祿(壬午)으로 품위를 누리고, 편재를 나누고(辛巳), 정재와 상관(庚辰)으로 한 생의 결실을 남깁니다. 나눠 줄수록 마르지 않습니다.</p>
+        </li>
+      </ol>
+      <p class="wc-note">
+        <b>운은 계절을 열어 줄 뿐, 수확은 스스로 가꾸는 몫입니다.</b>
+        같은 대운을 지나도 그 전에 쌓아 둔 재주·신용·습관과 오늘의 선택에 따라 결과는 달라집니다.
+        좋은 시기가 왔다고 손을 놓으면 창고는 비고, 어려운 시기에도 버틴 사람에게는 다음 계절이 넉넉합니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 대운 한눈에 ── -->
+  <section class="block" id="daeun">
+    <div class="block-head">
+      <p class="eyebrow">대운 한눈에</p>
+      <h2>열 해마다 바뀌는 계절</h2>
+      <p class="block-sub">乙未년 음간 남성 · 역행 대운 · 대운수 7 (2023년, 만 7세부터)</p>
+    </div>
+
+    <ol class="daeun-list">
+      <li class="daeun-item now">
+        <a href="#ep1"><span class="d-age">10대</span><span class="d-ganji">戊子</span><span class="d-range">7~16세</span><span class="d-key">호기심에 불을 붙이는 아이</span><span class="d-now">지금</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep2"><span class="d-age">20대</span><span class="d-ganji">丁亥</span><span class="d-range">17~26세</span><span class="d-key">빛이 모이는 길</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep3"><span class="d-age">30대</span><span class="d-ganji">丙戌</span><span class="d-range">27~36세</span><span class="d-key">제 자리를 밝히는 불</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep4"><span class="d-age">40대</span><span class="d-ganji">乙酉</span><span class="d-range">37~46세</span><span class="d-key">창고에 차는 알곡</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep5"><span class="d-age">50대</span><span class="d-ganji">甲申</span><span class="d-range">47~56세</span><span class="d-key">큰 나무 그늘 아래</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep6"><span class="d-age">60대</span><span class="d-ganji">癸未</span><span class="d-range">57~66세</span><span class="d-key">등불을 건네는 저녁</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep7"><span class="d-age">70대</span><span class="d-ganji">壬午</span><span class="d-range">67~76세</span><span class="d-key">정오의 품위</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep8"><span class="d-age">80대</span><span class="d-ganji">辛巳</span><span class="d-range">77~86세</span><span class="d-key">온기를 나누는 겨울</span></a>
+      </li>
+      <li class="daeun-item">
+        <a href="#ep9"><span class="d-age">90대</span><span class="d-ganji">庚辰</span><span class="d-range">87~96세</span><span class="d-key">불씨는 다시 별로</span></a>
+      </li>
+    </ol>
+
+    <a class="daeun-wealth" href="#wealth"><span aria-hidden="true">💰</span> 평생 재물운 — 언제 씨 뿌리고, 언제 거두는가 <i>→</i></a>
+  </section>
+
+  <!-- ── 9화 ── -->
+  <div id="stories"></div>
+
+  <!-- ── 맺음 ── -->
+  <section class="block ending" id="ending">
+    <div class="cover-art ending-art" aria-hidden="true">
+      <svg viewBox="0 0 120 120" role="presentation" focusable="false">
+        <circle cx="60" cy="40" r="24" fill="#ffe6b0" opacity=".85"/>
+        <path d="M60 20 C 60 20, 36 58, 36 76 a 24 24 0 0 0 48 0 C 84 58 60 20 60 20 Z" fill="#e8843c" opacity=".92"/>
+        <path d="M49 72 C 45 79, 47 87, 53 91" fill="none" stroke="#fff3d6" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <circle cx="22" cy="30" r="2" fill="#f2bb62"/>
+        <circle cx="98" cy="36" r="2.4" fill="#f2bb62"/>
+        <circle cx="100" cy="14" r="1.6" fill="#f2bb62"/>
+        <circle cx="20" cy="10" r="1.6" fill="#f2bb62"/>
+        <ellipse cx="60" cy="108" rx="40" ry="5" fill="#f3c48a" opacity=".5"/>
+        <ellipse cx="60" cy="114" rx="28" ry="3.5" fill="#f3c48a" opacity=".35"/>
+      </svg>
+    </div>
+    <p class="eyebrow">맺음말</p>
+    <h2>사주는 정해진 답이 아니라<br>오늘을 보는 거울</h2>
+    <p class="ending-body">
+      1화는 지금의 동우를, 2화부터는 사주가 그려 준 앞날을 담았어요.
+      앞날은 단정이 아니라 <b>“이렇게 살아 보면 어떨까”</b> 하는 그림입니다.
+      태어난 시각 12:23을 진태양시로 보정해 11:53, 午時로 보았으니
+      마음에 걸리는 대목은 가볍게 읽어 주세요.
+    </p>
+    <ul class="ending-list">
+      <li><b>몸</b> 火 기운이 넉넉한 사주. 낮에 신나게 뛰어 놀았다면 저녁에는 물 한 잔과 일찍 잠자기.</li>
+      <li><b>사람</b> 土 식상이 넷이라 생각과 표현이 풍부함. 말로 쏟아내기 전에 숨 한 번 고르기.</li>
+      <li><b>오늘</b> 궁금한 것은 끝까지 해 보기. 그 호기심이 평생의 불씨가 됩니다.</li>
+    </ul>
+    <a class="btn primary wide" href="#ep1">다시 1화로</a>
+    <p class="ending-foot">2016. 1. 26. 12:23 (양력 · 진태양시 11:53 午時) · 乙未 己丑 丁未 丙午 · 丁火</p>
+  </section>
+
+</main>
+
+<!-- ── 화 점프 바 ── -->
+<nav class="chapbar" id="chapbar" aria-label="화 이동">
+  <div class="chapbar-in">
+    <a href="#cover" data-target="cover" class="chap cover-chip">표지</a>
+    <a href="#ep1" data-target="ep1" class="chap">10대</a>
+    <a href="#ep2" data-target="ep2" class="chap">20대</a>
+    <a href="#ep3" data-target="ep3" class="chap">30대</a>
+    <a href="#ep4" data-target="ep4" class="chap">40대</a>
+    <a href="#ep5" data-target="ep5" class="chap">50대</a>
+    <a href="#ep6" data-target="ep6" class="chap">60대</a>
+    <a href="#ep7" data-target="ep7" class="chap">70대</a>
+    <a href="#ep8" data-target="ep8" class="chap">80대</a>
+    <a href="#ep9" data-target="ep9" class="chap">90대</a>
+  </div>
+</nav>
+
+<script src="stories.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

@@ -63,7 +63,7 @@ var AI_INTERVIEW_DATA = {
     {
       "id": "ai",
       "name": "🤖 AI·인성 기본 8문항",
-      "short": "AI·인성 8",
+      "short": "AI·인성",
       "desc": "온라인 AI면접 40~60초 답변 기준 · 겸손한 실무 서포터 톤",
       "questions": [
         {
@@ -400,7 +400,7 @@ var AI_INTERVIEW_DATA = {
     {
       "id": "jobs",
       "name": "🏢 개발원 직무·사업 핵심 문항",
-      "short": "개발원 21",
+      "short": "개발원",
       "desc": "1분 자기소개·지원동기·개발원 사업 이해·「마실터」·서류 오류·응대·증빙서류 발급일 등 21문항",
       "questions": [
         {

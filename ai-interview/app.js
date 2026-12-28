@@ -766,7 +766,15 @@
 
   /* ---------- 탭/선택 동작 ---------- */
   function setTab(tab) {
-    if (tab === S.tab) { render(); return; }
+    if (tab === S.tab) {
+      if (tab === 'practice' && (S.phase === 'done' || S.phase === 'break' || S.phase === 'summary')) {
+        cancelSession(true);
+        S.mode = 'single';
+        S.phase = 'setup';
+      }
+      render();
+      return;
+    }
     if (S.tab === 'practice') {
       if (S.phase === 'think' || S.phase === 'rec' || S.phase === 'paused' || S.phase === 'saving') {
         cancelSession(true);
@@ -776,6 +784,7 @@
     S.tab = tab;
     store.tab = tab;
     saveStore();
+    try { if (typeof G.scrollTo === 'function') G.scrollTo(0, 0); } catch (e) {}
     if (tab === 'library') {
       libLoad().then(function () { if (S.tab === 'library' && !S.playId) render(); });
     }
@@ -1226,7 +1235,7 @@
     var next = S.queue[S.qidx + 1] || S.queue[S.qidx];
     var h = '<div class="result-card">' +
       '<div class="result-ico">✅</div>' +
-      '<h2>' + (S.qidx + 1) + '번째 답변 저장 완료!</h2>' +
+      '<h2>' + (S.qidx + 1) + '번째 답변 ' + (R.lastSaved ? '저장 완료!' : '완료!') + '</h2>' +
       '<p class="result-q">' + esc(prev.title) + '</p>' +
       '<p class="result-s">' + (R.lastSaved ? '🎬 보관함에 저장했어요.' : '카메라 없이 타이머 연습만 진행했어요.') + '</p>' +
       '</div>';

@@ -22,7 +22,7 @@ import sys
 import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "1"
+VERSION = "2"
 SCRIPTS = ["data.js", "app.js"]
 FILES = [
     "tools/dom-shim.js",

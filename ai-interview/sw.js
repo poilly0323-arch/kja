@@ -2,13 +2,13 @@
    화면(HTML)은 네트워크 우선, 나머지 자원은 캐시 우선이라
    고친 내용이 바로 반영되면서도 오프라인에서도 열립니다.
    v1 — AI·인성 8문항 + 개발원 21문항 + 랜덤 3문항 모의면접 · 화상 녹화 · IndexedDB 보관함 */
-var CACHE = 'kja-ai-interview-v1';
+var CACHE = 'kja-ai-interview-v2';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1',
-  './data.js?v=1',
-  './app.js?v=1',
+  './styles.css?v=2',
+  './data.js?v=2',
+  './app.js?v=2',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

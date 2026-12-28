@@ -250,7 +250,7 @@
     eq(st().camOn, false, '탭 이동 시 카메라 자동 끔');
     rec(lastStream._track.stopped === true, '카메라 트랙 stop() 호출');
     var h = html();
-    rec(has(h, 'AI·인성 8') && has(h, '개발원 21'), '세트 칩 2개(8·21)');
+    rec(has(h, 'AI·인성') && has(h, '8문항') && has(h, '개발원') && has(h, '21문항'), '세트 칩 2개(8·21)');
     rec(has(h, '40초 자기소개 &amp; 지원동기') && has(h, '한국노인인력개발원 사무보조원 지원동기'), 'a1 질문 카드');
     eq(count(h, 'class="qcard'), 8, 'AI·인성 질문 카드 8개');
     AI.act('openCard', 'a1');

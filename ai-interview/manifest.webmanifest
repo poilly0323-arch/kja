@@ -1,0 +1,20 @@
+{
+  "name": "AI 면접 화상 연습 · 김진아",
+  "short_name": "AI면접 연습",
+  "description": "한국노인인력개발원 온라인 인성·AI면접 대비 화상 연습·녹화·다시보기 앱. 생각 30초 후 자동 녹화, 배속 재생, 셀프 피드백.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F3EA",
+  "theme_color": "#F7F3EA",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

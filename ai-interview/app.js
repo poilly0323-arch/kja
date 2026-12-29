@@ -1144,7 +1144,7 @@
       h += '<p class="start-sub">권장 ' + timeForQ(cur) + '초 · 타이머가 끝나면 자동으로 멈추고 보관함에 저장돼요.</p>';
     } else if (S.mode === 'random') {
       h += '<div class="card info-card"><h3>🎲 실전 랜덤 3문항 모의면접</h3>' +
-        '<p>🤖 AI·인성 8문항 + 🏢 개발원 21문항에서 무작위로 3문항을 뽑아 실제 AI면접처럼 이어서 연습해요.</p>' +
+        '<p>🤖 AI·인성 8문항 + 🏢 개발원 22문항에서 무작위로 3문항을 뽑아 실제 AI면접처럼 이어서 연습해요.</p>' +
         '<p class="info-flow">생각 30초 → 답변 녹화 → 자동 저장 → 다음 질문</p></div>';
       h += '<button class="btn start" data-act="start">🎲 랜덤 3문항 모의면접 시작</button>';
       h += '<p class="start-sub">3문항이 끝나면 보관함에서 하나씩 다시 보며 피드백을 남길 수 있어요.</p>';

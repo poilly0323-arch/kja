@@ -5,7 +5,7 @@
 
 검사 항목
 - index.html / styles.css / JS 구문, 버전 쿼리, PWA 파일·아이콘 크기
-- 질문 데이터 무결성 (AI·인성 8 + 개발원 21 = 29문항, interview-prep/data.js 원문과 동일한지)
+- 질문 데이터 무결성 (AI·인성 8 + 개발원 22 = 30문항, interview-prep/data.js 원문과 동일한지)
 - tools/dom-shim.js 위에서 app.js 실제 실행 (quickjs, Promise 작업은 단계마다 비움)
   · 첫 화면·탭 4개·면접 팁·질문 모음·권장 시간·키워드 힌트·모범 답변 토글
   · 카메라 없는 환경(헤드리스) 방어, 권한 거부 대응, getUserMedia 제약
@@ -22,7 +22,7 @@ import sys
 import quickjs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "2"
+VERSION = "3"
 SCRIPTS = ["data.js", "app.js"]
 FILES = [
     "tools/dom-shim.js",
@@ -136,7 +136,7 @@ def check_pwa() -> list:
 
 
 def check_data_copy() -> list:
-    """data.js 가 interview-prep/data.js 의 AI·인성 8문항과 인력개발원 21문항을 그대로 옮겼는지."""
+    """data.js 가 interview-prep/data.js 의 AI·인성 8문항과 인력개발원 22문항을 그대로 옮겼는지."""
     problems = []
     src = ROOT.parent / "interview-prep" / "data.js"
     if not src.exists():
@@ -242,7 +242,7 @@ def main() -> int:
     else:
         print("\n[정적 파일 점검]")
         print("  ✔ index.html · styles.css · manifest · 아이콘 · sw.js 구성 정상")
-        print("  ✔ data.js = interview-prep/data.js 의 AI·인성 8 + 개발원 21문항 원문 그대로")
+        print("  ✔ data.js = interview-prep/data.js 의 AI·인성 8 + 개발원 22문항 원문 그대로")
 
     if fails:
         print("\n[실패 %d개]" % len(fails))

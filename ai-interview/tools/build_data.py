@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_data.py — interview-prep/data.js 에서 「🤖 AI·인성」 8문항과 「인력개발원」 21문항을
+"""build_data.py — interview-prep/data.js 에서 「🤖 AI·인성」 8문항과 「인력개발원」 22문항을
 한 글자도 바꾸지 않고 ai-interview/data.js 로 옮깁니다.
 
     cd /workspace/kja/ai-interview && python3 tools/build_data.py
@@ -56,7 +56,7 @@ def main():
 
     out = {
         "version": 1,
-        "updated": "2026-12-28",
+        "updated": "2026-12-29",
         "title": "AI 면접 화상 연습",
         "storageKey": "kja_ai_interview_v1",
         "dbName": "kja_ai_interview_db",
@@ -92,7 +92,7 @@ def main():
                 "id": "jobs",
                 "name": "🏢 개발원 직무·사업 핵심 문항",
                 "short": "개발원",
-                "desc": "1분 자기소개·지원동기·개발원 사업 이해·「마실터」·서류 오류·응대·증빙서류 발급일 등 21문항",
+                "desc": "1분 자기소개·지원동기·개발원 사업 이해·「마실터」·서류 오류·응대·증빙서류 발급일·기관 제안 등 22문항",
                 "questions": [convert(q, "jobs") for q in jobs["questions"]],
             },
         ],
@@ -126,7 +126,7 @@ def main():
 
     head = (
         "/* data.js — AI 면접 화상 연습 데이터 (한국노인인력개발원 온라인 인성·AI면접 대비)\n"
-        "   출처: ../interview-prep/data.js 의 「🤖 AI·인성」 8문항 + 「인력개발원」 21문항을\n"
+        "   출처: ../interview-prep/data.js 의 「🤖 AI·인성」 8문항 + 「인력개발원」 22문항을\n"
         "   한 글자도 바꾸지 않고 옮겼습니다. (paragraphs = 모범 답변 원문, keywords = 원본 blanks[1],\n"
         "   skeleton = 답변 뼈대, defaultTime = targetSec 을 40/60/90초 중 가까운 값으로)\n"
         "   tools/build_data.py 로 다시 만들 수 있습니다. */\n"

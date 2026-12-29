@@ -90,8 +90,8 @@
     eq(ai.id, 'ai', '세트1 id = ai');
     eq(jobs.id, 'jobs', '세트2 id = jobs');
     eq(ai.questions.length, 8, '🤖 AI·인성 기본 8문항');
-    eq(jobs.questions.length, 21, '🏢 개발원 직무·사업 핵심 문항 21문항');
-    eq(AI.all.length, 29, '전체 문항 29개');
+    eq(jobs.questions.length, 22, '🏢 개발원 직무·사업 핵심 문항 22문항');
+    eq(AI.all.length, 30, '전체 문항 30개');
     var ids = {}, bad = [];
     AI.all.forEach(function (q) {
       if (ids[q.id]) bad.push('중복 id ' + q.id);
@@ -103,7 +103,7 @@
       if (!q.keywords || !q.keywords.length) bad.push(q.id + ' 키워드 없음');
       if (DATA.timeOptions.indexOf(q.defaultTime) < 0) bad.push(q.id + ' defaultTime');
     });
-    rec(bad.length === 0, '29문항 필드 완전 (질문·제목·모범답변·뼈대·키워드·시간)' + (bad.length ? ' — ' + bad.join(', ') : ''));
+    rec(bad.length === 0, '30문항 필드 완전 (질문·제목·모범답변·뼈대·키워드·시간)' + (bad.length ? ' — ' + bad.join(', ') : ''));
     var allAI40 = ai.questions.every(function (q) { return q.defaultTime === 40; });
     rec(allAI40, 'AI·인성 8문항 기본 권장 시간 40초');
     rec(has(ai.questions[0].paragraphs.join(' '), '개발원 사무보조원이 되어'), 'a1 모범답변 원문 유지');
@@ -250,7 +250,7 @@
     eq(st().camOn, false, '탭 이동 시 카메라 자동 끔');
     rec(lastStream._track.stopped === true, '카메라 트랙 stop() 호출');
     var h = html();
-    rec(has(h, 'AI·인성') && has(h, '8문항') && has(h, '개발원') && has(h, '21문항'), '세트 칩 2개(8·21)');
+    rec(has(h, 'AI·인성') && has(h, '8문항') && has(h, '개발원') && has(h, '22문항'), '세트 칩 2개(8·22)');
     rec(has(h, '40초 자기소개 &amp; 지원동기') && has(h, '한국노인인력개발원 사무보조원 지원동기'), 'a1 질문 카드');
     eq(count(h, 'class="qcard'), 8, 'AI·인성 질문 카드 8개');
     AI.act('openCard', 'a1');
@@ -273,7 +273,7 @@
     h = html();
     eq(st().pickSet, 'jobs', '개발원 세트 전환');
     rec(has(h, '1분 자기소개·지원동기'), 'j1 1분 자기소개 카드');
-    eq(count(h, 'class="qcard'), 21, '개발원 21문항 렌더');
+    eq(count(h, 'class="qcard'), 22, '개발원 22문항 렌더');
     AI.act('openCard', 'j20');
     h = html();
     rec(has(h, '증빙서류 발급일') && has(h, '증빙서류를 11월 30일 이후'), 'j20 증빙서류 질문 카드');

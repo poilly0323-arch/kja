@@ -150,21 +150,21 @@
 
   /* ── 6. 내 종목 분석 ────────────────────────────────── */
   ok(!(D && D.portfolio), '보유 종목은 브리핑 데이터(briefing_data.js) 밖에 따로 있습니다');
-  ok(!!G.PORTFOLIO_DATA && (G.PORTFOLIO_DATA.holdings || []).length === 18, 'portfolio_data.js 를 따로 읽었습니다');
+  ok(!!G.PORTFOLIO_DATA && (G.PORTFOLIO_DATA.holdings || []).length === 16, 'portfolio_data.js 를 따로 읽었습니다');
   var PF = (D && D.portfolio) || G.PORTFOLIO_DATA || {};
   var HS = PF.holdings || [];
   var PS = PF.summary || {};
   ok(!!PF && HS.length > 0, '포트폴리오 데이터가 있습니다');
-  ok(HS.length === 18, '보유 카드가 18줄입니다 (' + HS.length + ')');
+  ok(HS.length === 16, '보유 카드가 16줄입니다 (' + HS.length + ')');
   var nm = {};
   HS.forEach(function (h) { nm[h.name] = 1; });
-  ok(Object.keys(nm).length === 17, '종목 수는 17개입니다 (DB하이텍 CMA·ISA 합산, ' + Object.keys(nm).length + ')');
-  ok(PS.invested === 42317093 && PS.value === 36897357 && PS.pnl === -5474537 && PS.returnPct === -12.94,
+  ok(Object.keys(nm).length === 15, '종목 수는 15개입니다 (DB하이텍 CMA·ISA 합산, ' + Object.keys(nm).length + ')');
+  ok(PS.invested === 26513355 && PS.value === 19834794 && PS.pnl === -6678561 && PS.returnPct === -25.19,
      '총매입·총평가·총손익·수익률이 잔고와 같습니다 (' + PS.value + ' / ' + PS.pnl + ')');
-  ok(PS.invested === 35604263 + 6712830 && PS.value === 31658197 + 5239160 && PS.pnl === -4000867 + -1473670,
-     '삼성증권 잔고(매입 6,712,830 · 평가 5,239,160 · 손익 -1,473,670)가 그대로 더해졌습니다');
-  ok(PS.count === 17 && PS.lineCount === 18, '머리말의 종목 17 · 보유 줄 18 이 요약과 맞습니다');
-  ok(PS.netAssets === 37207091, '순자산 37,207,091원이 들어 있습니다');
+  ok(PS.invested === 19800525 + 6712830 && PS.value === 14595634 + 5239160 && PS.pnl === -5204891 + -1473670,
+     '나무 12/31 잔고(매입 19,800,525 · 평가 14,595,634 · 손익 -5,204,891)와 삼성증권 잔고(6,712,830 · 5,239,160 · -1,473,670)가 그대로 더해졌습니다');
+  ok(PS.count === 15 && PS.lineCount === 16, '머리말의 종목 15 · 보유 줄 16 이 요약과 맞습니다');
+  ok(PS.netAssets === 20144528, '순자산 20,144,528원이 들어 있습니다(예수금 309,734원 포함)');
   var vSum = 0, pSum = 0;
   HS.forEach(function (h) { vSum += Number(h.value) || 0; pSum += Number(h.pnl) || 0; });
   ok(vSum === PS.value, '카드 평가금액 합이 총 평가금액과 같습니다 (' + vSum + ')');
@@ -174,8 +174,13 @@
       && typeof h.value === 'number' && typeof h.pnl === 'number' && typeof h.returnPct === 'number'; }), '수량·단가·현재가·평가·손익·수익률이 모두 숫자입니다');
   ok(HS.every(function (h) { return ['cma-us', 'cma-kr', 'isa', 'samsung'].indexOf(h.account) !== -1; }), '계좌 구분이 cma-us/cma-kr/isa/samsung 중 하나입니다');
   ok(HS.every(function (h) { return ['us', 'kr', 'etf'].indexOf(h.asset) !== -1; }), '자산 구분이 us/kr/etf 중 하나입니다');
-  ok(HS.some(function (h) { return h.ticker === 'CME' && h.returnPct === 12.55; }), 'CME 20주 +12.55% 카드가 있습니다');
-  ok(HS.some(function (h) { return h.name === 'DB하이텍' && h.qty === 14; }) && HS.some(function (h) { return h.name === 'DB하이텍' && h.qty === 4; }), 'DB하이텍이 CMA 14주·ISA 4주로 나뉘어 있습니다');
+  ok(!HS.some(function (h) { return h.ticker === 'CME' || h.ticker === 'VRTX' || h.id === 'cme' || h.id === 'vrtx'; }), '매도한 CME 그룹·버텍스 파마슈티컬 카드는 빠졌습니다');
+  ok(HS.some(function (h) { return h.id === 'naver' && h.qty === 25 && h.value === 3882500 && h.pnl === -1685000 && h.returnPct === -30.27; }), 'NAVER 25주 3,882,500원 -30.27% 카드가 있습니다');
+  ok(HS.some(function (h) { return h.id === 'ita' && h.qty === 18 && h.value === 1789966 && h.returnPct === -11.39; }), 'ITA 18주 1,789,966원 -11.39% 카드가 있습니다');
+  ok(HS.some(function (h) { return h.id === 'hanwha-aero' && h.qty === 2 && h.value === 1500000 && h.returnPct === -39.42; }), '한화에어로스페이스 2주 1,500,000원 -39.42% 카드가 있습니다');
+  var DBH = HS.filter(function (h) { return h.name === 'DB하이텍'; });
+  ok(DBH.length === 2 && DBH.some(function (h) { return h.qty === 14; }) && DBH.some(function (h) { return h.qty === 4; }), 'DB하이텍이 CMA 14주·ISA 4주로 나뉘어 있습니다');
+  ok(DBH.reduce(function (a, h) { return a + h.qty; }, 0) === 18 && DBH.reduce(function (a, h) { return a + h.value; }, 0) === 1348200 && DBH.reduce(function (a, h) { return a + h.pnl; }, 0) === -1462600 && DBH.every(function (h) { return h.returnPct === -52.03 && h.price === 74900; }), 'DB하이텍 두 카드 합이 나무 화면의 합산(18주·1,348,200원·-1,462,600원·-52.03%)과 정확히 같습니다');
   ok(HS.some(function (h) { return h.id === 'smartsolutions' && h.value === 0; }), '거래정지 종목은 0원 카드로 들어 있습니다');
   var SAM = HS.filter(function (h) { return h.account === 'samsung'; });
   ok(SAM.length === 3, '삼성증권은 3종목입니다 (' + SAM.length + ')');
@@ -212,40 +217,40 @@
   var hp = html();
   ok(tab() === 'portfolio' && has(hp, 'class="panel on" id="panel-portfolio"'), '내 종목 분석 탭으로 전환됩니다');
   ok(has(hp, 'id="tab-portfolio"') && has(hp, '내 종목 분석'), '탭 이름이 내 종목 분석입니다');
-  ok(count(hp, /class="pf-card"/g) === 18, '처음에는 종목 카드 18장이 모두 그려집니다');
+  ok(count(hp, /class="pf-card"/g) === 16, '처음에는 종목 카드 16장이 모두 그려집니다');
   ok(count(hp, /class="pf-pill[ "]/g) === 7, '빠른 거르기 버튼이 7개입니다');
-  ok(has(hp, '총 평가금액') && has(hp, '36,897,357원') && has(hp, '12.94%') && has(hp, '▼'), '요약에 총 평가금액과 수익률이 보입니다');
-  ok(has(hp, '42,317,093원') && has(hp, '-5,474,537원') && has(hp, '37,207,091원'), '총매입·총손익·순자산이 보입니다');
+  ok(has(hp, '총 평가금액') && has(hp, '19,834,794원') && has(hp, '25.19%') && has(hp, '▼'), '요약에 총 평가금액과 수익률이 보입니다');
+  ok(has(hp, '26,513,355원') && has(hp, '-6,678,561원') && has(hp, '20,144,528원'), '총매입·총손익·순자산이 보입니다');
   ok(count(hp, /class="pf-seg/g) === 3 && count(hp, /class="pf-dot/g) === 3, '자산 비중 막대와 범례가 그려집니다');
   ok(has(hp, 'CMA 해외') && has(hp, 'CMA 국내') && has(hp, 'ISA 절세') && has(hp, '삼성증권'), '계좌 배지·계좌별 비중이 보입니다');
-  ok(count(hp, /class="pf-line trend"/g) === 18 && count(hp, /class="pf-line news"/g) === 18 && count(hp, /class="pf-line strat"/g) === 18,
+  ok(count(hp, /class="pf-line trend"/g) === 16 && count(hp, /class="pf-line news"/g) === 16 && count(hp, /class="pf-line strat"/g) === 16,
      '카드마다 추세·뉴스·전략 상자가 있습니다');
   ok(has(hp, '📈') && has(hp, '추세 진단') && has(hp, '📰') && has(hp, '최근 뉴스·테마') && has(hp, '💡') && has(hp, '진아님 대응 전략'), '추세·뉴스·전략 제목이 화면에 보입니다');
   ok(count(hp, /class="pf-link"/g) === HS.reduce(function (a, h) { return a + h.trendAnalysis.links.length; }, 0), '뉴스 원문 링크가 모두 걸려 있습니다');
-  ok(count(hp, /class="pf-ret up"/g) === 3 && count(hp, /class="pf-ret down"/g) === 14, '수익 3·손실 14 배지가 증시 관례대로 그려집니다');
+  ok(count(hp, /class="pf-ret up"/g) === 1 && count(hp, /class="pf-ret down"/g) === 14, '수익 1·손실 14 배지가 증시 관례대로 그려집니다(스마트솔루션즈는 0% 보합)');
 
   B.setPortfolioFilter('us');
-  ok(count(html(), /class="pf-card"/g) === 4, '미국주식으로 거르면 4장입니다');
+  ok(count(html(), /class="pf-card"/g) === 2, '미국주식으로 거르면 2장입니다(마이크로소프트·엔비디아)');
   B.setPortfolioFilter('kr');
   var hk = html();
   ok(count(hk, /class="pf-card"/g) === 10, '국내주식으로 거르면 10장입니다');
-  ok(has(hk, '삼성전자') && has(hk, 'NAVER') && has(hk, '대한항공') && has(hk, '카카오') && !has(hk, 'CME 그룹'), '국내주식 카드만 남습니다');
+  ok(has(hk, '삼성전자') && has(hk, 'NAVER') && has(hk, '대한항공') && has(hk, '카카오') && !has(hk, 'data-holding="cme"') && !has(hk, 'data-holding="vrtx"'), '국내주식 카드만 남습니다');
   B.setPortfolioFilter('etf');
   var he = html();
   ok(count(he, /class="pf-card"/g) === 4, 'ETF로 거르면 4장입니다');
   ok(has(he, 'KODEX 미국AI전력핵심인프라'), 'ETF 카드에 KODEX 미국AI전력핵심인프라가 들어 있습니다');
   ok(has(he, 'TIGER 미국S&amp;P500'), 'ETF 카드에 TIGER 미국S&P500 이 남아 있습니다');
   B.setPortfolioFilter('gain');
-  ok(count(html(), /class="pf-card"/g) === 3, '수익 종목으로 거르면 3장입니다');
+  ok(count(html(), /class="pf-card"/g) === 1, '수익 종목으로 거르면 1장입니다(마이크로소프트)');
   B.setPortfolioFilter('loss');
   ok(count(html(), /class="pf-card"/g) === 14, '손실 종목으로 거르면 14장입니다');
   B.setPortfolioFilter('acc');
   var ha = html();
-  ok(count(ha, /class="pf-group"/g) === 4 && count(ha, /class="pf-card"/g) === 18, '계좌별로 보면 4묶음에 18장입니다');
+  ok(count(ha, /class="pf-group"/g) === 4 && count(ha, /class="pf-card"/g) === 16, '계좌별로 보면 4묶음에 16장입니다');
   ok(has(ha, 'data-pf-group="isa"') && has(ha, 'data-pf-group="cma-us"') && has(ha, 'data-pf-group="samsung"'), '삼성증권·CMA 해외·ISA 묶음이 따로 있습니다');
   ok(has(ha, '삼성증권') && has(ha, '3종목'), '삼성증권 묶음에 3종목 표시가 있습니다');
   B.setPortfolioFilter('all');
-  ok(count(html(), /class="pf-card"/g) === 18, '전체로 돌아오면 18장입니다');
+  ok(count(html(), /class="pf-card"/g) === 16, '전체로 돌아오면 16장입니다');
   ok(B.state.pf === 'all', '거르기 상태가 all 로 돌아왔습니다');
 
   /* ── 7. 오류 없음 ────────────────────────────────── */

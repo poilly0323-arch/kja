@@ -261,7 +261,16 @@
     return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
   }
   function pfDir(v) { return Number(v) > 0 ? 'up' : (Number(v) < 0 ? 'down' : 'flat'); }
-  function manwon(v) { return comma(Math.round((Number(v) || 0) / 10000)) + '만 원'; }
+  function manwon(v) {
+    var n = Number(v) || 0;
+    if (Math.abs(n) < 10000) return comma(Math.round(n)) + '원';
+    return comma(Math.round(n / 10000)) + '만 원';
+  }
+  function pctLabel(p, v) {
+    var n = Number(p) || 0;
+    if ((Number(v) || 0) > 0 && n < 0.05) return '<0.1';
+    return n.toFixed(1);
+  }
   function qtyText(q) {
     var n = Number(q) || 0;
     if (Math.abs(n - Math.round(n)) < 1e-9) return comma(n) + '주';
@@ -343,10 +352,10 @@
     var legend = alloc.map(function (a) {
       return '<li><i class="pf-dot ' + esc(a.id) + '" aria-hidden="true"></i>'
         + '<span class="pf-lg-label">' + esc(a.label) + '</span>'
-        + '<b>' + esc(a.pct.toFixed(1)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
+        + '<b>' + esc(pctLabel(a.pct, a.value)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
     }).join('');
     var accList = accs.map(function (a) {
-      return '<li><span>' + esc(a.label) + '</span><b>' + esc(a.pct.toFixed(1)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
+      return '<li><span>' + esc(a.label) + '</span><b>' + esc(pctLabel(a.pct, a.value)) + '%</b><em>' + esc(manwon(a.value)) + '</em></li>';
     }).join('');
     return ''
       + '<section class="pf-sum" aria-label="포트폴리오 요약">'

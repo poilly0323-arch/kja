@@ -824,9 +824,12 @@
   ok(decRT.indexOf('연세 레하 재활운동센터 · 이대형 선생님') >= 0 &&
      decRT.indexOf('운동체험') >= 0 && decRT.indexOf('예약번호 1432011544') >= 0 && decRT.indexOf('09:00') >= 0,
      '12/31을 고르면 제목·담당·예약번호·시간이 그대로 보임');
+  /* 오늘이 12/31을 지나면 그 일정은 '앞으로 30일'에서 빠지는 게 맞습니다 (날짜가 흘러 생긴 실패 방지) */
   var upHtml = decR, upIdx = upHtml.indexOf('앞으로 30일');
-  ok(upIdx >= 0 && text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터 · 이대형 선생님') >= 0,
-     '앞으로 30일 목록에도 12/31 재활운동센터가 보임');
+  var rehabPast = String(T) > '2026-12-31';
+  ok(upIdx >= 0 && (text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터 · 이대형 선생님') >= 0
+     || (rehabPast && text(upHtml.slice(upIdx)).indexOf('연세 레하 재활운동센터') < 0)),
+     '앞으로 30일 목록에도 12/31 재활운동센터가 보임' + (rehabPast ? ' (12/31이 지나면 지난 일정이라 빠짐)' : ''), T);
   ok(app.buildICS().indexOf('SUMMARY:연세 레하 재활운동센터') >= 0 && app.buildICS().indexOf('1432011544') >= 0,
      '.ics에 재활운동센터 일정(제목·예약번호) 포함');
   var decLabels = (decR.match(/<span class="evt">[^<]*<\/span>/g) || []).filter(function (s) { return s.indexOf('재활센터') >= 0; });

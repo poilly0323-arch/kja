@@ -1,14 +1,15 @@
 /* sw.js — 면접 암기 노트 오프라인 캐시
    화면(HTML)은 네트워크 우선, 나머지 자원은 캐시 우선이라
    고친 내용이 바로 반영되면서도 지하철에서도 열립니다.
-   v15 — HR팀장 면접 포인트 반영: j1·j3·j11·j15·j18·j21·a8 보강 + 「기관의 아쉬운 점·제안」 j22 추가 (인력개발원 22문항) */
-var CACHE = 'kja-interview-prep-v15';
+   v15 — HR팀장 면접 포인트 반영: j1·j3·j11·j15·j18·j21·a8 보강 + 「기관의 아쉬운 점·제안」 j22 추가 (인력개발원 22문항)
+   v16 — 자기소개 교체: j1(인력개발원)·a1(AI·인성)을 2027-01-01 승인한 40초 원문으로 (j1 목표 40초·"1분" 뺌) */
+var CACHE = 'kja-interview-prep-v16';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=15',
-  './data.js?v=15',
-  './app.js?v=15',
+  './styles.css?v=16',
+  './data.js?v=16',
+  './app.js?v=16',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'

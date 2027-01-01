@@ -55,8 +55,8 @@ def main():
         }
 
     out = {
-        "version": 1,
-        "updated": "2026-12-29",
+        "version": 2,
+        "updated": "2027-01-01",
         "title": "AI 면접 화상 연습",
         "storageKey": "kja_ai_interview_v1",
         "dbName": "kja_ai_interview_db",
@@ -92,7 +92,7 @@ def main():
                 "id": "jobs",
                 "name": "🏢 개발원 직무·사업 핵심 문항",
                 "short": "개발원",
-                "desc": "1분 자기소개·지원동기·개발원 사업 이해·「마실터」·서류 오류·응대·증빙서류 발급일·기관 제안 등 22문항",
+                "desc": "자기소개·지원동기·개발원 사업 이해·「마실터」·서류 오류·응대·증빙서류 발급일·기관 제안 등 22문항",
                 "questions": [convert(q, "jobs") for q in jobs["questions"]],
             },
         ],

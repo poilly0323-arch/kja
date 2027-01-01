@@ -27,9 +27,12 @@
 
 ```bash
 cd /workspace/kja/ai-interview
-python3 tools/verify.py        # 249개 항목 자체 점검 (quickjs + tools/dom-shim.js)
+python3 tools/verify.py        # 251개 항목 자체 점검 (quickjs + tools/dom-shim.js)
 python3 tools/make_icons.py    # PNG 아이콘 다시 그리기
 python3 tools/build_data.py    # interview-prep/data.js 에서 질문 데이터 다시 뽑기
 ```
+
+2027-01-01 v4: 진아님이 고른 40초 자기소개(이름 없이 "지원자입니다")로 a1(AI·인성)·j1(개발원) 답변을 바꿨습니다.
+j1은 제목·질문의 "1분"을 빼고 권장 시간을 40초로 맞췄습니다(data.js는 `tools/build_data.py`로 다시 뽑음).
 
 파일을 고치면 `index.html`·`sw.js`의 `?v=` 와 `sw.js`의 `CACHE` 이름을 함께 올립니다.
